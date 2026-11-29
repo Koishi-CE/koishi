@@ -81,7 +81,7 @@
             <div
               v-show="!collapsed[group.key]"
               :id="`deps-group-${group.key}`"
-              :class="['dep-grid', gridTier[group.key]]"
+              class="dep-grid"
             >
               <!-- 卡片直接订阅版本、忽略规则和暂存区，以便只在包名或分类变化时更新父级传参。 -->
               <package-view
@@ -188,7 +188,9 @@ const applying = ref(false);
 /** 待确认「是否同时删除配置」的已配置移除项名单(非空即弹共享对话框) */
 const removeDialogNames = ref<string[]>([]);
 /** 分组折叠态(会话内记忆,不持久化) */
-const collapsed = reactive<Record<string, boolean>>({});
+const collapsed = reactive<Record<string, boolean>>({
+	alias: true,
+});
 
 const blockPrerelease = computed(
 	() => config.value.market.blockPrerelease ?? false,
@@ -323,17 +325,6 @@ const groupIcon: Record<DependencyGroup["key"], string> = {
 	unconfigured: "download",
 	updatable: "arrow-up",
 	installed: "installed",
-};
-
-const gridTier: Record<DependencyGroup["key"], string> = {
-	pending: "priority",
-	local: "compact",
-	alias: "compact",
-	invalid: "priority",
-	error: "priority",
-	unconfigured: "regular",
-	updatable: "priority",
-	installed: "regular",
 };
 
 function toggleGroup(key: string) {

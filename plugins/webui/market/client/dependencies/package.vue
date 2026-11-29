@@ -4,110 +4,116 @@
 
 <template>
   <article :class="['dep-card', item.kind]">
-    <div class="dep-card-head">
-      <div class="dep-card-title">
-        <h3 :title="item.name">{{ item.kind === "alias" ? item.name : shortName }}</h3>
-        <span v-if="!readOnly" class="dep-sub" :title="item.name">{{ item.name }}</span>
+    <div class="dep-card-content">
+      <div class="dep-card-head">
+        <div class="dep-card-title">
+          <h3 :title="item.name">{{ item.kind === "alias" ? item.name : shortName }}</h3>
+          <span v-if="!readOnly" class="dep-sub" :title="item.name">{{ item.name }}</span>
+        </div>
+        <div v-if="showCurrent || ignored" class="dep-card-badges">
+          <span
+            v-if="showCurrent"
+            class="dep-version-chip"
+            :title="dep?.request || currentLabel"
+          >{{ currentLabel }}</span>
+          <span v-if="ignored" class="dep-badge">{{ t("dependencies.card.ignoredBadge") }}</span>
+        </div>
       </div>
-      <div v-if="showCurrent || ignored" class="dep-card-badges">
-        <span
-          v-if="showCurrent"
-          class="dep-version-chip"
-          :title="dep?.request || currentLabel"
-        >{{ currentLabel }}</span>
-        <span v-if="ignored" class="dep-badge">{{ t("dependencies.card.ignoredBadge") }}</span>
+
+      <div v-if="readOnly" class="dep-readonly-detail">
+        <span v-if="item.kind === 'alias'" :title="dep?.request">→ {{ aliasTarget }}</span>
+        <template v-else>
+          <span :title="item.name">{{ item.name }}</span>
+          <span v-if="dep?.request && dep.request !== item.name" :title="dep.request">{{ dep.request }}</span>
+        </template>
       </div>
-    </div>
 
-    <div v-if="readOnly" class="dep-readonly-detail">
-      <span v-if="item.kind === 'alias'" :title="dep?.request">→ {{ aliasTarget }}</span>
-      <template v-else>
-        <span :title="item.name">{{ item.name }}</span>
-        <span v-if="dep?.request && dep.request !== item.name" :title="dep.request">{{ dep.request }}</span>
-      </template>
-    </div>
-
-    <div v-if="change || item.kind === 'updatable'" class="dep-card-meta">
-      <span v-if="change?.type === 'remove'" class="dep-pending-label">
-        {{ t("dependencies.card.pendingRemove") }}
-      </span>
-      <span v-else-if="targetVersion" :class="['dep-version-flow', { 'dep-pending-label': change }]">
-        <span v-if="dep?.resolved" :title="currentLabel">{{ currentLabel }}</span>
-        <span v-if="dep?.resolved" class="dep-version-arrow">→</span>
-        <strong :title="targetVersion">{{ targetVersion }}</strong>
-      </span>
-      <span v-if="dep?.request" class="dep-range" :title="dep.request">{{ dep.request }}</span>
-    </div>
-    <div v-else-if="item.kind === 'error' || item.kind === 'invalid'" class="dep-card-meta">
-      <span class="dep-version-chip" :title="currentLabel">{{ currentLabel }}</span>
-      <span v-if="item.kind === 'invalid'" class="dep-range invalid" :title="dep?.request">{{ dep?.request }}</span>
-      <span v-else-if="errorText" class="dep-error" :title="errorText">{{ errorText }}</span>
-    </div>
-    <p v-if="fetching" class="dep-fetching">{{ t("dependencies.card.fetching") }}</p>
-
-    <div v-if="item.kind === 'unconfigured' && !fetching" class="dep-card-actions">
-      <div class="dep-card-buttons">
-        <el-button class="dep-add-config" size="small" type="primary" plain @click="addConfig">
-          {{ t("dependencies.card.addConfig") }}
-        </el-button>
+      <div v-if="targetVersion || (removing && dep?.request)" class="dep-card-meta">
+        <span v-if="targetVersion" :class="['dep-version-flow', { 'dep-pending-label': change }]">
+          <span v-if="dep?.resolved" :title="currentLabel">{{ currentLabel }}</span>
+          <span v-if="dep?.resolved" class="dep-version-arrow">→</span>
+          <strong :title="targetVersion">{{ targetVersion }}</strong>
+        </span>
+        <span v-if="dep?.request" class="dep-range" :title="dep.request">{{ dep.request }}</span>
       </div>
-    </div>
+      <div v-else-if="item.kind === 'error' || item.kind === 'invalid'" class="dep-card-meta">
+        <span class="dep-version-chip" :title="currentLabel">{{ currentLabel }}</span>
+        <span v-if="item.kind === 'invalid'" class="dep-range invalid" :title="dep?.request">{{ dep?.request }}</span>
+        <span v-else-if="errorText" class="dep-error" :title="errorText">{{ errorText }}</span>
+      </div>
+      <p v-if="fetching" class="dep-fetching">{{ t("dependencies.card.fetching") }}</p>
 
-    <div v-if="actionable" class="dep-card-actions">
-      <el-select
-        v-if="versionControlReady && versionList.length"
-        ref="versionSelect"
-        v-model="selectedVersion"
-        class="dep-version-select"
-        size="small"
-        :aria-label="t('dependencies.card.chooseVersion')"
-        automatic-dropdown
-        @visible-change="onSelectVisible"
-      >
-        <el-option v-if="dep" value="" :label="t('dependencies.card.remove')"></el-option>
-        <el-option v-for="version in versionList" :key="version" :value="version" :label="version">
-          {{ version }}
-          <template v-if="version === dep?.resolved">({{ t("dependencies.card.currentMark") }})</template>
-        </el-option>
-      </el-select>
-      <button
-        v-else-if="versionList.length"
-        type="button"
-        class="dep-version-placeholder"
-        :title="placeholderText"
-        :aria-label="`${t('dependencies.card.chooseVersion')}: ${placeholderText}`"
-        aria-haspopup="listbox"
-        @click="activateSelect"
-      >
-        <span>{{ placeholderText }}</span>
-        <k-icon name="chevron-down" />
-      </button>
-      <span v-else class="dep-version-placeholder static" :title="placeholderText">
-        <span>{{ placeholderText }}</span>
-      </span>
+      <div v-if="item.kind === 'unconfigured' && !fetching" class="dep-card-actions">
+        <div class="dep-card-buttons">
+          <el-button class="dep-add-config" size="small" type="primary" plain @click="addConfig">
+            {{ t("dependencies.card.addConfig") }}
+          </el-button>
+        </div>
+      </div>
 
-      <div class="dep-card-buttons">
-        <el-button v-if="item.kind === 'updatable' && latest" size="small" type="primary" @click="applyUpdate">
-          {{ t("dependencies.card.update") }}
-        </el-button>
-        <el-button v-if="item.kind === 'updatable'" size="small" @click="ignoreUpdate">
-          {{ t("dependencies.card.ignore") }}
-        </el-button>
-        <el-button v-if="change" size="small" @click="cancelChange">
-          <k-icon name="undo" />
-          {{ t("dependencies.card.cancelChange") }}
-        </el-button>
-        <el-button v-if="hasConfig" size="small" @click="configure">
-          {{ t("dependencies.card.configure") }}
-        </el-button>
+      <div v-if="actionable" class="dep-card-actions">
+        <el-select
+          v-if="versionControlReady && versionList.length"
+          ref="versionSelect"
+          v-model="selectedVersion"
+          :class="['dep-version-select', { 'dep-version-remove': removing }]"
+          :empty-values="[undefined, null]"
+          :placeholder="placeholderText"
+          :aria-label="t('dependencies.card.chooseVersion')"
+          automatic-dropdown
+          @visible-change="onSelectVisible"
+        >
+          <el-option v-if="dep" value="" :label="t('dependencies.card.remove')">
+            <strong class="dep-remove-option">{{ t("dependencies.card.remove") }}</strong>
+          </el-option>
+          <el-option v-for="version in versionList" :key="version" :value="version" :label="version">
+            {{ version }}
+            <template v-if="version === dep?.resolved">({{ t("dependencies.card.currentMark") }})</template>
+          </el-option>
+        </el-select>
         <button
-          v-if="dep && change?.type !== 'remove'"
+          v-else-if="versionList.length"
           type="button"
-          class="dep-icon-btn danger"
-          :title="t('dependencies.card.uninstall')"
-          :aria-label="t('dependencies.card.uninstall')"
-          @click="uninstall"
-        ><k-icon name="delete" /></button>
+          :class="['dep-version-placeholder', { 'dep-version-remove': removing }]"
+          :title="placeholderText"
+          :aria-label="`${t('dependencies.card.chooseVersion')}: ${placeholderText}`"
+          aria-haspopup="listbox"
+          @click="activateSelect"
+        >
+          <span>{{ placeholderText }}</span>
+          <k-icon name="chevron-down" />
+        </button>
+        <span
+          v-else
+          :class="['dep-version-placeholder', 'static', { 'dep-version-remove': removing }]"
+          :title="placeholderText"
+        >
+          <span>{{ placeholderText }}</span>
+        </span>
+
+        <div class="dep-card-buttons">
+          <el-button v-if="item.kind === 'updatable' && latest" size="small" type="primary" @click="applyUpdate">
+            {{ t("dependencies.card.update") }}
+          </el-button>
+          <el-button v-if="item.kind === 'updatable'" size="small" @click="ignoreUpdate">
+            {{ t("dependencies.card.ignore") }}
+          </el-button>
+          <el-button v-if="change" size="small" @click="cancelChange">
+            <k-icon name="undo" />
+            {{ t("dependencies.card.cancelChange") }}
+          </el-button>
+          <el-button v-if="hasConfig" size="small" @click="configure">
+            {{ t("dependencies.card.configure") }}
+          </el-button>
+          <button
+            v-if="dep && change?.type !== 'remove'"
+            type="button"
+            class="dep-icon-btn danger"
+            :title="t('dependencies.card.uninstall')"
+            :aria-label="t('dependencies.card.uninstall')"
+            @click="uninstall"
+          ><k-icon name="delete" /></button>
+        </div>
       </div>
     </div>
   </article>
@@ -190,11 +196,15 @@ const shortName = computed(() =>
 const aliasTarget = computed(
 	() => getAliasTarget(dep.value?.request ?? "") ?? "—",
 );
-const targetVersion = computed(() =>
-	change.value?.type === "set"
-		? change.value.version
-		: latest.value,
+const removing = computed(
+	() => change.value?.type === "remove",
 );
+const targetVersion = computed(() => {
+	if (change.value?.type === "set")
+		return change.value.version;
+	if (props.item.kind === "updatable") return latest.value;
+	return undefined;
+});
 const errorText = computed(() => {
 	if (props.item.kind !== "error") return undefined;
 	return dep.value?.error === "not-found"
@@ -233,7 +243,7 @@ const currentLabel = computed(() => {
 
 const selectedVersion = computed({
 	get() {
-		if (change.value?.type === "remove") return "";
+		if (removing.value) return "";
 		if (change.value?.type === "set")
 			return change.value.version;
 		return dep.value?.resolved ?? latest.value ?? "";
@@ -260,8 +270,7 @@ const versionControlReady = ref(false);
 const versionSelect = ref<{ focus?: () => void }>();
 
 const placeholderText = computed(() => {
-	if (change.value?.type === "remove")
-		return t("dependencies.card.remove");
+	if (removing.value) return t("dependencies.card.remove");
 	const value = selectedVersion.value;
 	return value || kindLabel.value;
 });
