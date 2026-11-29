@@ -4,8 +4,8 @@
 
 /**
  * 表单子模块入口（Vue 插件形态）：在 schemastery-vue 的 k-schema 体系上
- * 注册本仓库扩展——union + computed 角色的「计算属性」编辑器（computed.vue，
- * 用于带 $switch 分支的配置值）与全局组件 k-filter（过滤器编辑器）。
+ * 注册「计算属性」编辑器（union + computed）、交叉表单的可折叠分组
+ * （intersect + collapse 子分支）与全局组件 k-filter（过滤器编辑器）。
  */
 /// <reference path="../shims.d.ts" />
 // 注意:这里刻意从 "schemastery-vue/client" 导入而非包名本身——该包仅以
@@ -17,6 +17,7 @@ import form from "schemastery-vue/client";
 import type { App } from "vue";
 import Computed from "./computed.vue";
 import Filter from "./filter.vue";
+import IntersectCollapse from "./intersect-collapse.vue";
 
 // 注册 schema 扩展:类型为 union、角色为 computed 的节点
 // (即控制台配置里的「计算属性」)由 Computed 组件渲染
@@ -24,6 +25,16 @@ form.extensions.add({
 	type: "union",
 	role: "computed",
 	component: Computed,
+});
+
+form.extensions.add({
+	type: "intersect",
+	important: true,
+	validate: (_value, schema) =>
+		Boolean(
+			schema.list?.some((item) => item.meta?.collapse),
+		),
+	component: IntersectCollapse,
 });
 
 export * from "schemastery-vue/client";
