@@ -52,6 +52,7 @@ describe("@koishi-ce/console 基座", () => {
 				fakeRequest(),
 			);
 			expect(service.clients[client.id]).toBe(client);
+			await client.ready;
 			expect(events).toEqual([client.id]);
 
 			// 连接建立后触发首屏数据同步（entry 等内置服务立即下发）

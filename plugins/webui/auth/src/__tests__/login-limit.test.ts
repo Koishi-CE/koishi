@@ -10,7 +10,10 @@ import {
 } from "bun:test";
 import {
 	app,
-	bobId,
+	base,
+	connectCookie,
+	cookieFrom,
+	postAuth,
 	service,
 	startApp,
 	stopApp,
@@ -30,30 +33,29 @@ beforeAll(() =>
 );
 afterAll(stopApp);
 
-it("按实际来源 IP 合计三种登录失败，并忽略不可信来源提供的转发头", async () => {
-	const connection = (claimed: string) =>
-		new TestClient(
-			service(),
-			{ "x-forwarded-for": claimed },
-			"192.0.2.20",
-		);
-	const client = connection("198.51.100.1");
-	const other = connection("198.51.100.2");
+it("HTTP 密码失败与平台验证码请求共享来源限流", async () => {
+	const address = "192.0.2.20";
+	for (const name of ["ip-only", "another"]) {
+		expect(
+			(
+				await postAuth(
+					"login",
+					{ name, password: "错误密码" },
+					{
+						"x-forwarded-for": address,
+					},
+				)
+			).status,
+		).toBe(401);
+	}
+	const guest = new TestClient(
+		service(),
+		{ "x-forwarded-for": address },
+		"127.0.0.1",
+	);
 	expect(
 		(
-			await client.call("login/password", [
-				"ip-only",
-				"错误密码",
-			])
-		).error,
-	).toContain("用户名或密码错误");
-	expect(
-		(await client.call("login/token", [0, "bad-token"]))
-			.error,
-	).toContain("令牌已失效");
-	expect(
-		(
-			await other.call("login/platform", [
+			await guest.call("login/platform", [
 				"mock",
 				"missing",
 			])
@@ -61,91 +63,83 @@ it("按实际来源 IP 合计三种登录失败，并忽略不可信来源提供
 	).toContain("找不到此账户");
 	expect(
 		(
-			await other.call("login/password", [
-				"root",
-				"admin-pass",
-			])
-		).error,
-	).toContain("登录尝试过于频繁");
-	client.close();
-	other.close();
+			await postAuth(
+				"login",
+				{ name: "root", password: "admin-pass" },
+				{
+					"x-forwarded-for": address,
+				},
+			)
+		).status,
+	).toBe(429);
+	guest.close();
 });
 
-it("按目标账号跨来源限流，窗口结束后恢复登录并记录可信代理后的地址", async () => {
-	const first = new TestClient(service(), {
-		"x-forwarded-for": "198.51.100.3, 192.0.2.10",
-	});
-	const second = new TestClient(service(), {
-		"x-forwarded-for": "198.51.100.4",
-	});
-	const third = new TestClient(service(), {
-		"x-forwarded-for":
-			"203.0.113.8, 198.51.100.5, 192.0.2.10",
-	});
+it("按目标账号跨来源限流，窗口结束后恢复登录并记录可信代理", async () => {
 	const now = Date.now;
 	const clock = spyOn(Date, "now");
 	try {
-		for (const client of [first, second]) {
+		for (const address of [
+			"198.51.100.3",
+			"198.51.100.4",
+		]) {
 			expect(
 				(
-					await client.call("login/password", [
-						"root",
-						"错误密码",
-					])
-				).error,
-			).toContain("用户名或密码错误");
+					await postAuth(
+						"login",
+						{ name: "root", password: "错误密码" },
+						{
+							"x-forwarded-for": address,
+						},
+					)
+				).status,
+			).toBe(401);
 		}
+		const headers = {
+			"x-forwarded-for":
+				"203.0.113.8, 198.51.100.5, 192.0.2.10",
+			"x-forwarded-proto": "https",
+			origin: base.replace("http:", "https:"),
+		};
 		expect(
 			(
-				await third.call("login/password", [
-					"root",
-					"admin-pass",
-				])
-			).error,
-		).toContain("登录尝试过于频繁");
+				await postAuth(
+					"login",
+					{ name: "root", password: "admin-pass" },
+					headers,
+				)
+			).status,
+		).toBe(429);
 		clock.mockImplementation(() => now() + 1001);
-		expect(
-			(
-				await third.call("login/password", [
-					"root",
-					"admin-pass",
-				])
-			).error,
-		).toBeUndefined();
+		const response = await postAuth(
+			"login",
+			{ name: "root", password: "admin-pass" },
+			headers,
+		);
+		expect(response.status).toBe(204);
+		expect(response.headers.get("set-cookie")).toContain(
+			"Secure",
+		);
+		const client = await connectCookie(
+			cookieFrom(response),
+		);
 		const [row] = await app.database.get("token", {
-			token: third.client.auth!.token,
+			tokenHash: client.client.auth!.tokenHash,
 		});
 		expect(row?.address).toBe("198.51.100.5");
+		client.close();
 	} finally {
 		clock.mockRestore();
-		for (const client of [first, second, third])
-			client.close();
 	}
 });
 
-it("对令牌账号限制并发失败，对平台账号限制验证码签发", async () => {
+it("对同一平台账号限制验证码签发", async () => {
 	const clients = [6, 7, 8].map(
 		(host) =>
 			new TestClient(service(), {
 				"x-forwarded-for": `198.51.100.${host}`,
 			}),
 	);
-	const replies = await Promise.all(
-		clients.map((client) =>
-			client.call("login/token", [bobId, "bad-token"]),
-		),
-	);
-	expect(
-		replies.filter(({ error }) =>
-			error?.includes("令牌已失效"),
-		),
-	).toHaveLength(2);
-	expect(
-		replies.filter(({ error }) =>
-			error?.includes("登录尝试过于频繁"),
-		),
-	).toHaveLength(1);
-
 	for (const client of clients.slice(0, 2)) {
 		expect(
 			(await client.call("login/platform", ["mock", "222"]))

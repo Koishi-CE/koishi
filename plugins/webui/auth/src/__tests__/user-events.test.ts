@@ -13,7 +13,10 @@ import {
 	aliceId,
 	app,
 	bobId,
+	connectCookie,
 	loginAdmin,
+	loginPlatform,
+	postAuth,
 	service,
 	startApp,
 	stopApp,
@@ -31,12 +34,12 @@ describe("@koishi-ce/plugin-auth", () => {
 			expect(
 				(await anonymous.call("user/delete-token", [1]))
 					.error,
-			).toContain("请先登录");
+			).toBe("unauthorized");
 			anonymous.close();
 
 			const admin = await loginAdmin();
 			const [row] = await app.database.get("token", {
-				token: admin.client.auth!.token,
+				tokenHash: admin.client.auth!.tokenHash,
 			});
 			const bad = await admin.call(
 				"user/delete-token",
@@ -60,13 +63,10 @@ describe("@koishi-ce/plugin-auth", () => {
 		it("删除其他设备的令牌时立即注销使用该令牌的连接", async () => {
 			const admin = await loginAdmin();
 			const other = await loginAdmin();
-			const token = other.client.auth!.token;
-			const tab = new TestClient(service());
-			expect(
-				(await tab.call("login/token", [0, token])).error,
-			).toBeUndefined();
+			const token = other.client.auth!.tokenHash;
+			const tab = await connectCookie(other.cookie!);
 			const [row] = await app.database.get("token", {
-				token,
+				tokenHash: token,
 			});
 			expect(
 				(await admin.call("user/delete-token", [row?.inc]))
@@ -78,21 +78,28 @@ describe("@koishi-ce/plugin-auth", () => {
 			expect(tab.client.auth).toBeUndefined();
 			expect(other.lastUserData()).toBeNull();
 			expect(tab.lastUserData()).toBeNull();
-			expect(
-				(await tab.call("login/token", [0, token])).error,
-			).toContain("令牌已失效");
+			const rejected = await connectCookie(other.cookie!);
+			expect(rejected.client.auth).toBeUndefined();
+			rejected.close();
 			for (const client of [admin, other, tab])
 				client.close();
 		});
 
-		it("user/logout 删除当前令牌并清除登录态", async () => {
+		it("HTTP 登出删除当前令牌、清除 Cookie 与连接状态", async () => {
 			const admin = await loginAdmin();
-			const token = admin.client.auth?.token;
-			const response = await admin.call("user/logout", []);
-			expect(response.error).toBeUndefined();
+			const token = admin.client.auth?.tokenHash;
+			const response = await postAuth(
+				"logout",
+				{},
+				{ cookie: admin.cookie! },
+			);
+			expect(response.status).toBe(204);
+			expect(response.headers.get("set-cookie")).toContain(
+				"Max-Age=0",
+			);
 			// 令牌已被删除，其它设备无法再用它续期（loginAdmin 成功后令牌必存在）
 			const [row] = await app.database.get("token", {
-				token: token!,
+				tokenHash: token!,
 			});
 			expect(row).toBeUndefined();
 			expect(admin.client.auth).toBeUndefined();
@@ -125,13 +132,12 @@ describe("@koishi-ce/plugin-auth", () => {
 						{ name: "x" },
 					])
 				).error,
-			).toContain("请先登录");
+			).toBe("unauthorized");
 			anonymous.close();
 
 			const admin = await loginAdmin();
 			const other = await loginAdmin();
-			const oldToken = other.client.auth!.token;
-			const kept = admin.client.auth!.token;
+			const kept = admin.client.auth!.tokenHash;
 			const response = await admin.call("user/update", [
 				{
 					name: "renamed",
@@ -156,30 +162,23 @@ describe("@koishi-ce/plugin-auth", () => {
 				true,
 			);
 			expect(row?.config).toEqual({ theme: "dark" });
-			expect(admin.client.auth?.token).toBe(kept);
+			expect(admin.client.auth?.tokenHash).toBe(kept);
 			expect(other.client.auth).toBeUndefined();
 			expect(other.lastUserData()).toBeNull();
 			expect(
 				await app.database.get("token", { id: 0 }, [
-					"token",
+					"tokenHash",
 				]),
-			).toEqual([{ token: kept }]);
-			expect(
-				(await other.call("login/token", [0, oldToken]))
-					.error,
-			).toContain("令牌已失效");
+			).toEqual([{ tokenHash: kept }]);
+			const rejected = await connectCookie(other.cookie!);
+			expect(rejected.client.auth).toBeUndefined();
+			rejected.close();
 			admin.close();
 			other.close();
 		});
 
 		it("user/update 拒绝畸形资料并过滤受保护字段", async () => {
-			const client = new TestClient(service());
-			const grant = await client.call("login/platform", [
-				"mock",
-				"111",
-			]);
-			const { token } = grant.value as { token: string };
-			await app.mock.client("111").receive(token);
+			const client = await loginPlatform("111");
 			expect(client.client.auth).toMatchObject({
 				id: aliceId,
 				authority: 2,
@@ -247,18 +246,11 @@ describe("@koishi-ce/plugin-auth", () => {
 						"111",
 					])
 				).error,
-			).toContain("请先登录");
+			).toBe("unauthorized");
 			anonymous.close();
 
 			// 以 alice 身份登录
-			const alice = new TestClient(service());
-			const grant = await alice.call("login/platform", [
-				"mock",
-				"111",
-			]);
-			const code = (grant.value as { token: string }).token;
-			await app.mock.client("111").receive(code);
-			await tick();
+			const alice = await loginPlatform("111");
 			expect(alice.client.auth?.id).toBe(aliceId);
 
 			// 绑定不存在
@@ -310,53 +302,19 @@ describe("@koishi-ce/plugin-auth", () => {
 		});
 
 		it("权限变更可吊销同一用户的在线和离线令牌，其他用户不受影响", async () => {
-			const alice = new TestClient(service());
-			const grant = await alice.call("login/platform", [
-				"mock",
-				"111",
-			]);
-			await app.mock
-				.client("111")
-				.receive((grant.value as { token: string }).token);
-			const bob = new TestClient(service());
-			const otherGrant = await bob.call("login/platform", [
-				"mock",
-				"222",
-			]);
-			await app.mock
-				.client("222")
-				.receive(
-					(otherGrant.value as { token: string }).token,
-				);
-
-			const token = alice.client.auth!.token;
-			const tab = new TestClient(service());
-			expect(
-				(await tab.call("login/token", [aliceId, token]))
-					.error,
-			).toBeUndefined();
-			await app.auth.revokeToken(token);
+			const alice = await loginPlatform("111");
+			const bob = await loginPlatform("222");
+			const tab = await connectCookie(alice.cookie!);
+			const raw = alice.cookie!.slice(
+				alice.cookie!.indexOf("=") + 1,
+			);
+			await app.auth.revokeToken(raw);
 			expect(alice.lastUserData()).toBeNull();
 			expect(tab.lastUserData()).toBeNull();
-			expect(
-				await app.database.get("token", { token }),
-			).toEqual([]);
 
-			const nextGrant = await alice.call("login/platform", [
-				"mock",
-				"111",
-			]);
-			await app.mock
-				.client("111")
-				.receive(
-					(nextGrant.value as { token: string }).token,
-				);
-			const fresh = alice.client.auth!.token;
-			await app.database.create("token", {
-				id: aliceId,
-				token: "offline-token",
-				expiredAt: Date.now() + 30_000,
-			});
+			const fresh = await loginPlatform("111");
+			const offline = await loginPlatform("111");
+			offline.close();
 			await app.database.set("user", aliceId, {
 				authority: 0,
 			});
@@ -364,19 +322,17 @@ describe("@koishi-ce/plugin-auth", () => {
 			expect(
 				await app.database.get("token", { id: aliceId }),
 			).toEqual([]);
-			expect(alice.lastUserData()).toBeNull();
+			expect(fresh.lastUserData()).toBeNull();
 			expect(bob.client.auth?.id).toBe(bobId);
-			for (const revoked of [fresh, "offline-token"]) {
-				expect(
-					(
-						await tab.call("login/token", [
-							aliceId,
-							revoked,
-						])
-					).error,
-				).toContain("令牌已失效");
+			for (const cookie of [
+				fresh.cookie!,
+				offline.cookie!,
+			]) {
+				const rejected = await connectCookie(cookie);
+				expect(rejected.client.auth).toBeUndefined();
+				rejected.close();
 			}
-			for (const client of [alice, bob, tab])
+			for (const client of [alice, bob, tab, fresh])
 				client.close();
 		});
 	});

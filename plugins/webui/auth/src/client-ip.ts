@@ -25,16 +25,22 @@ function normalizeIp(value: string) {
 	);
 }
 
-export function clientIpResolver(
-	trustedProxies: string[] = [],
-) {
+export function proxyTrust(trustedProxies: string[] = []) {
 	const trusted = new Set(
 		trustedProxies.map(normalizeIp).filter(Boolean),
 	);
+	return (address: string) =>
+		trusted.has(normalizeIp(address));
+}
+
+export function clientIpResolver(
+	trustedProxies?: string[],
+) {
+	const trusted = proxyTrust(trustedProxies);
 	return ({ socket, headers }: IncomingMessage) => {
 		const remote = normalizeIp(socket.remoteAddress ?? "");
 		const forwarded = headers["x-forwarded-for"];
-		if (!remote || !trusted.has(remote) || !forwarded)
+		if (!remote || !trusted(remote) || !forwarded)
 			return remote ?? "";
 
 		// 从直连代理向外回溯，遇到第一个不受信任的来源即停止。
@@ -42,7 +48,7 @@ export function clientIpResolver(
 		for (let index = hops.length - 1; index >= 0; index--) {
 			const hop = normalizeIp(hops[index] ?? "");
 			if (!hop) return remote;
-			if (!trusted.has(hop) || index === 0) return hop;
+			if (!trusted(hop) || index === 0) return hop;
 		}
 		return remote;
 	};

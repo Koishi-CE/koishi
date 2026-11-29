@@ -52,18 +52,11 @@ import {
 } from "@koishi-ce/client";
 import type { UserUpdate } from "@koishi-ce/plugin-auth";
 import { computed, ref } from "vue";
-import {
-	clearStoredCredentials,
-	shared,
-	showLoginDialog,
-} from "./utils";
+import { postAuth, shared, showLoginDialog } from "./utils";
 
-// 登录类型 id 到显示名的映射（LoginType 三种方式全覆盖，
-// "token" 为已存令牌静默续期产生的会话）
 const types = {
 	platform: "平台账户",
 	password: "用户密码",
-	token: "令牌续期",
 };
 
 // 待提交的资料改动（k-form 按 schema 写入，空对象表示无改动）
@@ -83,14 +76,18 @@ const schema = computed(() => {
 	return result;
 });
 
-/** 退出登录：清空本地令牌并删除服务端会话。 */
+/** 删除服务端会话和 Cookie 后重新加载控制台。 */
 async function logout() {
-	// store 键在 exactOptionalPropertyTypes 下不可显式赋 undefined,
-	// 以 delete 移除（Vue reactive 的 delete 同样触发响应式更新）
-	delete store.user;
-	diff.value = {};
-	clearStoredCredentials();
-	return send("user/logout");
+	try {
+		await postAuth("logout");
+		location.reload();
+	} catch (cause) {
+		message.error(
+			cause instanceof Error
+				? cause.message
+				: String(cause),
+		);
+	}
 }
 
 /** 提交资料修改：成功后同步本地 shared 与 store 中的用户信息。 */

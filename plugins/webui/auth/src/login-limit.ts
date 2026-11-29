@@ -25,6 +25,8 @@ export class LoginFailure extends Error {
 	}
 }
 
+export class LoginRateLimited extends Error {}
+
 export class LoginLimiter {
 	private readonly sources = new Map<string, Bucket>();
 	private readonly accounts = new Map<string, Bucket>();
@@ -80,14 +82,18 @@ export class LoginLimiter {
 			byAccount.failures.length + byAccount.pending >=
 				maxPerAccount
 		)
-			throw new Error("登录尝试过于频繁，请稍后重试。");
+			throw new LoginRateLimited(
+				"登录尝试过于频繁，请稍后重试。",
+			);
 		if (
 			(!this.sources.has(source) &&
 				this.sources.size >= maxBuckets) ||
 			(!this.accounts.has(account) &&
 				this.accounts.size >= maxBuckets)
 		)
-			throw new Error("登录尝试过于频繁，请稍后重试。");
+			throw new LoginRateLimited(
+				"登录尝试过于频繁，请稍后重试。",
+			);
 
 		// 在查询数据库前占用两个额度，避免并发请求同时越过限制。
 		this.sources.set(source, byIp);

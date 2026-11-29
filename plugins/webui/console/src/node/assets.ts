@@ -125,6 +125,28 @@ export function registerAssets(
 		async (ctx, next) => {
 			await next();
 			if (ctx.body || ctx.response.body) return;
+			if (console.config.devMode) {
+				const auth = console.ctx.get("auth");
+				if (!auth)
+					return ctx.throw(503, "控制台鉴权服务尚未就绪。");
+				try {
+					await auth.guard()(ctx, async () => {});
+				} catch (error) {
+					if (
+						error &&
+						typeof error === "object" &&
+						"status" in error &&
+						error.status === 401 &&
+						ctx.accepts("html")
+					) {
+						ctx.redirect(
+							`/api/auth/login?returnTo=${encodeURIComponent(ctx.path)}`,
+						);
+						return;
+					}
+					throw error;
+				}
+			}
 
 			// 访问 uiPath 本身时补上末尾斜杠并重定向（保证相对路径资源正确解析）
 			if (ctx.path === uiPath && !uiPath.endsWith("/")) {

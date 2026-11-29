@@ -2,19 +2,17 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-import {
-	afterAll,
-	beforeAll,
-	describe,
-	expect,
-	it,
-} from "bun:test";
+import { afterAll, beforeAll, expect, it } from "bun:test";
 import { createHash } from "node:crypto";
 import { Time } from "@koishi-ce/koishi";
-import { toHash } from "../crypto.ts";
+import { randomId, toHash } from "../crypto.ts";
+import { hashToken } from "../session-cookie.ts";
 import {
 	app,
-	loginAdmin,
+	base,
+	connectCookie,
+	cookieFrom,
+	postAuth,
 	service,
 	startApp,
 	stopApp,
@@ -24,195 +22,185 @@ import {
 beforeAll(startApp);
 afterAll(stopApp);
 
-describe("@koishi-ce/plugin-auth", () => {
-	describe("密码登录", () => {
-		it("密码错误与账户缺失时拒绝", async () => {
-			const client = new TestClient(service());
-			const wrong = await client.call("login/password", [
-				"root",
-				"wrong-pass",
-			]);
-			const missing = await client.call("login/password", [
-				"nobody",
-				"x",
-			]);
-			expect(wrong.error).toContain("用户名或密码错误");
-			expect(missing.error).toBe(wrong.error);
-			client.close();
-		});
+it("密码错误与用户不存在返回相同的 HTTP 401", async () => {
+	const wrong = await postAuth("login", {
+		name: "root",
+		password: "wrong-pass",
+	});
+	const missing = await postAuth("login", {
+		name: "nobody",
+		password: "x",
+	});
+	expect(wrong.status).toBe(401);
+	expect(missing.status).toBe(401);
+	expect(await wrong.text()).toBe(await missing.text());
+	expect(wrong.headers.get("set-cookie")).toBeNull();
+});
 
-		it("登录成功签发令牌并下发登录态", async () => {
-			const client = new TestClient(service(), {
-				"user-agent": "test-agent",
-				"x-forwarded-for": "1.2.3.4",
+it("密码登录只通过 HttpOnly Cookie 签发令牌，落库保留 SHA-256", async () => {
+	const response = await postAuth(
+		"login",
+		{ name: "root", password: "admin-pass" },
+		{
+			"user-agent": "test-agent",
+			"x-forwarded-for": "192.0.2.5",
+			"x-forwarded-proto": "https",
+		},
+	);
+	expect(response.status).toBe(204);
+	expect(await response.text()).toBe("");
+	const header = response.headers.get("set-cookie");
+	expect(header).toContain("HttpOnly");
+	expect(header).toContain("SameSite=Strict");
+	expect(header).toContain("Path=/");
+	expect(header).not.toContain("Secure");
+	const cookie = cookieFrom(response);
+	const raw = cookie.slice(cookie.indexOf("=") + 1);
+	const tokenHash = createHash("sha256")
+		.update(raw)
+		.digest("hex");
+	const [row] = await app.database.get("token", {
+		tokenHash,
+	});
+	expect(row).toMatchObject({
+		type: "password",
+		userAgent: "test-agent",
+		address: "127.0.0.1",
+	});
+	expect(row?.expiredAt).toBeGreaterThan(Date.now());
+	expect(row).not.toHaveProperty("token");
+	const client = await connectCookie(cookie);
+	expect(client.client.auth?.tokenHash).toBe(tokenHash);
+	expect(client.lastUserData()?.name).toBe("root");
+	expect(JSON.stringify(client.messages())).not.toContain(
+		tokenHash,
+	);
+	expect(JSON.stringify(client.messages())).not.toContain(
+		raw,
+	);
+	const [used] = await app.database.get("token", {
+		tokenHash,
+	});
+	expect(used?.lastUsedAt.valueOf()).toBeGreaterThanOrEqual(
+		row?.createdAt.valueOf() ?? 0,
+	);
+	client.close();
+});
+
+it("跨源 HTTP 登录或登出被拒绝，跨源连接不恢复 Cookie 会话", async () => {
+	expect(
+		(
+			await postAuth(
+				"login",
+				{ name: "root", password: "admin-pass" },
+				{
+					origin: "http://example.test",
+				},
+			)
+		).status,
+	).toBe(403);
+	const response = await postAuth("login", {
+		name: "root",
+		password: "admin-pass",
+	});
+	const cookie = cookieFrom(response);
+	expect(
+		(
+			await postAuth(
+				"logout",
+				{},
+				{ origin: "http://example.test", cookie },
+			)
+		).status,
+	).toBe(403);
+	const foreign = await connectCookie(cookie, {
+		origin: "http://example.test",
+		host: new URL(base).host,
+	});
+	const same = await connectCookie(cookie, {
+		origin: base,
+		host: new URL(base).host,
+	});
+	expect(foreign.client.auth).toBeUndefined();
+	expect(same.client.auth?.id).toBe(0);
+	foreign.close();
+	same.close();
+});
+
+it("旧 SHA-256 密码、畸形哈希和空密码均拒绝", async () => {
+	const legacy = createHash("sha256")
+		.update("legacy-pass")
+		.digest("hex");
+	try {
+		for (const password of [
+			legacy,
+			"pbkdf2$malformed",
+			"not-a-hash-at-all",
+			"",
+		]) {
+			await app.database.set("user", 0, { password });
+			const response = await postAuth("login", {
+				name: "root",
+				password: "legacy-pass",
 			});
-			const response = await client.call("login/password", [
+			expect(response.status).toBe(401);
+			const [row] = await app.database.get("user", 0, [
+				"password",
+			]);
+			expect(row?.password).toBe(password);
+		}
+	} finally {
+		await app.database.set("user", 0, {
+			password: await toHash("admin-pass"),
+		});
+	}
+});
+
+it("过期、未知、歧义、原样传入哈希及用户不存在的 Cookie 均拒绝", async () => {
+	const expired = randomId();
+	const ghost = randomId();
+	const stored = randomId();
+	await app.database.create("token", {
+		id: 0,
+		tokenHash: hashToken(expired),
+		expiredAt: Date.now() - 1,
+	});
+	await app.database.create("token", {
+		id: 999,
+		tokenHash: hashToken(ghost),
+		expiredAt: Date.now() + Time.hour,
+	});
+	await app.database.create("token", {
+		id: 0,
+		tokenHash: hashToken(stored),
+		expiredAt: Date.now() + Time.hour,
+	});
+	for (const cookie of [
+		`koishi-session=${expired}`,
+		`koishi-session=${ghost}`,
+		`koishi-session=${randomId()}`,
+		`koishi-session=${hashToken(stored)}`,
+		"koishi-session=" +
+			stored +
+			"; koishi-session=" +
+			stored,
+	]) {
+		const client = await connectCookie(cookie);
+		expect(client.client.auth).toBeUndefined();
+		expect(client.lastUserData()).toBeNull();
+		client.close();
+	}
+	const old = new TestClient(service());
+	expect(
+		(await old.call("login/token", [0, stored])).error,
+	).toBe("not implemented");
+	expect(
+		(
+			await old.call("login/password", [
 				"root",
 				"admin-pass",
-			]);
-			expect(response.error).toBeUndefined();
-			expect(client.client.auth?.id).toBe(0);
-			expect(client.client.auth?.token).toHaveLength(40);
-
-			// 令牌落库记录来源信息（auth 已由上方断言保证存在）
-			const [row] = await app.database.get("token", {
-				token: client.client.auth!.token,
-			});
-			expect(row?.userAgent).toBe("test-agent");
-			expect(row?.address).toBe("127.0.0.1");
-			expect(row?.type).toBe("password");
-			expect(row?.expiredAt).toBeGreaterThan(Date.now());
-
-			// 下发的 user 数据附带会话与绑定明细
-			const data = client.lastUserData();
-			expect(data?.name).toBe("root");
-			expect(Array.isArray(data?.tokens)).toBe(true);
-			client.close();
-		});
-
-		it("旧版无盐 SHA-256 哈希不再兼容，直接拒绝", async () => {
-			// 上游遗留的旧格式兼容已移除（CE 全新安装不存在旧格式），
-			// 存量旧哈希的账户须重置密码
-			const legacy = createHash("sha256")
-				.update("legacy-pass")
-				.digest("hex");
-			await app.database.set("user", 0, {
-				password: legacy,
-			});
-
-			const client = new TestClient(service());
-			const response = await client.call("login/password", [
-				"root",
-				"legacy-pass",
-			]);
-			expect(response.error).toContain("用户名或密码错误");
-			// 库中存储不被改写
-			const [row] = await app.database.get(
-				"user",
-				{ id: 0 },
-				["password"],
-			);
-			expect(row?.password).toBe(legacy);
-			client.close();
-
-			// 还原为合法管理员密码供后续用例使用。
-			await app.database.set("user", 0, {
-				password: await toHash("admin-pass"),
-			});
-		});
-
-		it("畸形哈希与空密码一律拒绝", async () => {
-			await app.database.set("user", 0, {
-				password: "pbkdf2$malformed",
-			});
-			const malformed = new TestClient(service());
-			expect(
-				(
-					await malformed.call("login/password", [
-						"root",
-						"x",
-					])
-				).error,
-			).toContain("用户名或密码错误");
-			malformed.close();
-
-			await app.database.set("user", 0, {
-				password: "not-a-hash-at-all",
-			});
-			const alien = new TestClient(service());
-			expect(
-				(await alien.call("login/password", ["root", "x"]))
-					.error,
-			).toContain("用户名或密码错误");
-			alien.close();
-
-			await app.database.set("user", 0, { password: "" });
-			const empty = new TestClient(service());
-			expect(
-				(await empty.call("login/password", ["root", "x"]))
-					.error,
-			).toContain("用户名或密码错误");
-			empty.close();
-
-			// 还原为合法管理员密码（与插件同格式的 PBKDF2 哈希）供后续用例使用
-			await app.database.set("user", 0, {
-				password: await toHash("admin-pass"),
-			});
-		});
-	});
-
-	describe("令牌登录", () => {
-		it("有效令牌恢复登录态并刷新最后访问时间", async () => {
-			const admin = await loginAdmin();
-			const token = admin.client.auth?.token;
-			expect(token).toBeTruthy();
-
-			const client = new TestClient(service());
-			const response = await client.call("login/token", [
-				0,
-				token,
-			]);
-			expect(response.error).toBeUndefined();
-			expect(client.client.auth?.id).toBe(0);
-
-			const [row] = await app.database.get("token", {
-				token: token!,
-			});
-			expect(row?.lastUsedAt?.valueOf()).toBeGreaterThan(
-				row?.createdAt?.valueOf() ?? 0,
-			);
-			admin.close();
-			client.close();
-		});
-
-		it("过期 / 不存在 / 用户缺失的令牌被拒绝", async () => {
-			await app.database.create("token", {
-				id: 0,
-				type: "password",
-				token: "expired-token",
-				expiredAt: Date.now() - 1000,
-				createdAt: new Date(),
-				lastUsedAt: new Date(),
-				userAgent: "ua",
-				address: "addr",
-			});
-			await app.database.create("token", {
-				id: 999,
-				type: "password",
-				token: "ghost-token",
-				expiredAt: Date.now() + Time.hour,
-				createdAt: new Date(),
-				lastUsedAt: new Date(),
-				userAgent: "ua",
-				address: "addr",
-			});
-
-			const client = new TestClient(service());
-			expect(
-				(
-					await client.call("login/token", [
-						0,
-						"expired-token",
-					])
-				).error,
-			).toContain("令牌已失效");
-			expect(
-				(
-					await client.call("login/token", [
-						0,
-						"no-such-token",
-					])
-				).error,
-			).toContain("令牌已失效");
-			expect(
-				(
-					await client.call("login/token", [
-						999,
-						"ghost-token",
-					])
-				).error,
-			).toContain("用户不存在");
-			client.close();
-		});
-	});
+			])
+		).error,
+	).toBe("not implemented");
+	old.close();
 });

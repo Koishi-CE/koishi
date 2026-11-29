@@ -14,7 +14,10 @@ import type { UserLogin } from "@koishi-ce/plugin-auth";
 import {
 	aliceId,
 	app,
+	connectCookie,
+	cookieFrom,
 	loginAdmin,
+	postAuth,
 	service,
 	startApp,
 	stopApp,
@@ -50,17 +53,22 @@ describe("@koishi-ce/plugin-auth", () => {
 				).error,
 			).toContain("找不到此账户");
 
-			const { token } = await requestChallenge(client);
+			const { token, ticket } =
+				await requestChallenge(client);
 			await app.mock.client("111").receive(token);
-			expect(client.client.auth?.id).toBe(aliceId);
+			const session = await connectCookie(
+				cookieFrom(await postAuth("platform", { ticket })),
+			);
+			expect(session.client.auth?.id).toBe(aliceId);
 			expect(
 				(
-					await client.call("login/platform", [
+					await session.call("login/platform", [
 						"mock",
 						"111",
 					])
 				).error,
 			).toContain("你已经绑定了此账户");
+			session.close();
 			client.close();
 		});
 
@@ -73,7 +81,11 @@ describe("@koishi-ce/plugin-auth", () => {
 				id: aliceId,
 				name: "alice",
 			});
-			const { token: code } = challenge;
+			const { token: code, ticket } = challenge;
+			expect(ticket).toBeTruthy();
+			expect(
+				(await postAuth("platform", { ticket })).status,
+			).toBe(202);
 			expect(code).toMatch(/^\d{6}$/);
 			expect(client.socket.closeListenerCount).toBe(
 				initialListeners + 1,
@@ -91,13 +103,23 @@ describe("@koishi-ce/plugin-auth", () => {
 				user.receive(code),
 				user.receive(code),
 			]);
-			expect(client.client.auth?.id).toBe(aliceId);
-			expect(client.lastUserData()?.name).toBe("alice");
+			expect(client.client.auth).toBeUndefined();
+			const signed = await postAuth("platform", { ticket });
+			expect(signed.status).toBe(204);
+			const cookie = cookieFrom(signed);
+			const session = await connectCookie(cookie);
+			expect(session.client.auth?.id).toBe(aliceId);
+			expect(session.lastUserData()?.name).toBe("alice");
+			expect(
+				(await postAuth("platform", { ticket })).status,
+			).toBe(401);
 			expect(client.socket.closeListenerCount).toBe(
 				initialListeners,
 			);
 
-			await client.call("user/logout", []);
+			await postAuth("logout", {}, { cookie });
+			expect(session.client.auth).toBeUndefined();
+			session.close();
 			await user.receive(code);
 			expect(client.client.auth).toBeUndefined();
 			expect(
@@ -202,14 +224,19 @@ describe("@koishi-ce/plugin-auth", () => {
 			expect(previous.socket.closeListenerCount).toBe(
 				previousListeners + 1,
 			);
-			const { token } = await requestChallenge(current);
+			const { token, ticket } =
+				await requestChallenge(current);
 			expect(previous.socket.closeListenerCount).toBe(
 				previousListeners,
 			);
 			previous.close();
 			await tick(200);
 			await app.mock.client("111").receive(token);
-			expect(current.client.auth?.id).toBe(aliceId);
+			const session = await connectCookie(
+				cookieFrom(await postAuth("platform", { ticket })),
+			);
+			expect(session.client.auth?.id).toBe(aliceId);
+			session.close();
 			expect(current.socket.closeListenerCount).toBe(
 				currentListeners,
 			);

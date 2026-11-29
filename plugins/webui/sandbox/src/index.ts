@@ -94,7 +94,11 @@ export interface Message {
 
 export const filter = false;
 export const name = "sandbox";
-export const inject = ["console", "server"];
+export const inject = {
+	console: { required: true },
+	server: { required: true },
+	auth: { required: false },
+};
 
 /** 沙盒插件配置（本地静态文件服务开关）。 */
 export interface Config {
@@ -325,6 +329,12 @@ export function apply(ctx: Context, config: Config) {
 	if (config.fileServer.enabled) {
 		ctx.server.get(
 			"/sandbox/:url(file:.+)",
+			(koa, next) => {
+				const auth = ctx.get("auth");
+				if (!auth)
+					return koa.throw(503, "控制台鉴权服务尚未就绪。");
+				return auth.guard()(koa, next);
+			},
 			async (koa) => {
 				const { url } = koa.params;
 				// 路由参数 :url(file:.+) 必然存在，此守卫仅为收窄类型

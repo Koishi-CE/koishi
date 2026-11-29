@@ -12,6 +12,7 @@
  * 令牌删除 / 登出 / 资料更新 / 解绑等用户管理事件。
  */
 
+import { once } from "node:events";
 import type { IncomingMessage } from "node:http";
 import {
 	type Client,
@@ -25,9 +26,13 @@ import {
 	Time,
 	type Universal,
 } from "@koishi-ce/koishi";
-import auth, { type Auth } from "@koishi-ce/plugin-auth";
+import auth, {
+	type AuthData,
+	type UserLogin,
+} from "@koishi-ce/plugin-auth";
 import memory from "@koishi-ce/plugin-database-memory";
 import mockClient from "@koishi-ce/plugin-mock";
+import Server from "@koishi-ce/plugin-server";
 
 /** 出站消息形状 */
 interface SentMessage {
@@ -88,6 +93,10 @@ class FakeSocket {
 			handler(undefined as never);
 	}
 
+	close() {
+		this.shutdown();
+	}
+
 	get socket(): Universal.WebSocket {
 		return this as unknown as Universal.WebSocket;
 	}
@@ -121,17 +130,7 @@ class TestConsole extends Console {
 		socket: Universal.WebSocket,
 		request: IncomingMessage,
 	): Client {
-		let accepted: Client | undefined;
-		const dispose = this.ctx.on(
-			"console/connection",
-			(client) => {
-				accepted = client;
-			},
-		);
-		this.accept(socket, request);
-		dispose();
-		if (!accepted) throw new Error("client not accepted");
-		return accepted;
+		return this.accept(socket, request);
 	}
 }
 
@@ -139,6 +138,7 @@ class TestConsole extends Console {
 export class TestClient {
 	readonly socket = new FakeSocket();
 	readonly client: Client;
+	readonly cookie: string | undefined;
 	private nextId = 0;
 
 	constructor(
@@ -146,6 +146,7 @@ export class TestClient {
 		headers: Record<string, string> = {},
 		remoteAddress = "127.0.0.1",
 	) {
+		this.cookie = headers["cookie"];
 		this.client = service.acceptClient(
 			this.socket.socket,
 			fakeRequest(headers, remoteAddress),
@@ -182,10 +183,7 @@ export class TestClient {
 					msg.type === "data" && msg.body.key === "user",
 			)
 			.at(-1);
-		return data?.body.value as
-			| (Auth & { tokens: unknown[] })
-			| null
-			| undefined;
+		return data?.body.value as AuthData | null | undefined;
 	}
 
 	messages(): SentMessage[] {
@@ -204,6 +202,7 @@ export type TestApp = InstanceType<typeof App>;
 export let app: TestApp;
 export let aliceId = 0;
 export let bobId = 0;
+export let base = "";
 
 export const service = () => app.console as TestConsole;
 
@@ -217,6 +216,7 @@ function rebuild(config: Partial<auth.Config>) {
 	// 同 admin：CJS 实现配 ESM 声明，nodenext 互操作视图多包一层 default，类型层穿透取真实类
 	app.plugin(memory);
 	app.plugin(mockClient);
+	app.plugin(Server, { host: "127.0.0.1", port: 0 });
 	// Console 基类的 static inject 是 cordis 3 旧形态，与 Plugin.Constructor 期待类型不兼容，仅做类型层转型
 	app.plugin(
 		TestConsole as unknown as Plugin.Constructor<App>,
@@ -241,6 +241,13 @@ export async function startApp(
 	// 「creating admin account」是启动期一次性生命周期 info，收敛为仅错误级
 	(Logger.levels as Record<string, number>)["auth"] = 1;
 	await app.start();
+	const http = app.server._http;
+	http.listen(0, "127.0.0.1");
+	await once(http, "listening");
+	const address = http.address();
+	if (!address || typeof address === "string")
+		throw new Error("HTTP 端口尚未就绪");
+	base = `http://127.0.0.1:${address.port}`;
 	// alice：用于平台验证码登录；bob：用于绑定改挂场景
 	const alice = await app.database.createUser(
 		"mock",
@@ -265,19 +272,78 @@ export async function stopApp() {
 		entry.dispose();
 	}
 	await tick();
+	app.server._http.close();
 	await app.stop();
 	delete (Logger.levels as Record<string, number>)["auth"];
 }
 
-/** 以管理员身份登录并返回客户端 */
-export async function loginAdmin() {
-	const client = new TestClient(service(), {
-		"user-agent": "test-agent",
-		"x-forwarded-for": "1.2.3.4",
+export function postAuth(
+	action: string,
+	body: object = {},
+	headers: Record<string, string> = {},
+) {
+	return fetch(`${base}/api/auth/${action}`, {
+		method: "POST",
+		headers: {
+			origin: base,
+			"content-type": "application/json",
+			...headers,
+		},
+		body: JSON.stringify(body),
 	});
-	await client.call("login/password", [
-		"root",
-		"admin-pass",
-	]);
+}
+
+export function cookieFrom(response: Response) {
+	const [cookie] =
+		response.headers.get("set-cookie")?.split(";") ?? [];
+	if (!cookie)
+		throw new Error(
+			`HTTP ${response.status} 未下发 Cookie`,
+		);
+	return cookie;
+}
+
+export async function connectCookie(
+	cookie: string,
+	headers: Record<string, string> = {},
+) {
+	const client = new TestClient(service(), {
+		cookie,
+		...headers,
+	});
+	await client.client.ready;
 	return client;
+}
+
+export async function loginAdmin() {
+	return connectCookie(
+		cookieFrom(
+			await postAuth(
+				"login",
+				{ name: "root", password: "admin-pass" },
+				{
+					"user-agent": "test-agent",
+					"x-forwarded-for": "1.2.3.4",
+				},
+			),
+		),
+	);
+}
+
+export async function loginPlatform(pid: string) {
+	const guest = new TestClient(service());
+	try {
+		const reply = await guest.call("login/platform", [
+			"mock",
+			pid,
+		]);
+		if (reply.error) throw new Error(reply.error);
+		const { token, ticket } = reply.value as UserLogin;
+		await app.mock.client(pid).receive(token);
+		return await connectCookie(
+			cookieFrom(await postAuth("platform", { ticket })),
+		);
+	} finally {
+		guest.close();
+	}
 }

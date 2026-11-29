@@ -30,6 +30,13 @@ export class Client {
 	public socket: Universal.WebSocket;
 	/** WebSocket 升级请求（握手期的 HTTP 请求对象，可取头信息与来源地址） */
 	public request: IncomingMessage;
+	readonly ready: Promise<void>;
+	private initialized = false;
+	private closed = false;
+
+	get active() {
+		return this.initialized && !this.closed;
+	}
 
 	constructor(
 		ctx: Context,
@@ -40,11 +47,29 @@ export class Client {
 		this.socket = socket;
 		this.request = request;
 		socket.addEventListener("message", this.receive);
-		// 宿主上下文销毁时同步解绑消息监听，避免向已关闭的套接字投递
-		ctx.on("dispose", () => {
+		const detach = () => {
+			this.closed = true;
 			socket.removeEventListener("message", this.receive);
+		};
+		const dispose = ctx.on("dispose", detach);
+		socket.addEventListener("close", () => {
+			detach();
+			dispose();
 		});
-		this.refresh();
+		this.ready = Promise.resolve()
+			.then(async () => {
+				if (this.closed) return;
+				await ctx.parallel("console/handshake", this);
+				if (this.closed) return;
+				this.initialized = true;
+				ctx.emit("console/connection", this);
+				await this.refresh();
+			})
+			.catch((error: unknown) => {
+				logger.warn(error);
+				this.closed = true;
+				socket.close(1011, "Console initialization failed");
+			});
 	}
 
 	/**
@@ -53,7 +78,8 @@ export class Client {
 	 * @param payload 任意可序列化对象
 	 */
 	send(payload: unknown) {
-		this.socket.send(JSON.stringify(payload));
+		if (this.active)
+			this.socket.send(JSON.stringify(payload));
 	}
 
 	/**
@@ -65,20 +91,43 @@ export class Client {
 	receive = async (
 		data: Universal.WebSocket.MessageEvent,
 	) => {
-		const { type, args, id } = JSON.parse(
-			data.data.toString(),
-		);
+		if (!this.initialized) await this.ready;
+		if (!this.active) return;
+		let request: unknown;
+		try {
+			request = JSON.parse(data.data.toString());
+		} catch {
+			return;
+		}
+		if (!request || typeof request !== "object") return;
+		const { type, args, id } = request as Record<
+			string,
+			unknown
+		>;
+		if (typeof type !== "string" || !Array.isArray(args))
+			return;
 		const service = this.ctx.console;
 		const listener = service.listeners[type];
 		if (!listener) {
-			logger.info("unknown message:", type, ...args);
+			logger.info("unknown message:", type);
 			return this.send({
 				type: "response",
 				body: { id, error: "not implemented" },
 			});
 		}
 
-		if (await service.isUnauthorized(this, listener)) {
+		const target = {
+			kind: "listener",
+			name: type,
+		} as const;
+		if (
+			(await service.isUnauthorized(
+				this,
+				listener,
+				target,
+			)) ||
+			!this.active
+		) {
 			return this.send({
 				type: "response",
 				body: { id, error: "unauthorized" },
@@ -109,44 +158,55 @@ export class Client {
 	 * 将各自当前数据全量推送给本客户端。用于连接建立后的首屏同步；
 	 * 被拦截器拦下的服务会下发 null（前端据此清空对应数据）。
 	 */
-	refresh() {
+	async refresh() {
+		if (!this.active) return;
 		const console = this.ctx.console;
-		Object.keys(this.ctx.root[Context.internal]).forEach(
-			async (name) => {
-				if (!name.startsWith("console.services.")) return;
-				// "console.services.".length === 17
-				const key = name.slice(17);
-				const service = this.ctx.get(name) as DataService;
-				if (!service) return;
-				if (
-					await console.isUnauthorized(
-						this,
-						service.options,
-					)
-				) {
-					return this.send({
-						type: "data",
-						body: { key, value: null },
-					});
-				}
-
-				try {
-					const value = await service.get(false, this);
-					if (!value) return;
-					// 生成数据期间会话可能已被吊销。
+		await Promise.all(
+			Object.keys(this.ctx.root[Context.internal]).map(
+				async (name) => {
+					if (!name.startsWith("console.services.")) return;
+					// "console.services.".length === 17
+					const key = name.slice(17);
+					const service = this.ctx.get(name) as DataService;
+					if (!service) return;
+					const target = {
+						kind: "service",
+						name: key,
+					} as const;
 					if (
-						service.options.authority &&
-						(await console.isUnauthorized(
+						await console.isUnauthorized(
 							this,
 							service.options,
-						))
-					)
-						return;
-					this.send({ type: "data", body: { key, value } });
-				} catch (error) {
-					logger.warn(error);
-				}
-			},
+							target,
+						)
+					) {
+						return this.send({
+							type: "data",
+							body: { key, value: null },
+						});
+					}
+
+					try {
+						const value = await service.get(false, this);
+						if (!value) return;
+						// 生成数据期间会话可能已被吊销。
+						if (
+							await console.isUnauthorized(
+								this,
+								service.options,
+								target,
+							)
+						)
+							return;
+						this.send({
+							type: "data",
+							body: { key, value },
+						});
+					} catch (error) {
+						logger.warn(error);
+					}
+				},
+			),
 		);
 	}
 }

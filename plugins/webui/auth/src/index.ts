@@ -2,34 +2,32 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-/**
- * auth 插件（服务端）：控制台登录鉴权。
- *
- * 向应用注入 ctx.auth 服务（AuthService）：扩展 user 表的 password 字段
- * 并建立 token 会话表，支持用户密码 / 平台验证码 / 已存令牌三种登录方式，
- * 维护每个 WebSocket 客户端的登录态（client.auth），并按登录用户的权限
- * 拦截 console 事件。浏览器端对应实现在 ../client/（登录页、个人资料页、
- * 配置同步对话框）。
- */
-
+import type { IncomingMessage } from "node:http";
 import { resolve } from "node:path";
-import type {
-	Client,
+import {
+	type Client,
 	DataService,
 } from "@koishi-ce/console";
 import {
-	type Binding,
 	type Context,
 	Schema,
 	Service,
 	Time,
-	type User,
 } from "@koishi-ce/koishi";
+import type {} from "@koishi-ce/plugin-server";
 import zhCN from "../locales/zh-CN.yml";
-import { clientIpResolver } from "./client-ip.ts";
+import {
+	clientIpResolver,
+	proxyTrust,
+} from "./client-ip.ts";
 import { randomId, toHash } from "./crypto.ts";
 import { initLogin } from "./login.ts";
 import { loginLimitDefaults } from "./login-limit.ts";
+import {
+	hashToken,
+	readCookie,
+	requestProtocol,
+} from "./session-cookie.ts";
 import type {
 	Auth,
 	AuthData,
@@ -51,20 +49,21 @@ declare module "@koishi-ce/koishi" {
 	}
 
 	interface Tables {
-		token: LoginToken;
+		token: Omit<LoginToken, "tokenHash"> & {
+			tokenHash: string | null;
+			token?: string;
+		};
 	}
 }
 
 declare module "@koishi-ce/console" {
 	interface Client {
-		// setAuth 会以 undefined 清除登录态,exactOptionalPropertyTypes 下
-		// 需显式允许 undefined
 		auth?: Auth | undefined;
 	}
 
 	namespace Console {
 		export interface Services {
-			user: DataService<AuthData>;
+			user: DataService<AuthData | null>;
 		}
 	}
 
@@ -74,16 +73,6 @@ declare module "@koishi-ce/console" {
 			platform: string,
 			pid: string,
 		): Promise<UserLogin>;
-		"login/password"(
-			this: Client,
-			name: string,
-			password: string,
-		): void;
-		"login/token"(
-			this: Client,
-			id: number,
-			token: string,
-		): void;
 		"user/delete-token"(this: Client, inc: number): void;
 		"user/unbind"(
 			this: Client,
@@ -91,19 +80,60 @@ declare module "@koishi-ce/console" {
 			pid: string,
 		): void;
 		"user/update"(this: Client, data: UserUpdate): void;
-		"user/logout"(this: Client): void;
 	}
 }
 
-/**
- * 鉴权服务：维护控制台客户端的登录态。
- *
- * 构造时扩展 user 表（password / config 字段）与 token 表，注册浏览器端
- * 的登录与用户管理事件；登录成功后把 Auth 写入 client.auth 并以 user
- * 数据服务全量下发。依赖 console 与 database 服务。
- */
+const publicEvents = ["ping", "login/*"];
+const publicServices = ["entry"];
+
+type HttpContext = Pick<
+	Parameters<Context["server"]["_body"]>[0],
+	"req" | "set"
+> & {
+	throw(status: number, message: string): never;
+};
+
+class UserProvider extends DataService<AuthData | null> {
+	static override inject = ["console", "database"];
+	constructor(ctx: Context) {
+		super(ctx, "user", { authority: 1 });
+	}
+
+	override async get(_forced?: boolean, client?: Client) {
+		const auth = client?.auth;
+		if (!auth || auth.expiredAt <= Date.now()) return null;
+		const { tokenHash: _tokenHash, ...session } = auth;
+		const [bindings, tokens] = await Promise.all([
+			this.ctx.database.get("binding", { aid: auth.id }, [
+				"platform",
+				"pid",
+				"bid",
+			]),
+			this.ctx.database.get("token", { id: auth.id }, [
+				"inc",
+				"type",
+				"expiredAt",
+				"createdAt",
+				"lastUsedAt",
+				"userAgent",
+				"address",
+			]),
+		]);
+		if (
+			client.auth !== auth ||
+			auth.expiredAt <= Date.now()
+		)
+			return null;
+		return {
+			...session,
+			bindings,
+			tokens: tokens.reverse(),
+		};
+	}
+}
+
 class AuthService extends Service {
-	static inject = ["console", "database"];
+	static inject = ["console", "database", "server"];
 
 	// erasableSyntaxOnly 禁止携带运行时值的 namespace:原 `namespace AuthService`
 	// 的导出值迁为静态成员(合并到 class 的 namespace 本就编译为静态属性,运行时等价)
@@ -163,6 +193,20 @@ class AuthService extends Service {
 					.min(1)
 					.default(2)
 					.description("同时执行的密码哈希操作上限。"),
+				defaultAuthority: Schema.natural()
+					.min(1)
+					.default(1)
+					.description(
+						"未声明权限的控制台目标所需的最低权限。",
+					),
+				publicEvents: Schema.array(Schema.string())
+					.default(publicEvents)
+					.description(
+						"允许匿名调用的事件名，支持以 /* 匹配命名空间。",
+					),
+				publicServices: Schema.array(Schema.string())
+					.default(publicServices)
+					.description("允许匿名访问的数据服务名。"),
 				trustedProxies: Schema.array(Schema.string())
 					.default([])
 					.description(
@@ -176,6 +220,9 @@ class AuthService extends Service {
 	// Service 基类已声明 config(T = any),此处覆盖为插件配置类型
 	override config: AuthService.Config;
 	readonly clientIp: ReturnType<typeof clientIpResolver>;
+	readonly protocol: (
+		request: IncomingMessage,
+	) => "http" | "https";
 	private passwordHashes = 0;
 	private readonly sessionOperations = new Map<
 		number,
@@ -186,6 +233,9 @@ class AuthService extends Service {
 		super(ctx, "auth");
 		this.config = config;
 		this.clientIp = clientIpResolver(config.trustedProxies);
+		const trusted = proxyTrust(config.trustedProxies);
+		this.protocol = (request) =>
+			requestProtocol(request, trusted);
 
 		ctx.model.extend("user", {
 			password: "string(255)",
@@ -202,7 +252,11 @@ class AuthService extends Service {
 				inc: "unsigned",
 				id: "unsigned",
 				type: "string(255)",
-				token: "string(255)",
+				tokenHash: {
+					type: "string",
+					length: 64,
+					initial: null,
+				},
 				expiredAt: "unsigned(8)",
 				createdAt: "timestamp",
 				lastUsedAt: "timestamp",
@@ -212,7 +266,59 @@ class AuthService extends Service {
 			{
 				primary: "inc",
 				autoInc: true,
-				unique: ["token"],
+				unique: ["tokenHash"],
+			},
+		);
+
+		// 浏览器须重新登录。迁移只清理旧会话，数据库驱动随后移除废弃列。
+		ctx.model.migrate(
+			"token",
+			{ token: "string(255)" },
+			async (database) => {
+				await database.remove("token", {
+					tokenHash: { $exists: false },
+				});
+			},
+		);
+
+		ctx.plugin(UserProvider);
+		ctx.on("console/handshake", async (client) => {
+			if (
+				client.request.headers.origin !== undefined &&
+				!this.checkOrigin(client.request)
+			)
+				return;
+			await this.readSession(client.request, client);
+		});
+		ctx.on(
+			"console/intercept",
+			(client, options, target) => {
+				let authority = options.authority;
+				if (authority === undefined) {
+					const allowed =
+						target?.kind === "listener"
+							? (config.publicEvents ?? publicEvents)
+							: target?.kind === "service"
+								? (config.publicServices ?? publicServices)
+								: [];
+					if (
+						!options.requireAuth &&
+						target &&
+						allowed.some(
+							(name) =>
+								name === target.name ||
+								(name.endsWith("/*") &&
+									target.name.startsWith(
+										name.slice(0, -1),
+									)),
+						)
+					)
+						return false;
+					authority = config.defaultAuthority ?? 1;
+				}
+				if (authority === 0 && !options.requireAuth)
+					return false;
+				return !this.hasAuthority(client.auth, authority);
 			},
 		);
 
@@ -222,6 +328,80 @@ class AuthService extends Service {
 		});
 
 		initLogin(this);
+	}
+
+	private hasAuthority(
+		auth: Auth | undefined,
+		authority: number,
+	): auth is Auth {
+		return (
+			!!auth &&
+			auth.expiredAt > Date.now() &&
+			auth.authority >= authority
+		);
+	}
+
+	checkOrigin(request: IncomingMessage) {
+		const { host, origin } = request.headers;
+		if (!host || !origin) return false;
+		const target = URL.parse(
+			`${this.protocol(request)}://${host}`,
+		);
+		return target?.origin === origin;
+	}
+
+	/** 保护 HTTP 路由，权限来源与控制台握手一致。 */
+	guard(authority = 4) {
+		return async (
+			koa: HttpContext,
+			next: () => Promise<unknown>,
+		) => {
+			koa.set("Cache-Control", "private, no-store");
+			const session = await this.readSession(koa.req);
+			if (!session) return koa.throw(401, "请先登录。");
+			if (!this.hasAuthority(session, authority))
+				return koa.throw(403, "权限不足。");
+			await next();
+		};
+	}
+
+	private async readSession(
+		request: IncomingMessage,
+		client?: Client,
+	) {
+		const tokenHash = readCookie(request);
+		if (!tokenHash) return;
+		const [owner] = await this.ctx.database.get(
+			"token",
+			{ tokenHash },
+			["id"],
+		);
+		if (!owner) return;
+		return this.withUserSession(owner.id, async () => {
+			const [row] = await this.ctx.database.get(
+				"token",
+				{ id: owner.id, tokenHash },
+				["expiredAt"],
+			);
+			if (!row || row.expiredAt <= Date.now()) return;
+			const [user] = await this.ctx.database.get(
+				"user",
+				owner.id,
+				["id", "name", "authority", "config"],
+			);
+			if (!user || row.expiredAt <= Date.now()) return;
+			const session = { ...user, ...row, tokenHash };
+			if (client) {
+				await this.ctx.database.set(
+					"token",
+					{ tokenHash },
+					{ lastUsedAt: new Date() },
+				);
+				if (this.ctx.console.clients[client.id] === client)
+					client.auth = session;
+			}
+			return session;
+		});
 	}
 
 	/** 启动时按配置确保管理员账户（id = 0）存在。 */
@@ -282,17 +462,23 @@ class AuthService extends Service {
 		}
 	}
 
-	/** 删除指定令牌并注销所有使用该令牌的连接。 */
-	async revokeToken(token: string) {
+	/** 按 Cookie 原始令牌注销会话。 */
+	revokeToken(token: string) {
+		return this.revokeTokenHash(hashToken(token));
+	}
+
+	async revokeTokenHash(tokenHash: string) {
 		const [row] = await this.ctx.database.get(
 			"token",
-			{ token },
+			{ tokenHash },
 			["id"],
 		);
 		const revoke = async () => {
-			await this.ctx.database.remove("token", { token });
+			await this.ctx.database.remove("token", {
+				tokenHash,
+			});
 			await this.clearSessions(
-				(auth) => auth.token === token,
+				(auth) => auth.tokenHash === tokenHash,
 			);
 		};
 		if (row) await this.withUserSession(row.id, revoke);
@@ -322,7 +508,7 @@ class AuthService extends Service {
 			if (password)
 				await this.removeUserTokens(
 					current.id,
-					current.token,
+					current.tokenHash,
 				);
 			await this.ctx.database.set(
 				"user",
@@ -343,10 +529,11 @@ class AuthService extends Service {
 			id: userId,
 			...(keep === undefined
 				? {}
-				: { token: { $ne: keep } }),
+				: { tokenHash: { $ne: keep } }),
 		});
 		await this.clearSessions(
-			(auth) => auth.id === userId && auth.token !== keep,
+			(auth) =>
+				auth.id === userId && auth.tokenHash !== keep,
 		);
 	}
 
@@ -363,101 +550,37 @@ class AuthService extends Service {
 		);
 	}
 
-	/**
-	 * 设置客户端登录态并全量下发 user 数据。
-	 * @param client 目标 WebSocket 客户端
-	 * 省略登录态参数时刷新当前会话，显式传 undefined 或 null 时清除会话。
-	 */
+	/** 更新连接状态并重新同步当前有权访问的数据。 */
 	async setAuth(
 		client: Client,
-		...args: [
-			auth?: Auth | null | undefined,
-			passive?: boolean,
-		]
+		...args: [auth?: Auth | null | undefined]
 	) {
-		const auth = args.length ? args[0] : client.auth;
-		client.auth = auth ?? undefined;
-		if (args[1]) return;
-		if (auth) {
-			const bindings = await this.ctx.database.get(
-				"binding",
-				{ aid: auth.id },
-			);
-			// 下发前剥离服务端字段;minato 模型字段必填,需按可删除的形状断言
-			bindings.forEach(
-				(binding) =>
-					delete (binding as Partial<Binding>).aid,
-			);
-			const tokens = await this.ctx.database.get("token", {
-				id: auth.id,
-			});
-			tokens.reverse().forEach((login) => {
-				delete (login as Partial<LoginToken>).id;
-				delete (login as Partial<LoginToken>).token;
-			});
-			// 查询期间若已登出或切换会话，旧的登录态不可再下发。
-			if (client.auth !== auth) return;
-			client.send({
-				type: "data",
-				body: {
-					key: "user",
-					value: { ...auth, bindings, tokens },
-				},
-			});
-		} else {
-			client.send({
-				type: "data",
-				body: { key: "user", value: null },
-			});
-		}
+		if (args.length) client.auth = args[0] ?? undefined;
 		client.ctx.emit("console/connection", client);
-		client.refresh();
+		await client.refresh();
 	}
 
-	/**
-	 * 为用户签发新令牌并立即让客户端登录。
-	 * 从 WebSocket 升级请求中提取 User-Agent 与来源 IP 一并落库，
-	 * 过期时长由 authTokenExpire 配置决定。
-	 */
+	/** 签发会话并返回供 HTTP 层写入 Cookie 的原始令牌。 */
 	async createToken(
-		client: Client,
+		request: IncomingMessage,
 		type: LoginType,
-		user: Pick<
-			User,
-			"id" | "name" | "authority" | "config"
-		>,
+		userId: number,
 	) {
-		if (this.ctx.console.clients[client.id] !== client)
-			return;
-		// WebSocket 升级连接必带 HTTP 请求对象(见 console 服务端构造 Client 处)
-		const { headers } = client.request;
 		const createdAt = new Date();
-		const lastUsedAt = new Date();
-		const userAgent = headers["user-agent"]?.toString();
-		const address = this.clientIp(client.request);
 		const expiredAt =
-			Date.now() + this.config.authTokenExpire;
+			createdAt.valueOf() + this.config.authTokenExpire;
 		const token = randomId();
-		// 请求头字段可能缺失,undefined 由 minato 归一化为 NULL 落库,不做默认值替换
 		await this.ctx.database.create("token", {
-			id: user.id,
+			id: userId,
 			type,
 			expiredAt,
-			token,
+			tokenHash: hashToken(token),
 			createdAt,
-			lastUsedAt,
-			userAgent: userAgent as string,
-			address,
+			lastUsedAt: createdAt,
+			userAgent: request.headers["user-agent"] ?? "",
+			address: this.clientIp(request),
 		});
-		if (this.ctx.console.clients[client.id] !== client) {
-			await this.ctx.database.remove("token", { token });
-			return;
-		}
-		await this.setAuth(client, {
-			...user,
-			expiredAt,
-			token,
-		});
+		return { token, expiredAt };
 	}
 }
 
@@ -476,6 +599,9 @@ namespace AuthService {
 		loginTokenExpire: number;
 		loginRateLimit?: Partial<typeof loginLimitDefaults>;
 		passwordHashConcurrency?: number;
+		defaultAuthority?: number;
+		publicEvents?: string[];
+		publicServices?: string[];
 		/** 可信直连代理的 IP，支持 IPv4 与 IPv6。 */
 		trustedProxies?: string[];
 	}
@@ -484,6 +610,7 @@ namespace AuthService {
 export { randomId } from "./crypto.ts";
 export type {
 	Auth,
+	AuthData,
 	LoginToken,
 	UserLogin,
 	UserUpdate,

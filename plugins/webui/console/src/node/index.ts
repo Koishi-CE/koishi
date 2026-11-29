@@ -104,7 +104,7 @@ function parseWebOrigin(value: string) {
 class NodeConsole extends Console {
 	static override inject = {
 		required: ["server"],
-		optional: ["console"],
+		optional: ["console", "auth"],
 	};
 	// static inject = ['server']
 
