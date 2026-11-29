@@ -10,19 +10,24 @@
 -->
 
 <template>
-  <a
-    class="market-package flex flex-col gap-3"
+  <article
+    class="market-package"
     :class="'cat-' + resolveCategory(data.category)"
-    target="_blank"
-    :href="homepage"
   >
-    <div class="header flex flex-row gap-4">
-      <div class="left shrink-0 flex flex-row justify-center items-center">
+    <a v-if="homepage" class="card-link" target="_blank" :href="homepage" :title="data.shortname"></a>
+    <div class="header">
+      <div class="left">
         <market-icon :name="'outline:' + resolveCategory(data.category)"></market-icon>
       </div>
-      <div class="main flex flex-col justify-around overflow-hidden">
+      <div class="main">
         <h2 class="top">
-          <span class="title truncate" :title="data.shortname">{{ data.shortname }}</span>
+          <span class="title" :title="data.shortname">{{ data.shortname }}</span>
+          <el-tooltip v-if="badge" placement="top" :content="badge.query">
+            <button type="button" :class="['badge-pill', badge.type]" @click.stop.prevent="$emit('query', badge.query)">
+              <market-icon :name="badge.type" aria-hidden="true"></market-icon>
+              <span>{{ t(`market.badge.${badge.type}`) }}</span>
+            </button>
+          </el-tooltip>
         </h2>
         <div class="bottom">
           <el-tooltip :content="new Date(data.updatedAt).toLocaleString()" placement="right">
@@ -33,71 +38,55 @@
           </el-tooltip>
         </div>
       </div>
-      <div class="text-right grow-1 shrink-0">
+      <div class="action">
         <slot name="action"></slot>
       </div>
     </div>
     <k-markdown inline class="desc" :source="tt(data.manifest?.description) ?? ''"></k-markdown>
-    <div v-if="badge" class="badge-row">
-      <el-tooltip placement="top" :content="badge.query">
-        <span
-          :class="['badge-pill', badge.type]"
-          @click.stop.prevent="$emit('query', badge.query)"
-        >
-          <market-icon :name="badge.type"></market-icon>
-          <span>{{ t(`market.badge.${badge.type}`) }}</span>
-        </span>
-      </el-tooltip>
-    </div>
     <div class="footer">
-      <el-tooltip :content="timeAgo(data.updatedAt)" placement="top">
-        <a class="truncate" target="_blank" :href="data.package.links?.['npm']">
-          <market-icon name="tag"></market-icon>{{ data.package.version }}
-        </a>
-      </el-tooltip>
-      <template v-if="data.installSize">
-        <span class="spacer"></span>
-        <a class="truncate" target="_blank" :href="data.package.links?.['size']">
+      <div class="metadata">
+        <el-tooltip :content="timeAgo(data.updatedAt)" placement="top">
+          <a class="truncate" target="_blank" :href="data.package.links?.['npm']">
+            <market-icon name="tag"></market-icon>{{ data.package.version }}
+          </a>
+        </el-tooltip>
+        <a v-if="data.installSize" class="truncate" target="_blank" :href="data.package.links?.['size']">
           <market-icon name="file-archive"></market-icon>{{ formatSize(data.installSize) }}
         </a>
-      </template>
-      <template v-if="data.downloads">
-        <span class="spacer"></span>
-        <span class="truncate">
-          <market-icon name="download"></market-icon>{{ formatValue(data.downloads.lastMonth) }}
+        <span v-if="data.downloads" class="truncate">
+          <market-icon name="download"></market-icon>{{ formatCount(data.downloads.lastMonth) }}
         </span>
-      </template>
-      <template v-if="!data.installSize && !data.downloads">
-        <span class="spacer"></span>
-        <span class="truncate">
+        <span v-if="!data.installSize && !data.downloads" class="truncate">
           <market-icon name="balance"></market-icon>{{ data.license }}
         </span>
-      </template>
-      <span class="long-spacer"></span>
+      </div>
       <div class="avatars">
         <el-tooltip
           v-for="({ email, name }) in getUsers(data)"
-          :key="name ?? email ?? ''"
+          :key="email ?? name ?? ''"
           :content="name ?? email ?? ''"
           placement="top"
         >
-          <span
+          <button
+            type="button"
             class="avatar"
-            :class="{ fallback: failedAvatars.has(name ?? '') }"
-            :data-initial="(name?.[0] ?? '?').toUpperCase()"
+            :class="{ fallback: failedAvatars.has(email ?? name) }"
+            :data-initial="(name?.[0] ?? email?.[0] ?? '?').toUpperCase()"
+            :aria-label="name ?? email"
+            :disabled="!email"
             @click.stop.prevent="$emit('query', 'email:' + email)"
           >
             <img
-              v-if="!failedAvatars.has(name ?? '')"
+              v-if="!failedAvatars.has(email ?? name)"
               :src="getAvatar(email)"
               alt=""
-              @error="failedAvatars.add(name ?? '')"
+              @error="failedAvatars.add(email ?? name)"
             >
-          </span>
+          </button>
         </el-tooltip>
       </div>
     </div>
-  </a>
+  </article>
 </template>
 
 <script lang="ts" setup>
@@ -171,7 +160,9 @@ const heartStyle = computed(() => {
 });
 
 // 头像加载失败后以类目色首字母占位，避免裂图
-const failedAvatars = reactive(new Set<string>());
+const failedAvatars = reactive(
+	new Set<string | undefined>(),
+);
 
 // gravatar 摘要在浏览器里同步计算：crypto.subtle 在局域网 HTTP 下为 undefined，
 // 而多数镜像（如 create-koishi 模板默认的 cravatar.cn）只认 MD5 不认 SHA-256
@@ -202,7 +193,15 @@ function formatSize(value: number) {
 	}
 }
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const countFormatter = computed(
+	() =>
+		new Intl.NumberFormat(locale.value, {
+			maximumFractionDigits: 1,
+		}),
+);
+const formatCount = (value: number) =>
+	countFormatter.value.format(value);
 
 function timeAgo(time: string) {
 	const now = new Date();
@@ -246,21 +245,40 @@ function timeAgo(time: string) {
 
 .market-package {
   position: relative;
-  width: 100%;
-  max-width: 540px;
-  height: calc(12.5rem + 2px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  min-height: 9.75rem;
   margin: 0;
-  padding: 1rem 1.25rem;
+  padding: 0.875rem 1rem;
   box-sizing: border-box;
-  border-radius: 12px;
+  border-radius: 10px;
   background-color: var(--k-card-bg);
-  border: 1px solid var(--k-color-border);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+  border: 1px solid var(--k-color-divider);
+  box-shadow: var(--k-card-shadow);
+  transition: var(--color-transition), transform 0.18s ease;
   contain: layout paint style;
 
   &:hover {
-    border-color: var(--k-color-primary);
-    box-shadow: 0 4px 12px rgb(0 0 0 / 6%);
+    border-color: color-mix(in srgb, var(--c) 45%, var(--k-color-border));
+    box-shadow: var(--k-card-shadow), var(--k-card-shadow);
+    transform: translateY(-1px);
+  }
+
+  .card-link {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--k-color-primary);
+      outline-offset: -2px;
+    }
+  }
+
+  .badge-pill, .action, .heartbeat, .metadata a[href], .avatar, .desc :deep(a[href]) {
+    position: relative;
   }
 
   .market-icon {
@@ -273,13 +291,27 @@ function timeAgo(time: string) {
   }
 
   .header {
-    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+
+    .main {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .action {
+      flex: 0 0 auto;
+    }
 
     // 类目色渐变图标块
     .left {
-      width: 3.5rem;
-      height: 3.5rem;
-      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 9px;
       box-sizing: border-box;
       border: 1px solid color-mix(in srgb, var(--c) 35%, var(--k-color-border));
       background: linear-gradient(
@@ -290,24 +322,30 @@ function timeAgo(time: string) {
       transition: var(--color-transition);
 
       svg {
-        height: 1.75rem;
-        color: var(--c);
+        height: 1.375rem;
+        color: color-mix(in srgb, var(--c) 65%, var(--fg0));
       }
     }
 
-    h2 {
-      font-size: 1.125rem;
+    .top {
+      font-size: 1rem;
       font-weight: 600;
       margin: 0;
       line-height: 1.2;
       display: flex;
       align-items: center;
+      gap: 0.375rem;
 
       .title {
-        flex: 0 1 auto;
-        line-height: 1.5rem;
-        display: inline-block;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
+    }
+
+    .bottom {
+      display: flex;
     }
 
     // 心跳新鲜度：颜色与不透明度由 --heart-* 变量驱动
@@ -315,7 +353,7 @@ function timeAgo(time: string) {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 1.5rem;
+      height: 1.25rem;
       font-size: 12px;
       color: var(--k-text-light);
 
@@ -323,38 +361,32 @@ function timeAgo(time: string) {
         height: 12px;
         width: 12px;
         flex: 0 0 auto;
-        color: color-mix(in srgb, #eb4d55 var(--heart-mix, 0%), var(--k-text-light));
+        color: color-mix(in srgb, var(--k-color-danger) var(--heart-mix, 0%), var(--k-text-light));
         opacity: var(--heart-opacity, 0.5);
-        filter: drop-shadow(0 0 calc(var(--heart-glow, 0) * 4px) rgb(235 77 85 / calc(var(--heart-glow, 0) * 0.45)));
+        filter: drop-shadow(0 0 calc(var(--heart-glow, 0) * 4px) var(--k-color-danger-fade));
         transition: color 0.3s ease, opacity 0.3s ease;
       }
     }
   }
 
-  // 认证徽章：右对齐独占一行，参与文档流占位——描述区随之少显示一行，
-  // 布局上保证二者永不重叠；负 margin 吃掉上下半个 gap，换回一整行描述空间
-  .badge-row {
-    flex: 0 0 auto;
-    display: flex;
-    justify-content: flex-end;
-    margin: -6px 0;
-  }
-
-  // 胶囊徽章：语义色 10% 底 / 20% 边
   .badge-pill {
+    --badge-color: var(--k-color-success);
+    --badge-bg: var(--k-color-success-fade);
     display: inline-flex;
     align-items: center;
+    flex-shrink: 0;
     gap: 3px;
-    height: 20px;
-    line-height: 20px;
+    height: 18px;
     padding: 0 6px;
     border-radius: 10px;
     box-sizing: border-box;
-    border: 1px solid color-mix(in srgb, var(--k-color-success) 20%, transparent);
-    background-color: color-mix(in srgb, var(--k-color-success) 10%, transparent);
-    color: var(--k-color-success);
-    font-size: 12px;
+    border: 1px solid color-mix(in srgb, var(--badge-color) 20%, transparent);
+    background-color: var(--badge-bg);
+    color: color-mix(in srgb, var(--badge-color) 53%, var(--fg0));
+    font-family: inherit;
+    font-size: 11px;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
     user-select: none;
 
@@ -364,92 +396,110 @@ function timeAgo(time: string) {
     }
 
     &.preview {
-      border-color: color-mix(in srgb, var(--k-color-warning) 20%, transparent);
-      background-color: color-mix(in srgb, var(--k-color-warning) 10%, transparent);
-      color: var(--k-color-warning);
+      --badge-color: var(--k-color-warning);
+      --badge-bg: var(--k-color-warning-fade);
     }
 
     &.insecure {
-      border-color: color-mix(in srgb, var(--k-color-danger) 20%, transparent);
-      background-color: color-mix(in srgb, var(--k-color-danger) 10%, transparent);
-      color: var(--k-color-danger);
+      --badge-color: var(--k-color-danger);
+      --badge-bg: var(--k-color-danger-fade);
     }
   }
 
   .desc {
     margin: 0;
-    font-size: 14px;
-    flex: 1 1 auto;
-    line-height: 1.6;
-    color: var(--k-text-light);
+    font-size: 0.8125rem;
+    line-height: 1.55;
+    color: var(--fg2);
     overflow: hidden;
     word-break: break-word;
     text-overflow: ellipsis;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
 
   .footer {
     display: flex;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
     align-items: center;
-    height: 1.5rem;
-    margin-bottom: -0.25rem;
-    cursor: default;
-    font-size: 13px;
-    color: var(--k-text-light);
-    transition: color 0.3s ease;
-    overflow: hidden;
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--k-color-divider);
+    font-family: var(--font-family-code);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    color: var(--fg3);
 
-    > * {
-      flex: 0 0 auto;
-    }
-
-    .spacer {
-      flex: 0 2 0.5rem;
-    }
-
-    .long-spacer {
+    .metadata {
+      display: flex;
+      flex-wrap: wrap;
       flex: 1 1 auto;
+      min-width: 0;
+      gap: 0.25rem 0.625rem;
+
+      > * {
+        max-width: 100%;
+      }
+
+      a[href]:hover, a[href]:focus-visible {
+        color: var(--fg1);
+      }
     }
 
     .market-icon {
       height: 12px;
-      width: 16px;
-      margin-right: 6px;
+      width: 12px;
+      margin-right: 4px;
       vertical-align: -1px;
     }
 
     .avatars {
       display: flex;
-      gap: 0.25rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      margin-left: auto;
+      max-width: 100%;
 
       .avatar {
         cursor: pointer;
-        height: 1.5rem;
-        width: 1.5rem;
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+        height: 1.375rem;
+        width: 1.375rem;
         border-radius: 100%;
+        border: 2px solid var(--k-card-bg);
+        background-color: var(--k-card-bg);
+        padding: 0;
 
         img {
-          height: 1.5rem;
-          width: 1.5rem;
+          display: block;
+          height: 100%;
+          width: 100%;
           border-radius: 100%;
-          vertical-align: middle;
+          object-fit: cover;
+        }
+
+        &:disabled {
+          cursor: default;
+        }
+
+        &:hover, &:focus-visible {
+          z-index: 2;
+          transform: translateY(-1px);
         }
 
         // 加载失败：类目色渐变底 + 首字母占位
         &.fallback {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          box-sizing: border-box;
           background: linear-gradient(
             135deg,
             color-mix(in srgb, var(--c) 30%, var(--k-card-bg)),
             color-mix(in srgb, var(--c) 12%, var(--k-card-bg))
           );
-          color: color-mix(in srgb, var(--c) 80%, var(--k-text-dark));
+          color: color-mix(in srgb, var(--c) 45%, var(--fg0));
           font-size: 0.68rem;
           font-weight: 700;
 
@@ -458,31 +508,9 @@ function timeAgo(time: string) {
           }
         }
       }
-    }
-  }
-}
 
-@media (max-width: 420px) {
-  .market-package {
-    height: auto;
-    min-height: 11rem;
-    padding: 0.82rem 0.9rem;
-
-    .header .left {
-      width: 3rem;
-      height: 3rem;
-    }
-
-    h2 {
-      font-size: 1rem;
-    }
-
-    .footer {
-      flex-wrap: wrap;
-      height: auto;
-
-      .long-spacer {
-        display: none;
+      .avatar + .avatar {
+        margin-left: -6px;
       }
     }
   }

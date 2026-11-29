@@ -9,15 +9,20 @@
 
 <template>
   <div class="search-box">
+    <market-icon class="search-icon" name="search" aria-hidden="true"></market-icon>
     <div class="search-container">
-      <span
+      <button
         v-for="(word, index) in modelValue.slice(0, -1)"
+        type="button"
         :key="index" class="search-word"
         :class="{ invalid: !validateWord(word) }"
+        :title="t('market.search.removeWord', { word })"
+        @mousedown.prevent
         @click="onClickWord(index)"
-      >{{ word }}</span>
+      >{{ word }}</button>
       <input
         :placeholder="t('market.search.placeholder')"
+        :aria-label="t('market.search.placeholder')"
         v-model="lastWord"
         ref="input"
         @blur="onEnter"
@@ -26,10 +31,16 @@
         @keypress.enter.prevent="onEnter"
         @keypress.space.prevent="onEnter" />
     </div>
-    <div class="search-action" @click.stop="onClear">
-      <market-icon class="search" name="search"></market-icon>
-      <market-icon class="close" name="close"></market-icon>
-    </div>
+    <button
+      v-if="hasWords"
+      type="button"
+      class="search-action"
+      :title="t('market.search.clear')"
+      @mousedown.prevent
+      @click="onClear">
+      <market-icon name="close" aria-hidden="true"></market-icon>
+    </button>
+    <kbd v-else class="search-shortcut">{{ shortcut }}</kbd>
   </div>
 </template>
 
@@ -47,8 +58,16 @@ const props = defineProps<{
 const emit = defineEmits(["update:modelValue"]);
 
 const input = ref<HTMLInputElement>();
+const shortcut =
+	typeof navigator !== "undefined" &&
+	/Mac|iPhone|iPad/.test(navigator.platform)
+		? "⌘ K"
+		: "Ctrl K";
 // watch immediate 会在 setup 阶段立即以 props.modelValue 覆盖初值
 const words = ref<string[]>([]);
+const hasWords = computed(() =>
+	words.value.some((word) => word.trim()),
+);
 
 watch(
 	() => props.modelValue,
@@ -75,7 +94,7 @@ const lastWord = computed({
 function onClickWord(index: number) {
 	words.value.splice(index, 1);
 	emit("update:modelValue", words.value);
-	input.value?.focus();
+	focus();
 }
 
 function onEnter() {
@@ -108,7 +127,14 @@ function onBackspace(event: KeyboardEvent) {
 function onClear() {
 	words.value = [""];
 	emit("update:modelValue", words.value);
+	focus();
 }
+
+function focus() {
+	input.value?.focus();
+}
+
+defineExpose({ focus });
 
 const { t } = useI18n();
 </script>
@@ -117,40 +143,54 @@ const { t } = useI18n();
 
 .search-box {
   display: flex;
-  margin: 2rem auto 0;
-  width: 100%;
-  max-width: 640px;
-  border-radius: 2rem;
-  border: 1.5px solid var(--k-color-border);
+  flex: 1 1 auto;
+  width: 16rem;
+  min-width: min(100%, 14rem);
+  max-width: 30rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  gap: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--k-color-divider);
   box-sizing: border-box;
   align-items: center;
-  background-color: var(--k-card-bg);
-  box-shadow: 0 2px 12px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 4%);
+  background-color: var(--bg1);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
   &:focus-within {
     border-color: var(--k-color-primary);
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--k-color-primary) 15%, transparent),
-      0 2px 12px rgb(0 0 0 / 6%),
-      0 1px 3px rgb(0 0 0 / 4%);
+    box-shadow: 0 0 0 2px var(--k-color-primary-fade);
   }
+
+  &:focus-within .search-shortcut {
+    visibility: hidden;
+  }
+}
+
+.search-icon {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  color: var(--fg3);
 }
 
 .search-container {
   flex: 1 1 auto;
+  min-width: 0;
+  max-height: 4.25rem;
+  overflow: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 6px;
-  padding: 0.75rem 1.25rem;
-  padding-right: 0;
+  gap: 0.25rem;
 
   input {
-    flex: 1 1 auto;
+    flex: 1 1 8rem;
     height: 1.25rem;
-    min-width: 10rem;
-    font-size: 0.925rem;
+    min-width: 0;
+    width: 0;
+    font: inherit;
+    font-size: 0.8125rem;
     padding: 0;
     box-sizing: border-box;
     color: inherit;
@@ -162,46 +202,55 @@ const { t } = useI18n();
 
 .search-action {
   flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 3rem;
-  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  color: var(--fg2);
+  background-color: transparent;
   cursor: pointer;
 
   .market-icon {
-    height: 1rem;
-    opacity: 0.45;
-    transition: opacity 0.2s ease;
+    height: 0.75rem;
+    width: 0.75rem;
   }
 
-  &:hover .market-icon {
-    opacity: 0.85;
+  &:hover {
+    color: var(--fg1);
+    background-color: var(--k-hover-bg);
   }
+}
 
-  &:hover .market-icon.search {
-    display: none;
-  }
-
-  &:not(:hover) .market-icon.close {
-    display: none;
-  }
+.search-shortcut {
+  padding: 0.125rem 0.25rem;
+  border: 1px solid var(--k-color-divider);
+  border-radius: 4px;
+  background-color: var(--bg1);
+  color: var(--fg2);
+  font-family: var(--font-family-code);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 // 查询词 chip：主色调胶囊
 .search-word {
   flex: 0 0 auto;
-  display: inline-block;
-  height: 1.375rem;
-  line-height: calc(1.375rem - 2px);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 1.25rem;
+  line-height: calc(1.25rem - 2px);
   border-radius: 6px;
   padding: 0 8px;
   box-sizing: border-box;
   border: 1px solid color-mix(in srgb, var(--k-color-primary) 25%, transparent);
   background-color: color-mix(in srgb, var(--k-color-primary) 12%, transparent);
-  color: var(--k-color-primary);
-  font-size: 12px;
+  color: color-mix(in srgb, var(--k-color-primary) 53%, var(--fg0));
+  font-family: inherit;
+  font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
   vertical-align: baseline;
@@ -216,12 +265,6 @@ const { t } = useI18n();
 
   &.invalid:hover {
     opacity: 1;
-  }
-}
-
-@media (max-width: 420px) {
-  .search-box {
-    border-radius: 12px;
   }
 }
 

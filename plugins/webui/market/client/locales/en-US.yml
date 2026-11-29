@@ -133,3 +133,17 @@ market:
 
   search:
     placeholder: Search for plugins
+    clear: Clear search
+    removeWord: Remove search term {word}
+
+  results:
+    total: '{total} plugins'
+    filtered: '{count} / {total} plugins'
+
+  filter:
+    reset: Reset filters
+
+  pagination:
+    label: Plugin market pagination
+    prev: Previous page
+    next: Next page

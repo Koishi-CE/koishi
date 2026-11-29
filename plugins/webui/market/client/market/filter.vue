@@ -8,6 +8,12 @@
 -->
 
 <template>
+  <div v-if="words.some((word) => word.trim())" class="market-filter-actions">
+    <button type="button" class="market-filter-item market-filter-reset" @click="emit('update:modelValue', [''])">
+      <span class="icon"><k-icon name="undo" aria-hidden="true" /></span>
+      <span class="text">{{ t("market.filter.reset") }}</span>
+    </button>
+  </div>
   <div class="market-filter-group">
     <div class="market-filter-title">
       <h2 class="text">{{ t("market.type.sort") }}</h2>
@@ -197,6 +203,7 @@ function toggleQuery(item: Badge, _event: MouseEvent) {
   }
 
   &.active {
+    box-shadow: inset 3px 0 0 currentColor;
     color: var(--k-color-primary);
     background-color: color-mix(in srgb, var(--k-color-primary) 10%, transparent);
 
@@ -255,13 +262,22 @@ function toggleQuery(item: Badge, _event: MouseEvent) {
 
   .count {
     margin-right: 4px;
-    font-size: 12px;
+    font-family: var(--font-family-code);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
     opacity: 0.7;
   }
 
   .spacer {
     flex: 1;
   }
+}
+
+.market-filter-reset {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
 }
 
 </style>

@@ -133,3 +133,17 @@ market:
 
   search:
     placeholder: 输入想要查询的插件名
+    clear: 清空搜索
+    removeWord: 移除查询词 {word}
+
+  results:
+    total: 共 {total} 个插件
+    filtered: '{count} / {total} 个插件'
+
+  filter:
+    reset: 重置筛选
+
+  pagination:
+    label: 插件市场分页
+    prev: 上一页
+    next: 下一页
