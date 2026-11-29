@@ -1,5 +1,14 @@
 # @koishi-ce/plugin-console
 
+## 1.4.7
+
+### Patch Changes
+
+- a9d7540: 控制台在异步握手后发送首屏数据。鉴权插件改用同源 HttpOnly Cookie 及哈希会话，按目标名称和权限默认拒绝访问。升级后需重新登录。沙盒文件和 Vite 开发资源要求管理员会话。
+- Updated dependencies [a9d7540]
+  - @koishi-ce/console@1.1.3
+  - @koishi-ce/client@1.4.5
+
 ## 1.4.6
 
 ### Patch Changes

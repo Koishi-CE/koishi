@@ -1,5 +1,13 @@
 # @koishi-ce/plugin-market
 
+## 1.4.7
+
+### Patch Changes
+
+- Updated dependencies [a9d7540]
+  - @koishi-ce/console@1.1.3
+  - @koishi-ce/plugin-console@1.4.7
+
 ## 1.4.6
 
 ### Patch Changes

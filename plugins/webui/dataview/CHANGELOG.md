@@ -1,5 +1,13 @@
 # @koishi-ce/plugin-dataview
 
+## 1.1.8
+
+### Patch Changes
+
+- Updated dependencies [a9d7540]
+  - @koishi-ce/console@1.1.3
+  - @koishi-ce/plugin-console@1.4.7
+
 ## 1.1.7
 
 ### Patch Changes
