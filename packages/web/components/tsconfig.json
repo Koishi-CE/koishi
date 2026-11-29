@@ -1,6 +1,6 @@
 {
 	"extends": "../../../tsconfig.client",
-	"include": ["src"],
+	"include": ["src", "tests"],
 	"exclude": ["./src/form/schemastery-runtime.ts"],
 	"compilerOptions": {
 		// paths 勿删：bun test 只认本文件直接声明的 paths（不跟随 extends），测试经

@@ -1,0 +1,34 @@
+// client 侧测试的归属锚：`tests/client` 下的浏览器端用例由 Bun 运行时与 IDE 就近读取本文件。
+// extends tsconfig.client 取得 DOM / Vue 类型；paths 必须内联——Bun 测试运行时只认本文件
+// 直接声明的 paths（不跟随 extends），映射目标按原 client/tsconfig.json 等比例改写。
+{
+	"extends": "../../../../../tsconfig.client",
+	"include": ["."],
+	"compilerOptions": {
+		"paths": {
+			"schemastery-vue/client": [
+				"../../../../../packages/web/components/src/form/schemastery-client.ts"
+			],
+			"@koishi-ce/client": [
+				"../../../../../packages/web/client/src/index.ts"
+			],
+			"@koishi-ce/plugin-config/client": [
+				"../../../config/client/index.ts"
+			],
+			"@koishi-ce/plugin-config": [
+				"../../../config/lib/index.d.ts"
+			],
+			"@koishi-ce/plugin-market": ["../../lib/index.d.ts"],
+			"@koishi-ce/console": [
+				"../../../../../packages/node/console/lib/index.d.ts"
+			],
+			"@koishi-ce/registry": [
+				"../../../../../packages/node/registry/lib/index.d.ts"
+			],
+			"@koishi-ce/koishi": [
+				"../../../../../packages/node/cli/lib/index.d.ts"
+			]
+		},
+		"types": ["bun"]
+	}
+}

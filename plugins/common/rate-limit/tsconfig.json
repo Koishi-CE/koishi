@@ -1,6 +1,6 @@
 {
 	"extends": "../../../tsconfig.base",
-	"include": ["src"],
+	"include": ["src", "tests"],
 	"compilerOptions": {
 		// 测试运行时（Bun）只认本文件直接声明的 paths（不跟随 extends），
 		// 把 @koishi-ce/* 指到各包 src，测试验证源码而非 lib 产物。
