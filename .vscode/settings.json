@@ -1,4 +1,7 @@
 {
+	"files.watcherExclude": {
+		"**/lib/**": true
+	},
 	// TSGo
 	"js/ts.experimental.useTsgo": true,
 	// Editor
