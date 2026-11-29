@@ -6,48 +6,61 @@
   <article :class="['dep-card', item.kind]">
     <div class="dep-card-head">
       <div class="dep-card-title">
-        <h3 :title="item.name">{{ shortName }}</h3>
-        <span class="dep-sub">{{ item.name }}</span>
+        <h3 :title="item.name">{{ item.kind === "alias" ? item.name : shortName }}</h3>
+        <span v-if="!readOnly" class="dep-sub" :title="item.name">{{ item.name }}</span>
       </div>
-      <!-- 分类信息由所在分组的词头承载(分组与分类一一对应),卡片不再重复渲染;
-           「已忽略」与分组正交,保留徽标 -->
-      <div class="dep-card-badges">
-        <span v-if="item.ignored" class="dep-badge ignored">{{ t("dependencies.card.ignoredBadge") }}</span>
+      <div v-if="showCurrent || ignored" class="dep-card-badges">
+        <span
+          v-if="showCurrent"
+          class="dep-version-chip"
+          :title="dep?.request || currentLabel"
+        >{{ currentLabel }}</span>
+        <span v-if="ignored" class="dep-badge">{{ t("dependencies.card.ignoredBadge") }}</span>
       </div>
     </div>
 
-    <div class="dep-card-meta">
-      <span class="dep-meta-item">
-        <label>{{ t("dependencies.card.current") }}</label>
-        <strong>{{ currentLabel }}</strong>
-      </span>
-      <span v-if="latest" class="dep-meta-item">
-        <label>{{ t("dependencies.card.latest") }}</label>
-        <strong>{{ latest }}</strong>
-      </span>
-      <span v-if="dep?.request" class="dep-meta-item">
-        <label>{{ t("dependencies.card.range") }}</label>
-        <strong>{{ dep.request }}</strong>
-      </span>
+    <div v-if="readOnly" class="dep-readonly-detail">
+      <span v-if="item.kind === 'alias'" :title="dep?.request">→ {{ aliasTarget }}</span>
+      <template v-else>
+        <span :title="item.name">{{ item.name }}</span>
+        <span v-if="dep?.request && dep.request !== item.name" :title="dep.request">{{ dep.request }}</span>
+      </template>
     </div>
 
-    <p v-if="statusText" :class="['dep-card-status', item.kind]">{{ statusText }}</p>
+    <div v-if="change || item.kind === 'updatable'" class="dep-card-meta">
+      <span v-if="change?.type === 'remove'" class="dep-pending-label">
+        {{ t("dependencies.card.pendingRemove") }}
+      </span>
+      <span v-else-if="targetVersion" :class="['dep-version-flow', { 'dep-pending-label': change }]">
+        <span v-if="dep?.resolved" :title="currentLabel">{{ currentLabel }}</span>
+        <span v-if="dep?.resolved" class="dep-version-arrow">→</span>
+        <strong :title="targetVersion">{{ targetVersion }}</strong>
+      </span>
+      <span v-if="dep?.request" class="dep-range" :title="dep.request">{{ dep.request }}</span>
+    </div>
+    <div v-else-if="item.kind === 'error' || item.kind === 'invalid'" class="dep-card-meta">
+      <span class="dep-version-chip" :title="currentLabel">{{ currentLabel }}</span>
+      <span v-if="item.kind === 'invalid'" class="dep-range invalid" :title="dep?.request">{{ dep?.request }}</span>
+      <span v-else-if="errorText" class="dep-error" :title="errorText">{{ errorText }}</span>
+    </div>
+    <p v-if="fetching" class="dep-fetching">{{ t("dependencies.card.fetching") }}</p>
 
-    <!-- unconfigured 卡为纯信息卡:不渲染版本下拉与卸载(传递依赖不可从根
-         清单移除;暂存版本会把包升格成直接依赖,语义混乱),只提供「添加
-         配置」入口——ensure 会创建一份配置并跳转,文案与「配置」区分 -->
-    <div v-if="item.kind === 'unconfigured'" class="dep-card-actions" @click.stop>
-      <el-button size="small" type="primary" @click="addConfig">
-        {{ t("dependencies.card.addConfig") }}
-      </el-button>
+    <div v-if="item.kind === 'unconfigured' && !fetching" class="dep-card-actions">
+      <div class="dep-card-buttons">
+        <el-button class="dep-add-config" size="small" type="primary" plain @click="addConfig">
+          {{ t("dependencies.card.addConfig") }}
+        </el-button>
+      </div>
     </div>
 
-    <div v-if="actionable" class="dep-card-actions" @click.stop>
+    <div v-if="actionable" class="dep-card-actions">
       <el-select
         v-if="versionControlReady && versionList.length"
         ref="versionSelect"
         v-model="selectedVersion"
         class="dep-version-select"
+        size="small"
+        :aria-label="t('dependencies.card.chooseVersion')"
         automatic-dropdown
         @visible-change="onSelectVisible"
       >
@@ -61,11 +74,17 @@
         v-else-if="versionList.length"
         type="button"
         class="dep-version-placeholder"
+        :title="placeholderText"
+        :aria-label="`${t('dependencies.card.chooseVersion')}: ${placeholderText}`"
+        aria-haspopup="listbox"
         @click="activateSelect"
       >
-        {{ placeholderText }}
+        <span>{{ placeholderText }}</span>
+        <k-icon name="chevron-down" />
       </button>
-      <span v-else class="dep-version-placeholder static">{{ placeholderText }}</span>
+      <span v-else class="dep-version-placeholder static" :title="placeholderText">
+        <span>{{ placeholderText }}</span>
+      </span>
 
       <div class="dep-card-buttons">
         <el-button v-if="item.kind === 'updatable' && latest" size="small" type="primary" @click="applyUpdate">
@@ -75,14 +94,20 @@
           {{ t("dependencies.card.ignore") }}
         </el-button>
         <el-button v-if="change" size="small" @click="cancelChange">
+          <k-icon name="undo" />
           {{ t("dependencies.card.cancelChange") }}
         </el-button>
         <el-button v-if="hasConfig" size="small" @click="configure">
           {{ t("dependencies.card.configure") }}
         </el-button>
-        <el-button v-if="dep" size="small" type="danger" plain @click="uninstall">
-          {{ t("dependencies.card.uninstall") }}
-        </el-button>
+        <button
+          v-if="dep && change?.type !== 'remove'"
+          type="button"
+          class="dep-icon-btn danger"
+          :title="t('dependencies.card.uninstall')"
+          :aria-label="t('dependencies.card.uninstall')"
+          @click="uninstall"
+        ><k-icon name="delete" /></button>
       </div>
     </div>
   </article>
@@ -110,7 +135,10 @@ import {
 	getAliasTarget,
 	getShortName,
 } from "./dependency-helpers.ts";
-import { resolveLatest } from "./ignore-policy.ts";
+import {
+	isUpdateIgnored,
+	resolveLatest,
+} from "./ignore-policy.ts";
 
 const props = defineProps<{ item: DependencyItem }>();
 
@@ -136,53 +164,62 @@ const change = computed(() =>
 const versionList = computed(() =>
 	Object.keys(store.registry?.[props.item.name] ?? {}),
 );
-const latest = computed(() =>
-	resolveLatest(
-		versionList.value,
+const latest = computed(() => {
+	const fallback = dep.value?.latest;
+	const versions = versionList.value;
+	return resolveLatest(
+		versions.length || !fallback ? versions : [fallback],
 		config.value.market.blockPrerelease ?? false,
+	);
+});
+
+// v-memo 只跟踪包名与分类，正交状态直接订阅数据源。
+const ignored = computed(() =>
+	isUpdateIgnored(
+		config.value.market.ignoreUpdates?.[props.item.name],
+		latest.value,
 	),
 );
-
+const fetching = computed(() => !!dep.value?.fetching);
 const kindLabel = computed(() =>
 	t(`dependencies.filters.${props.item.kind}`),
 );
 const shortName = computed(() =>
 	getShortName(props.item.name),
 );
-
-const statusText = computed(() => {
-	if (change.value?.type === "remove")
-		return t("dependencies.card.pendingRemove");
-	if (change.value?.type === "set")
-		return t("dependencies.card.pendingSet", {
-			version: change.value.version,
-		});
-	if (props.item.fetching)
-		return t("dependencies.card.fetching");
-	if (props.item.kind === "error") {
-		return dep.value?.error === "not-found"
-			? t("dependencies.card.errorNotFound")
-			: t("dependencies.card.errorNetwork");
-	}
-	if (props.item.kind === "alias" && dep.value?.request) {
-		return t("dependencies.card.aliasHint", {
-			target: getAliasTarget(dep.value.request) ?? "—",
-		});
-	}
-	return undefined;
+const aliasTarget = computed(
+	() => getAliasTarget(dep.value?.request ?? "") ?? "—",
+);
+const targetVersion = computed(() =>
+	change.value?.type === "set"
+		? change.value.version
+		: latest.value,
+);
+const errorText = computed(() => {
+	if (props.item.kind !== "error") return undefined;
+	return dep.value?.error === "not-found"
+		? t("dependencies.card.errorNotFound")
+		: t("dependencies.card.errorNetwork");
 });
 
-/** local / alias / invalid / unconfigured / 拉取中的卡片为纯信息卡,不渲染动作区。 */
-const actionable = computed(() => {
-	const kind = props.item.kind;
-	return (
-		kind !== "local" &&
-		kind !== "alias" &&
-		kind !== "invalid" &&
-		kind !== "unconfigured" &&
-		!props.item.fetching
-	);
-});
+const readOnly = computed(
+	() =>
+		props.item.kind === "alias" ||
+		props.item.kind === "local",
+);
+const showCurrent = computed(
+	() =>
+		readOnly.value ||
+		props.item.kind === "installed" ||
+		props.item.kind === "unconfigured",
+);
+const actionable = computed(
+	() =>
+		!readOnly.value &&
+		props.item.kind !== "invalid" &&
+		props.item.kind !== "unconfigured" &&
+		!fetching.value,
+);
 
 /** 「当前」展示值:unconfigured 卡无快照条目,退显本地已下载版本。 */
 const currentLabel = computed(() => {

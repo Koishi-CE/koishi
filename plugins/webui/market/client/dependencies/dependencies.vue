@@ -4,70 +4,86 @@
 
 <template>
   <k-layout main="page-deps" menu="dependencies">
-    <!-- 顶部工具栏:过滤下拉(带分类计数)/ 预发布屏蔽 / 搜索框 / 摘要徽标 -->
     <div class="deps-toolbar">
-      <el-select v-model="filter" class="deps-filter">
-        <el-option
+      <div class="deps-toolbar-main">
+        <el-input
+          ref="searchInput"
+          v-model="keyword"
+          clearable
+          :aria-label="t('dependencies.toolbar.searchPlaceholder')"
+          aria-keyshortcuts="Control+K Meta+K"
+          :placeholder="t('dependencies.toolbar.searchPlaceholder')"
+          class="deps-search"
+        >
+          <template #prefix><k-icon name="search" /></template>
+          <template #suffix><kbd v-if="!keyword">Ctrl K</kbd></template>
+        </el-input>
+        <button
+          type="button"
+          class="deps-prerelease"
+          :aria-pressed="blockPrerelease"
+          :title="t('dependencies.toolbar.blockPreviewHint')"
+          @click="togglePrerelease"
+        >
+          <k-icon name="tag" />
+          <span>{{ t("dependencies.toolbar.blockPreview") }}</span>
+        </button>
+        <div class="deps-summary" role="status">
+          <span v-if="summary.pending" class="deps-dot pending">
+            {{ t("dependencies.filters.pending") }} {{ summary.pending }}
+          </span>
+          <span v-if="summary.updatable" class="deps-dot updatable">
+            {{ t("dependencies.filters.updatable") }} {{ summary.updatable }}
+          </span>
+          <span v-if="summary.error" class="deps-dot error">
+            {{ t("dependencies.filters.error") }} {{ summary.error }}
+          </span>
+          <span v-if="summary.fetching">{{ t("dependencies.toolbar.loading") }}</span>
+        </div>
+      </div>
+      <div class="deps-filters" role="group" :aria-label="t('dependencies.toolbar.categories')">
+        <button
           v-for="option in filterOptions"
           :key="option.value"
-          :value="option.value"
-          :label="`${option.label} (${option.count})`"
-        ></el-option>
-      </el-select>
-      <button
-        :class="['deps-prerelease', { active: blockPrerelease }]"
-        :title="t('dependencies.toolbar.blockPreviewHint')"
-        @click="togglePrerelease"
-      >
-        <market-icon name="tag"></market-icon>
-        <span>{{ t("dependencies.toolbar.blockPreview") }}</span>
-      </button>
-      <el-input
-        ref="searchInput"
-        v-model="keyword"
-        clearable
-        :placeholder="t('dependencies.toolbar.searchPlaceholder')"
-        class="deps-search"
-      ></el-input>
-      <div class="deps-summary">
-        <span v-if="summary.pending" class="primary">
-          {{ t("dependencies.filters.pending") }} {{ summary.pending }}
-        </span>
-        <span v-if="summary.updatable" class="success">
-          {{ t("dependencies.filters.updatable") }} {{ summary.updatable }}
-        </span>
-        <span v-if="summary.error" class="danger">
-          {{ t("dependencies.filters.error") }} {{ summary.error }}
-        </span>
-        <span v-if="summary.fetching" class="loading">
-          {{ t("dependencies.toolbar.loading") }}
-        </span>
+          type="button"
+          class="deps-filter"
+          :aria-pressed="filter === option.value"
+          @click="filter = option.value"
+        >
+          <span :class="['deps-dot', option.value]">{{ option.label }}</span>
+          <span class="deps-count">{{ option.count }}</span>
+        </button>
       </div>
     </div>
 
-    <!-- 依赖分组卡片墙:每组可折叠头 + 网格 -->
     <el-scrollbar class="body-container">
-      <div class="deps-content">
+      <div :class="['deps-content', { 'has-pending': pendingCount }]">
         <template v-if="visibleGroups.length">
-          <section
-            v-for="group in visibleGroups"
-            :key="group.key"
-            :class="['dep-group', group.key]"
-          >
-            <header role="button" @click.prevent="toggleGroup(group.key)">
-              <h2>
-                <market-icon :name="groupIcon[group.key] ?? 'installed'"></market-icon>
+          <section v-for="group in visibleGroups" :key="group.key" class="dep-group">
+            <h2>
+              <button
+                type="button"
+                class="dep-group-toggle"
+                :aria-expanded="!collapsed[group.key]"
+                :aria-controls="`deps-group-${group.key}`"
+                @click="toggleGroup(group.key)"
+              >
+                <k-icon :class="['dep-chevron', { collapsed: collapsed[group.key] }]" name="chevron-down" />
+                <market-icon v-if="group.key === 'installed' || group.key === 'unconfigured'" :name="groupIcon[group.key]" />
+                <k-icon v-else :name="groupIcon[group.key]" />
                 <span>{{ t(`dependencies.groups.${group.key}`) }}</span>
-              </h2>
-              <div class="dep-group-side">
-                <span class="dep-group-count">{{ group.items.length }}</span>
-                <market-icon :class="['dep-chevron', { collapsed: collapsed[group.key] }]" name="asc"></market-icon>
-              </div>
-            </header>
-            <div v-show="!collapsed[group.key]" class="dep-grid">
-              <!-- v-memo:registry 微批推送或过滤重算导致父级重渲时,值未变
-                   的卡片直接复用 vnode;卡片自身订阅的响应式数据(版本表/
-                   override/懒挂载态)变化不受影响 -->
+                <span v-if="group.key === 'alias'" class="dep-group-hint" :title="t('dependencies.groups.aliasHint')">
+                  {{ t("dependencies.groups.aliasHint") }}
+                </span>
+                <span class="deps-count">{{ group.items.length }}</span>
+              </button>
+            </h2>
+            <div
+              v-show="!collapsed[group.key]"
+              :id="`deps-group-${group.key}`"
+              :class="['dep-grid', gridTier[group.key]]"
+            >
+              <!-- 卡片直接订阅版本、忽略规则和暂存区，以便只在包名或分类变化时更新父级传参。 -->
               <package-view
                 v-for="item in group.items"
                 :key="item.name"
@@ -81,21 +97,20 @@
         <k-empty v-else>{{ t("dependencies.empty") }}</k-empty>
       </div>
     </el-scrollbar>
-  </k-layout>
 
-  <!-- 底部批量应用栏:有待应用变更时浮出 -->
-  <div v-if="pendingCount" class="deps-apply-bar">
-    <div class="deps-apply-text">
-      <strong>{{ t("dependencies.apply.count", { count: pendingCount }) }}</strong>
-      <span>{{ t("dependencies.apply.description") }}</span>
+    <div v-if="pendingCount" class="deps-apply-bar">
+      <div class="deps-apply-text">
+        <strong class="deps-dot pending">{{ t("dependencies.apply.count", { count: pendingCount }) }}</strong>
+        <span :title="t('dependencies.apply.description')">{{ t("dependencies.apply.description") }}</span>
+      </div>
+      <div class="deps-apply-actions">
+        <el-button size="small" text @click="discardChanges">{{ t("dependencies.apply.discard") }}</el-button>
+        <el-button size="small" type="primary" :loading="applying" @click="applyChanges">
+          {{ t("dependencies.apply.apply") }}
+        </el-button>
+      </div>
     </div>
-    <div class="deps-apply-actions">
-      <el-button @click="discardChanges">{{ t("dependencies.apply.discard") }}</el-button>
-      <el-button type="primary" :loading="applying" @click="applyChanges">
-        {{ t("dependencies.apply.apply") }}
-      </el-button>
-    </div>
-  </div>
+  </k-layout>
 
   <!-- 手动添加依赖对话框(既有功能保留) -->
   <manual-install></manual-install>
@@ -142,6 +157,7 @@ import { install } from "../components/utils";
 import { MarketIcon } from "../vendor";
 import {
 	buildGroups,
+	type DependencyGroup,
 	type DependencyItem,
 	type FilterKey,
 	GROUP_ORDER,
@@ -277,28 +293,47 @@ const visibleGroups = computed(() =>
 	buildGroups(items.value, filter.value, keyword.value),
 );
 
-const filterOptions = computed(() => [
-	{
-		value: "all" as const,
-		label: t("dependencies.filters.all"),
-		count: summary.value.total,
-	},
-	...GROUP_ORDER.map((kind) => ({
-		value: kind,
-		label: t(`dependencies.filters.${kind}`),
-		count: summary.value[kind],
-	})),
-]);
+const filterOptions = computed(() =>
+	[
+		{
+			value: "all" as const,
+			label: t("dependencies.filters.all"),
+			count: summary.value.total,
+		},
+		...GROUP_ORDER.map((kind) => ({
+			value: kind,
+			label: t(`dependencies.filters.${kind}`),
+			count: summary.value[kind],
+		})),
+	].filter(
+		(option) =>
+			option.value === "all" ||
+			option.count > 0 ||
+			option.value === filter.value,
+	),
+);
 
-/** 各分组头部的图标(vendor 图标注册名)。 */
-const groupIcon: Record<string, string> = {
+/** 分组头部图标。 */
+const groupIcon: Record<DependencyGroup["key"], string> = {
 	pending: "tag",
 	local: "file-archive",
-	invalid: "insecure",
-	error: "insecure",
+	alias: "link",
+	invalid: "exclamation-full",
+	error: "exclamation-full",
 	unconfigured: "download",
-	updatable: "asc",
+	updatable: "arrow-up",
 	installed: "installed",
+};
+
+const gridTier: Record<DependencyGroup["key"], string> = {
+	pending: "priority",
+	local: "compact",
+	alias: "compact",
+	invalid: "priority",
+	error: "priority",
+	unconfigured: "regular",
+	updatable: "priority",
+	installed: "regular",
 };
 
 function toggleGroup(key: string) {
