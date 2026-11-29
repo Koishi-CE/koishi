@@ -5,18 +5,24 @@
 // upstream: koishijs/webui plugins/auth/src/index.ts initLogin 段（上游为单文件 plugin-auth 4.1.7，本仓拆分时抽离至本文件并参数化 this→auth，同步时以其整体 diff 对照本目录）
 
 import { randomInt } from "node:crypto";
+import type { IncomingMessage } from "node:http";
 import type { Client } from "@koishi-ce/console";
+import { type Context, h, Time } from "@koishi-ce/koishi";
 import {
-	type Context,
-	omit,
-	Time,
-} from "@koishi-ce/koishi";
-import { toHash, verifyPassword } from "./crypto.ts";
+	randomId,
+	toHash,
+	verifyPassword,
+} from "./crypto.ts";
 import type AuthService from "./index.ts";
 import {
 	LoginFailure,
 	LoginLimiter,
+	LoginRateLimited,
 } from "./login-limit.ts";
+import {
+	readCookie,
+	sessionCookie,
+} from "./session-cookie.ts";
 import type { Auth, UserUpdate } from "./types.ts";
 
 interface PlatformChallenge {
@@ -24,10 +30,27 @@ interface PlatformChallenge {
 	expiredAt: number;
 	client: Client;
 	binding: Auth | undefined;
+	verifiedUser?: number;
 	dispose: () => void;
 }
 
-/** 注册全部登录 / 用户管理事件与权限拦截逻辑（构造时调用）。 */
+function returnPath(value: unknown) {
+	// 仅接受控制台本站的绝对路径，供开发模式登录页回跳。
+	if (
+		typeof value !== "string" ||
+		!/^\/(?!\/)[^\\\s]*$/.test(value)
+	)
+		return "/";
+	return value;
+}
+
+function fields(body: unknown): Record<string, unknown> {
+	return body && typeof body === "object"
+		? (body as Record<string, unknown>)
+		: {};
+}
+
+/** 注册 HTTP 登录接口、平台验证码和用户管理事件。 */
 export function initLogin(auth: AuthService) {
 	const self = auth;
 	// Service 基类的 ctx 为 protected,initLogin 拆出类体外后不可直接
@@ -41,23 +64,82 @@ export function initLogin(auth: AuthService) {
 	const source = (client: Client) =>
 		self.clientIp(client.request);
 	const states = new Map<string, PlatformChallenge>();
+	const tickets = new Map<string, PlatformChallenge>();
 	ctx.on("dispose", () => {
 		for (const state of states.values()) state.dispose();
+		for (const state of tickets.values()) state.dispose();
 	});
 
-	// 用户密码登录：校验通过后签发新令牌
-	ctx.console.addListener(
-		"login/password",
-		async function (name, password) {
-			const validName =
-				typeof name === "string" && name.length <= 1024;
-			const account = validName
-				? name.normalize("NFKC").toLowerCase()
-				: null;
-			const invalidCredentials = () =>
-				new LoginFailure("用户名或密码错误。");
-			await limiter.run(
-				source(this),
+	type HttpContext = Pick<
+		Parameters<Context["server"]["_body"]>[0],
+		"req" | "set" | "append"
+	> & {
+		throw(status: number, message: string): never;
+	};
+	const assertOrigin = (koa: HttpContext) => {
+		koa.set("Cache-Control", "no-store");
+		if (!self.checkOrigin(koa.req))
+			koa.throw(403, "请求来源不受信任。");
+	};
+	const writeCookie = (
+		koa: HttpContext,
+		token = "",
+		expiredAt = 0,
+	) => {
+		koa.append(
+			"Set-Cookie",
+			sessionCookie(
+				token,
+				expiredAt,
+				self.protocol(koa.req) === "https",
+			),
+		);
+	};
+	const revokeCookie = async (request: IncomingMessage) => {
+		const tokenHash = readCookie(request);
+		if (tokenHash) await self.revokeTokenHash(tokenHash);
+	};
+
+	// 开发模式的 Vite 资源需要先登录，此页面只使用浏览器原生表单。
+	ctx.server.get("/api/auth/login", (koa) => {
+		koa.set("Cache-Control", "no-store");
+		koa.set(
+			"Content-Security-Policy",
+			"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+		);
+		const target = h.escape(
+			returnPath(koa.query["returnTo"]),
+			true,
+		);
+		koa.type = "html";
+		koa.body = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>登录 Koishi 控制台</title>
+			<main><h1>登录 Koishi 控制台</h1><form action="/api/auth/login" method="post">
+			<input type="hidden" name="returnTo" value="${target}">
+			<p><label>用户名 <input name="name" autocomplete="username" required></label></p>
+			<p><label>密码 <input name="password" type="password" autocomplete="current-password" required></label></p>
+			<button>登录</button></form></main></html>`;
+	});
+
+	ctx.server.post("/api/auth/login", async (koa) => {
+		assertOrigin(koa);
+		const form = koa.is(
+			"application/x-www-form-urlencoded",
+		);
+		if (!form && !koa.is("application/json"))
+			koa.throw(415);
+		const { name, password, returnTo } = fields(
+			"body" in koa.request ? koa.request.body : undefined,
+		);
+		const validName =
+			typeof name === "string" && name.length <= 1024;
+		const account = validName
+			? name.normalize("NFKC").toLowerCase()
+			: null;
+		const invalidCredentials = () =>
+			new LoginFailure("用户名或密码错误。");
+		try {
+			const token = await limiter.run(
+				self.clientIp(koa.req),
 				JSON.stringify(["password", account]),
 				async () => {
 					if (
@@ -76,86 +158,84 @@ export function initLogin(auth: AuthService) {
 					);
 					if (!user || !verified)
 						throw invalidCredentials();
-					await self.withUserSession(user.id, async () => {
-						// 派生密码期间可能已改密，签发前确认校验使用的仍是当前密码。
+					await revokeCookie(koa.req);
+					return self.withUserSession(user.id, async () => {
+						// 派生密码期间可能已改密，签发前确认仍是当前密码。
 						const [current] = await ctx.database.get(
 							"user",
 							user.id,
-							[
-								"password",
-								"name",
-								"id",
-								"authority",
-								"config",
-							],
+							["password"],
 						);
 						if (
 							!current ||
 							current.password !== user.password
 						)
 							throw invalidCredentials();
-						await self.createToken(
-							this,
+						return self.createToken(
+							koa.req,
 							"password",
-							omit(current, ["password"]),
+							user.id,
 						);
 					});
 				},
 			);
-		},
-	);
+			writeCookie(koa, token.token, token.expiredAt);
+			if (form) {
+				koa.redirect(returnPath(returnTo));
+				koa.status = 303;
+			} else koa.status = 204;
+		} catch (error) {
+			if (error instanceof LoginFailure)
+				koa.throw(401, error.message);
+			if (error instanceof LoginRateLimited)
+				koa.throw(429, error.message);
+			throw error;
+		}
+	});
 
-	// 已存令牌续期登录：本地记录的令牌未过期即恢复登录态，
-	// 同时刷新该令牌的最后访问时间
-	ctx.console.addListener(
-		"login/token",
-		async function (aid, token) {
-			const validId = Number.isSafeInteger(aid) && aid >= 0;
-			await limiter.run(
-				source(this),
-				JSON.stringify(["token", validId ? aid : null]),
-				async () => {
-					const invalidToken = () =>
-						new LoginFailure("令牌已失效。");
-					if (
-						!validId ||
-						typeof token !== "string" ||
-						!token ||
-						token.length > 255
-					)
-						throw invalidToken();
-					await self.withUserSession(aid, async () => {
-						const [data] = await ctx.database.get(
-							"token",
-							{ id: aid, token },
-							["expiredAt"],
-						);
-						if (!data || data.expiredAt <= Date.now())
-							throw invalidToken();
-						const [user] = await ctx.database.get(
-							"user",
-							{ id: aid },
-							["id", "name", "authority", "config"],
-						);
-						if (!user)
-							throw new LoginFailure("用户不存在。");
-						await ctx.database.set(
-							"token",
-							{ token },
-							{ lastUsedAt: new Date() },
-						);
-						if (ctx.console.clients[this.id] !== this)
-							return;
-						await self.setAuth(this, {
-							...user,
-							...data,
-							token,
-						});
-					});
-				},
-			);
-		},
-	);
+	ctx.server.post("/api/auth/logout", async (koa) => {
+		assertOrigin(koa);
+		await revokeCookie(koa.req);
+		writeCookie(koa);
+		koa.status = 204;
+	});
+
+	ctx.server.post("/api/auth/platform", async (koa) => {
+		assertOrigin(koa);
+		if (!koa.is("application/json")) koa.throw(415);
+		const { ticket } = fields(
+			"body" in koa.request ? koa.request.body : undefined,
+		);
+		const state =
+			typeof ticket === "string"
+				? tickets.get(ticket)
+				: undefined;
+		if (
+			!state ||
+			state.expiredAt <= Date.now() ||
+			!state.client.active
+		)
+			return koa.throw(401, "验证码已失效。");
+		const id = state.verifiedUser;
+		if (id === undefined) {
+			koa.status = 202;
+			return;
+		}
+		state.dispose();
+		await revokeCookie(koa.req);
+		const token = await self.withUserSession(
+			id,
+			async () => {
+				const [user] = await ctx.database.get("user", id, [
+					"id",
+				]);
+				if (!user) koa.throw(401, "用户不存在。");
+				return self.createToken(koa.req, "platform", id);
+			},
+		);
+		writeCookie(koa, token.token, token.expiredAt);
+		koa.status = 204;
+	});
 
 	// 平台账户登录（第一步）：校验平台账号存在后生成一次性验证码，
 	// 用户把验证码发给任意机器人即可完成登录/绑定（见下方中间件）。
@@ -217,11 +297,13 @@ export function initLogin(auth: AuthService) {
 						randomInt(0, 1_000_000),
 					).padStart(6, "0");
 					const expiredAt = now + config.loginTokenExpire;
+					const ticket = binding ? undefined : randomId();
 					let cancelTimeout: (() => void) | undefined;
 					// 仅删除本次请求的状态，后续请求即使使用同一账户也相互独立。
 					const listener = () => {
 						if (states.get(key)?.dispose === listener)
 							states.delete(key);
+						if (ticket) tickets.delete(ticket);
 						cancelTimeout?.();
 						this.socket.removeEventListener(
 							"close",
@@ -238,13 +320,15 @@ export function initLogin(auth: AuthService) {
 								Math.min(remaining, 0x7fffffff),
 							);
 					};
-					states.set(key, {
+					const challenge: PlatformChallenge = {
 						token,
 						expiredAt,
 						client: this,
 						binding,
 						dispose: listener,
-					});
+					};
+					states.set(key, challenge);
+					if (ticket) tickets.set(ticket, challenge);
 					this.socket.addEventListener("close", listener);
 					expire();
 
@@ -253,6 +337,7 @@ export function initLogin(auth: AuthService) {
 						name: user.name,
 						token,
 						expiredAt,
+						...(ticket ? { ticket } : {}),
 					};
 				},
 				true,
@@ -280,8 +365,9 @@ export function initLogin(auth: AuthService) {
 		if (!pid || state.token !== session.stripped.content)
 			return next();
 		// 在任何异步操作前消费验证码，避免并发验证或重放。
-		state.dispose();
+		states.delete(session.uid);
 		if (binding) {
+			state.dispose();
 			await self.withUserSession(binding.id, async () => {
 				if (
 					client.auth !== binding ||
@@ -298,33 +384,15 @@ export function initLogin(auth: AuthService) {
 			});
 		} else {
 			const user = await session.observeUser(["id"]);
-			await self.withUserSession(user.id, async () => {
-				const [current] = await ctx.database.get(
-					"user",
-					user.id,
-					["id", "name", "authority", "config"],
-				);
-				if (current && !client.auth)
-					await self.createToken(
-						client,
-						"platform",
-						current,
-					);
-			});
+			if (
+				client.active &&
+				!client.auth &&
+				state.expiredAt > Date.now()
+			)
+				state.verifiedUser = user.id;
 		}
 		return;
 	}, true);
-
-	// 拦截带 authority 要求的 console 事件：未登录、令牌过期或
-	// 权限不足时拒绝（返回 true 表示拦截）
-	ctx.on("console/intercept", async (client, listener) => {
-		if (!listener.authority) return false;
-		if (!client.auth) return true;
-		if (client.auth.expiredAt <= Date.now()) return true;
-		if (client.auth.authority < listener.authority)
-			return true;
-		return false;
-	});
 
 	// 删除指定登录会话（登出其它设备）
 	ctx.console.addListener(
@@ -341,21 +409,15 @@ export function initLogin(auth: AuthService) {
 					id: current.id,
 					inc,
 				},
-				["token"],
+				["tokenHash"],
 			);
-			if (!data) throw new Error("令牌不存在。");
+			if (!data?.tokenHash) throw new Error("令牌不存在。");
 			if (this.auth !== current)
 				throw new Error("登录状态已失效。");
-			await self.revokeToken(data.token);
+			await self.revokeTokenHash(data.tokenHash);
 			if (this.auth === current) await self.setAuth(this);
 		},
 	);
-
-	// 退出登录：删除当前令牌并清除登录态
-	ctx.console.addListener("user/logout", async function () {
-		if (this.auth) await self.revokeToken(this.auth.token);
-		else await self.setAuth(this, undefined);
-	});
 
 	// 修改用户资料（用户名 / 密码 / 配置），密码先哈希再落库
 	ctx.console.addListener(

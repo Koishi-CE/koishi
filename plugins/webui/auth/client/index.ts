@@ -5,7 +5,6 @@
 /**
  * auth 插件（浏览器端入口）：登录页、个人资料页与鉴权路由守卫。
  *
- * - 插件加载时用本地记忆的令牌尝试静默续期登录
  * - 全局路由守卫：需登录的页面未登录时跳 /login，权限不足时阻断
  * - 注册 /login 与 /profile 两个页面、绑定/同步两个全局对话框插槽
  *   以及"用户设置"面板中的配置同步开关
@@ -16,18 +15,12 @@ import {
 	deepEqual,
 	icons,
 	message,
-	pick,
 	router,
 	Schema,
 	send,
 	store,
 	useConfig,
 } from "@koishi-ce/client";
-import type { Binding } from "@koishi-ce/koishi";
-import type {
-	Auth,
-	LoginToken,
-} from "@koishi-ce/plugin-auth";
 import {
 	defineComponent,
 	h,
@@ -45,7 +38,6 @@ import Login from "./login.vue";
 import Profile from "./profile.vue";
 import SyncDialog from "./sync-dialog.vue";
 import {
-	clearStoredCredentials,
 	shared,
 	showLoginDialog,
 	showSyncDialog,
@@ -53,14 +45,6 @@ import {
 
 import "virtual:uno.css";
 
-// 浏览器侧协议事件与数据服务的类型增强:send()/store 的类型来自
-// @koishi-ce/client 内置的 "@koishi-ce/plugin-console" 手写垫片(见
-// packages/web/client/src/shims.d.ts),因此这里增强的是该垫片模块,
-// 与服务端 src/index.ts 对 "@koishi-ce/console" 的增强一一对应。
-interface AuthData extends Auth {
-	tokens: Omit<LoginToken, "token" | "id">[];
-	bindings: Omit<Binding, "aid">[];
-}
 icons.register("at", At);
 icons.register("check", Check);
 icons.register("lock", Lock);
@@ -69,20 +53,6 @@ icons.register("sign-out", SignOut);
 icons.register("user-full", UserFull);
 
 export default (ctx: Context) => {
-	// 本地登录态的 id/token/expiredAt 由同一批 pick 写入,同时存在。
-	// 刷新页面后用未过期的令牌向服务端静默续期登录
-	const { token, id, expiredAt } = shared.value;
-	if (
-		token &&
-		id !== undefined &&
-		expiredAt !== undefined &&
-		expiredAt > Date.now()
-	) {
-		send("login/token", id, token).catch((e) =>
-			message.error(e.message),
-		);
-	}
-
 	// 声明各活动（页面）的可见性：要求权限高于当前登录态时隐藏
 	ctx.on("activity", (data) => {
 		const authority = data.authority ?? 0;
@@ -211,8 +181,7 @@ export default (ctx: Context) => {
 		),
 	);
 
-	// 登录态变化：登出时回登录页；登录成功时记忆令牌（供下次静默续期）、
-	// 按需比对同步配置，并跳转到来路页面或个人资料页
+	// 握手结果变化后同步偏好，并在登录页恢复来路。
 	ctx.on(
 		"dispose",
 		watch(
@@ -220,38 +189,23 @@ export default (ctx: Context) => {
 			(value, oldValue) => {
 				showLoginDialog.value = false;
 				if (!value) {
-					clearStoredCredentials();
-					return router.push("/login");
+					if (oldValue) void router.push("/login");
+					return;
 				}
 
 				if (shared.value.sync) checkSync();
-				if (oldValue) return;
-				Object.assign(
-					shared.value,
-					pick(
-						value,
-						// 字面量数组缺省推断为 string[],satisfies 将其收窄到键字面量联合
-						[
-							"id",
-							"name",
-							"token",
-							"expiredAt",
-						] satisfies (keyof AuthData)[],
-					),
-				);
-				message.success(
-					`欢迎回来，${value.name || "Koishi 用户"}！`,
-				);
-				const from =
-					router.currentRoute.value.redirectedFrom;
-				if (from && !from.path.startsWith("/login")) {
-					router.push(from);
-				} else {
-					router.push("/profile");
+				shared.value.name = value.name;
+				const route = router.currentRoute.value;
+				if (!oldValue && route.path === "/login") {
+					const from = route.redirectedFrom;
+					void router.replace(
+						from && from.path !== "/login"
+							? from
+							: "/profile",
+					);
 				}
-				// watch 回调无返回值语义，显式返回以通过 noImplicitReturns
-				return;
 			},
+			{ immediate: true },
 		),
 	);
 };

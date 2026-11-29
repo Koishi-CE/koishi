@@ -60,6 +60,7 @@ export async function createDevServer(
 	// 供显式放行。上游缺陷报告：
 	// https://github.com/koishijs/koishi/issues/1492
 	const server: ServerOptions = dev ? { fs: dev.fs } : {};
+	server.headers = { "Cache-Control": "private, no-store" };
 	if (dev?.allowedHosts)
 		server.allowedHosts = dev.allowedHosts;
 	// Vite 8 起 middlewareMode 下 HMR WebSocket 不再借宿主 HTTP 服务，
@@ -75,7 +76,7 @@ export async function createDevServer(
 			defaultWsPort,
 			wsPort,
 		);
-	server.ws = { port: wsPort };
+	server.ws = { port: wsPort, host: "127.0.0.1" };
 
 	const vite = await createServer(ctx.baseDir, {
 		cacheDir: resolve(ctx.baseDir, cacheDir),
@@ -84,6 +85,12 @@ export async function createDevServer(
 
 	ctx.server.all(
 		"/vite(.*)",
+		(koa, next) => {
+			const auth = ctx.get("auth");
+			if (!auth)
+				return koa.throw(503, "控制台鉴权服务尚未就绪。");
+			return auth.guard()(koa, next);
+		},
 		(ctx) =>
 			new Promise((resolve) => {
 				vite.middlewares(ctx.req, ctx.res, resolve);

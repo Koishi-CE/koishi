@@ -48,12 +48,14 @@
 		"service": {
 			"required": [
 				"database",
-				"console"
+				"console",
+				"server"
 			]
 		}
 	},
 	"peerDependencies": {
 		"@koishi-ce/plugin-console": "^1.0.0",
+		"@koishi-ce/plugin-server": "^1.0.0",
 		"@koishi-ce/koishi": "^1.0.0"
 	},
 	"devDependencies": {

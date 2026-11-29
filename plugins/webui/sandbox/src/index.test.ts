@@ -537,7 +537,7 @@ describe("sandbox 插件", () => {
 		).toBeUndefined();
 	});
 
-	it("fileServer 提供本地 file: 资源的 HTTP 访问", async () => {
+	it("鉴权服务缺失时 fileServer 拒绝读取本地资源", async () => {
 		const tmp = mkdtempSync(join(tmpdir(), "sandbox-fs-"));
 		writeFileSync(join(tmp, "asset.txt"), "asset-bytes");
 		try {
@@ -545,8 +545,8 @@ describe("sandbox 插件", () => {
 			const response = await fetch(
 				`http://127.0.0.1:${serverPort}/sandbox/${`file:///${join(tmp, "asset.txt").replaceAll("\\", "/")}`}`,
 			);
-			expect(response.status).toBe(200);
-			expect(await response.text()).toBe("asset-bytes");
+			expect(response.status).toBe(503);
+			expect(await response.text()).not.toBe("asset-bytes");
 		} finally {
 			rmSync(tmp, { recursive: true, force: true });
 		}

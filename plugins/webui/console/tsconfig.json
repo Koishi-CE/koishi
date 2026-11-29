@@ -63,6 +63,9 @@
 				"../analytics/src/index.ts"
 			],
 			"@koishi-ce/plugin-auth": ["../auth/src/index.ts"],
+			"@koishi-ce/plugin-database-memory": [
+				"../../infra/memory/src/index.ts"
+			],
 			"@koishi-ce/plugin-commands": [
 				"../commands/src/index.ts"
 			],

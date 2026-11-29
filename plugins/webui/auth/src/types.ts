@@ -14,8 +14,8 @@ export interface LoginToken {
 	id: number;
 	/** 登录方式 */
 	type: LoginType;
-	/** 随机令牌（唯一索引） */
-	token: string;
+	/** Cookie 令牌的 SHA-256 摘要（唯一索引） */
+	tokenHash: string;
 	/** 过期时间戳（毫秒） */
 	expiredAt: number;
 	createdAt: Date;
@@ -27,23 +27,28 @@ export interface LoginToken {
 }
 
 /** 下发到客户端的登录态（user 数据服务的单条形态，不含 tokens/bindings 明细）。 */
-export type Auth = Pick<LoginToken, "token" | "expiredAt"> &
+type UserSession = Pick<LoginToken, "expiredAt"> &
 	Pick<User, "id" | "name" | "authority" | "config">;
 
+/** 服务端握手状态。 */
+export type Auth = UserSession &
+	Pick<LoginToken, "tokenHash">;
+
 /** user 数据服务下发给客户端的完整鉴权数据：登录态 + 会话列表 + 绑定列表。 */
-export interface AuthData extends Auth {
-	tokens: Omit<LoginToken, "token" | "id">[];
+export interface AuthData extends UserSession {
+	tokens: Omit<LoginToken, "tokenHash" | "id">[];
 	bindings: Omit<Binding, "aid">[];
 }
 
-/** 登录方式：平台验证码 / 用户密码 / 已存令牌续期。 */
-export type LoginType = "platform" | "password" | "token";
+/** 登录方式：平台验证码 / 用户密码。 */
+export type LoginType = "platform" | "password";
 
 /** login/platform 事件的返回值：待登录用户信息 + 一次性验证码及其过期时间。 */
 export interface UserLogin
 	extends Pick<User, "id" | "name"> {
 	token: string;
 	expiredAt: number;
+	ticket?: string;
 }
 
 /** user/update 事件允许修改的用户字段。 */

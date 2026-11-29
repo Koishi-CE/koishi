@@ -2,15 +2,7 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-/**
- * auth 浏览器端的跨组件共享状态。
- *
- * shared 是 localStorage 持久化的登录偏好（登录方式、上次输入的账号与
- * 令牌等，供刷新后静默续期）；两个对话框开关由各处触发、对应组件消费。
- */
-
 import { useStorage } from "@koishi-ce/client";
-import type { LoginToken } from "@koishi-ce/plugin-auth";
 import { ref } from "vue";
 
 /** 给客户端配置补充 auth 插件的自定义字段（配置同步开关）。 */
@@ -20,11 +12,8 @@ declare module "@koishi-ce/client" {
 	}
 }
 
-/** 本地持久化的登录相关状态（令牌字段在登录成功后写入）。 */
-interface SharedConfig
-	extends Partial<
-		Pick<LoginToken, "id" | "token" | "expiredAt">
-	> {
+/** 本地保存的表单与配置同步偏好。 */
+interface SharedConfig {
 	sync?: boolean;
 	name?: string;
 	authType: 0 | 1;
@@ -32,7 +21,7 @@ interface SharedConfig
 	userId?: string;
 }
 
-/** localStorage("auth") 的响应式包装：跨页面刷新保留的登录状态。 */
+/** localStorage("auth") 的响应式包装：跨页面刷新保留的表单偏好。 */
 export const shared = useStorage<SharedConfig>(
 	"auth",
 	2,
@@ -41,21 +30,32 @@ export const shared = useStorage<SharedConfig>(
 	}),
 );
 
-function clearStoredPassword() {
-	// 清理旧版同一缓存结构中遗留的明文密码。
-	delete (
-		shared.value as SharedConfig & { password?: unknown }
-	).password;
-}
+// 清除旧版本留在浏览器里的会话凭据。
+const legacy = shared.value as SharedConfig & {
+	id?: unknown;
+	token?: unknown;
+	expiredAt?: unknown;
+	password?: unknown;
+};
+delete legacy.id;
+delete legacy.token;
+delete legacy.expiredAt;
+delete legacy.password;
 
-clearStoredPassword();
-
-/** 清除本地会话凭据，保留登录方式和账号偏好。 */
-export function clearStoredCredentials() {
-	clearStoredPassword();
-	delete shared.value.id;
-	delete shared.value.token;
-	delete shared.value.expiredAt;
+export async function postAuth(
+	action: "login" | "logout" | "platform",
+	body: Record<string, string> = {},
+	signal?: AbortSignal,
+) {
+	const response = await fetch(`/api/auth/${action}`, {
+		method: "POST",
+		credentials: "same-origin",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(body),
+		...(signal ? { signal } : {}),
+	});
+	if (!response.ok) throw new Error(await response.text());
+	return response.status;
 }
 
 /** 登录对话框开关（个人资料页"添加绑定"时唤起）。 */

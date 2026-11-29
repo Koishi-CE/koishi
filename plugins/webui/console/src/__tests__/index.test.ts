@@ -29,11 +29,14 @@ import {
 	App,
 	Logger,
 	type Plugin,
+	Time,
 } from "@koishi-ce/koishi";
+import auth from "@koishi-ce/plugin-auth";
 import type {
 	ClientConfig,
 	Entry,
 } from "@koishi-ce/plugin-console";
+import memory from "@koishi-ce/plugin-database-memory";
 import Server, {
 	type WebSocketLayer,
 } from "@koishi-ce/plugin-server";
@@ -649,6 +652,7 @@ describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 
 		beforeAll(async () => {
 			const devPort = await freePort();
+			devApp.plugin(memory);
 			devApp.plugin(Server, {
 				host: "127.0.0.1",
 				port: devPort,
@@ -665,6 +669,15 @@ describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 					cacheDir: "cache/vite-test",
 				},
 			);
+			devApp.plugin(auth, {
+				admin: {
+					enabled: true,
+					username: "root",
+					password: "admin-pass",
+				},
+				authTokenExpire: Time.week,
+				loginTokenExpire: 10 * Time.minute,
+			});
 			await devApp.start();
 			devBase = `http://127.0.0.1:${devApp.server.port}`;
 		});
@@ -677,10 +690,104 @@ describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 			expect(host.root.replace(/\\/g, "/")).toContain(
 				"packages/web/app/src",
 			);
-			const response = await fetch(
-				`${devBase}/vite/anything`,
+			const route = `${devBase}/vite/anything`;
+			expect((await fetch(route)).status).toBe(401);
+			const bootstrap = await fetch(`${devBase}/profile`, {
+				redirect: "manual",
+				headers: { accept: "text/html" },
+			});
+			expect(bootstrap.status).toBe(302);
+			const form = await fetch(
+				new URL(
+					bootstrap.headers.get("location")!,
+					devBase,
+				),
 			);
+			expect(await form.text()).toContain(
+				'name="returnTo" value="/profile"',
+			);
+			const signIn = (name: string) =>
+				fetch(`${devBase}/api/auth/login`, {
+					method: "POST",
+					headers: {
+						origin: devBase,
+						"content-type": "application/json",
+					},
+					body: JSON.stringify({
+						name,
+						password: "admin-pass",
+					}),
+				});
+			const [admin] = await devApp.database.get("user", 0, [
+				"password",
+			]);
+			await devApp.database.create("user", {
+				name: "viewer",
+				authority: 1,
+				password: admin!.password,
+			});
+			const low =
+				(await signIn("viewer")).headers
+					.get("set-cookie")
+					?.split(";")[0] ?? "";
+			expect(
+				(await fetch(route, { headers: { cookie: low } }))
+					.status,
+			).toBe(403);
+
+			const login = await fetch(
+				`${devBase}/api/auth/login`,
+				{
+					method: "POST",
+					redirect: "manual",
+					headers: { origin: devBase },
+					body: new URLSearchParams({
+						name: "root",
+						password: "admin-pass",
+						returnTo: "/profile",
+					}),
+				},
+			);
+			expect(login.status).toBe(303);
+			expect(login.headers.get("location")).toBe(
+				"/profile",
+			);
+			const cookie =
+				login.headers.get("set-cookie")?.split(";")[0] ??
+				"";
+			const response = await fetch(route, {
+				headers: { cookie },
+			});
 			expect(await response.text()).toBe("vite-ok");
+			const ws = new WebSocket(
+				`${devBase.replace("http:", "ws:")}/status`,
+				{ headers: { cookie, origin: devBase } },
+			);
+			try {
+				const user = await waitForMessage(
+					ws,
+					({ type, body }) =>
+						type === "data" &&
+						!!body &&
+						typeof body === "object" &&
+						"key" in body &&
+						body.key === "user",
+				);
+				expect(user.body).toMatchObject({
+					value: { name: "root", authority: 5 },
+				});
+				expect(JSON.stringify(user)).not.toContain(
+					"tokenHash",
+				);
+			} finally {
+				const closed = new Promise<void>((resolve) => {
+					ws.addEventListener("close", () => resolve(), {
+						once: true,
+					});
+				});
+				ws.close();
+				await closed;
+			}
 		});
 
 		it("dev.allowedHosts 透传到 Vite 的 server 配置", () => {

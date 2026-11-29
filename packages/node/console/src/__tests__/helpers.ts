@@ -179,17 +179,7 @@ export class TestConsole extends Console {
 		socket: Universal.WebSocket,
 		request: IncomingMessage,
 	): Client {
-		let accepted: Client | undefined;
-		const dispose = this.ctx.on(
-			"console/connection",
-			(client) => {
-				accepted = client;
-			},
-		);
-		this.accept(socket, request);
-		dispose();
-		if (!accepted) throw new Error("client not accepted");
-		return accepted;
+		return this.accept(socket, request);
 	}
 }
 

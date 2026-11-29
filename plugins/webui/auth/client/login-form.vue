@@ -11,7 +11,7 @@
       <p class="hint">请用上述账号将下面的验证码发送给任意正在运行的机器人</p>
       <p class="token">{{ user.token }}</p>
       <div class="control">
-        <k-button @click="user.token = ''">返回上一步</k-button>
+        <k-button @click="user = undefined">返回上一步</k-button>
       </div>
     </template>
 
@@ -70,9 +70,9 @@
  */
 import { send, store } from "@koishi-ce/client";
 import type { UserLogin } from "@koishi-ce/plugin-auth";
-import { onBeforeUnmount, ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { shared, showLoginDialog } from "./utils";
+import { postAuth, shared, showLoginDialog } from "./utils";
 
 const error = ref<string>();
 const user = ref<UserLogin>(); // 平台登录第二步：服务端返回的验证码信息
@@ -111,14 +111,50 @@ async function loginWithPassword() {
 	// 与 loginWithAccount 一致：必填项为空时不发起请求
 	if (!name || !password.value) return;
 	try {
-		await send("login/password", name, password.value);
+		await postAuth("login", {
+			name,
+			password: password.value,
+		});
 		password.value = "";
+		location.reload();
 	} catch (e) {
 		// catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
 		error.value =
 			e instanceof Error ? e.message : String(e);
 	}
 }
+
+// 已验证的验证码通过同源 HTTP 换取 Cookie，绑定场景仍由原连接完成。
+watch(user, (challenge, _previous, onCleanup) => {
+	const ticket = challenge?.ticket;
+	if (!ticket) return;
+	const controller = new AbortController();
+	let timer: ReturnType<typeof setTimeout>;
+	onCleanup(() => {
+		controller.abort();
+		clearTimeout(timer);
+	});
+	async function claim() {
+		if (!ticket) return;
+		try {
+			const status = await postAuth(
+				"platform",
+				{ ticket },
+				controller.signal,
+			);
+			if (status === 204) return location.reload();
+			timer = setTimeout(claim, 1000);
+		} catch (cause) {
+			if (controller.signal.aborted) return;
+			user.value = undefined;
+			error.value =
+				cause instanceof Error
+					? cause.message
+					: String(cause);
+		}
+	}
+	timer = setTimeout(claim, 1000);
+});
 
 const router = useRouter();
 

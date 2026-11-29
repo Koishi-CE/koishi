@@ -46,7 +46,8 @@ class FakeLoader extends Service {
 
 interface FakeClient {
 	id: string;
-	socket: { send(payload: unknown): void };
+	active: boolean;
+	send(payload: { type: string; body: unknown }): void;
 	sent: { type: string; body: unknown }[];
 }
 
@@ -54,10 +55,9 @@ interface FakeClient {
 function createClient(console: FakeConsole): FakeClient {
 	const client: FakeClient = {
 		id: `client-${Math.random().toString(36).slice(2)}`,
-		socket: {
-			send(payload) {
-				client.sent.push(JSON.parse(payload as string));
-			},
+		active: true,
+		send(payload) {
+			client.sent.push(payload);
 		},
 		sent: [],
 	};

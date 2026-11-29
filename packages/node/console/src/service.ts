@@ -92,6 +92,7 @@ export abstract class DataService<
 				value: await this.get(forced, client),
 			}),
 			this.options,
+			{ kind: "service", name: String(this.key) },
 		);
 	}
 
@@ -108,6 +109,7 @@ export abstract class DataService<
 				value,
 			},
 			this.options,
+			{ kind: "service", name: String(this.key) },
 		);
 	}
 }

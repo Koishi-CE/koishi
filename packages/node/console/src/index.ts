@@ -20,6 +20,7 @@ import {
 	type Awaitable,
 	type Context,
 	type Dict,
+	Logger,
 	Service,
 	type Universal,
 	valueMap,
@@ -34,6 +35,8 @@ export * from "./client.ts";
 export * from "./entry.ts";
 export * from "./service.ts";
 
+const logger = new Logger("console");
+
 // 通过模块合并向全局类型注入 console 服务与相关事件
 declare module "@koishi-ce/koishi" {
 	interface Context {
@@ -44,6 +47,8 @@ declare module "@koishi-ce/koishi" {
 	interface Events {
 		/** 有客户端建立或断开连接时触发 */
 		"console/connection"(client: Client): void;
+		/** 客户端开始接收消息与数据前执行的异步握手。 */
+		"console/handshake"(client: Client): Awaitable<void>;
 		/**
 		 * 拦截器事件：串行执行，任一监听器返回 true 即拦截
 		 * 该客户端对指定监听器/数据服务的访问
@@ -51,8 +56,15 @@ declare module "@koishi-ce/koishi" {
 		"console/intercept"(
 			client: Client,
 			listener: DataService.Options,
+			target?: AccessTarget,
 		): Awaitable<boolean>;
 	}
+}
+
+export interface AccessTarget {
+	kind: "listener" | "service" | "broadcast";
+	name: string;
+	options: DataService.Options;
 }
 
 /** 前端 RPC 监听器：回调绑定到发起调用的 Client 上执行 */
@@ -99,8 +111,11 @@ export class EntryProvider extends DataService<EntryResponse> {
 		super(ctx, "entry", { immediate: true });
 	}
 
-	override async get(_forced: boolean, client: Client) {
-		return this.ctx.console.get(client);
+	override async get(
+		_forced: boolean,
+		client: Client,
+	): Promise<EntryResponse> {
+		return this.ctx.get("console")?.get(client) ?? {};
 	}
 }
 
@@ -166,7 +181,7 @@ export abstract class Console extends Service {
 			this.ctx.emit("console/connection", client);
 		});
 		this.clients[client.id] = client;
-		this.ctx.emit("console/connection", client);
+		return client;
 	}
 
 	/**
@@ -181,17 +196,25 @@ export abstract class Console extends Service {
 	async get(
 		client: Client,
 	): Promise<EntryResponse & { _id: string }> {
+		const hideData = await this.isUnauthorized(
+			client,
+			{},
+			{
+				kind: "broadcast",
+				name: "entry-data",
+			},
+		);
 		return {
 			...valueMap(
 				this.entries,
 				({ files, ctx, data }, key) => {
-					const paths = this.ctx
-						.get("loader")
-						?.paths(ctx.scope);
+					const paths = hideData
+						? undefined
+						: this.ctx.get("loader")?.paths(ctx.scope);
 					return {
 						files: this.resolveEntry(files, key),
 						...(paths !== undefined ? { paths } : {}),
-						data: data?.(client),
+						data: hideData ? undefined : data?.(client),
 					};
 				},
 			),
@@ -237,14 +260,21 @@ export abstract class Console extends Service {
 	async isUnauthorized(
 		client: Client,
 		options: DataService.Options,
+		target?: Omit<AccessTarget, "options">,
 	) {
 		if (options.requireAuth && !this.ctx.get("auth"))
 			return true;
-		return !!(await this.ctx.serial(
-			"console/intercept",
-			client,
-			options,
-		));
+		try {
+			return !!(await this.ctx.serial(
+				"console/intercept",
+				client,
+				options,
+				target && { ...target, options },
+			));
+		} catch (error) {
+			logger.warn(error);
+			return true;
+		}
 	}
 
 	/**
@@ -260,23 +290,37 @@ export abstract class Console extends Service {
 		type: string,
 		body: unknown,
 		options: DataService.Options = {},
+		target: Omit<AccessTarget, "options"> = {
+			kind: "broadcast",
+			name: type,
+		},
 	) {
 		const handles = Object.values(this.clients);
 		if (!handles.length) return;
 		await Promise.all(
-			Object.values(this.clients).map(async (client) => {
-				if (await this.isUnauthorized(client, options))
+			handles.map(async (client) => {
+				if (
+					!client.active ||
+					(await this.isUnauthorized(
+						client,
+						options,
+						target,
+					))
+				)
 					return;
 				const data = { type, body };
 				if (typeof body === "function") {
 					data.body = await body(client);
 					if (
-						options.authority &&
-						(await this.isUnauthorized(client, options))
+						await this.isUnauthorized(
+							client,
+							options,
+							target,
+						)
 					)
 						return;
 				}
-				client.socket.send(JSON.stringify(data));
+				client.send(data);
 			}),
 		);
 	}
