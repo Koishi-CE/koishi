@@ -9,12 +9,9 @@ import {
 	expect,
 	it,
 } from "bun:test";
-import {
-	createHash,
-	pbkdf2Sync,
-	randomBytes,
-} from "node:crypto";
+import { createHash } from "node:crypto";
 import { Time } from "@koishi-ce/koishi";
+import { toHash } from "../crypto.ts";
 import {
 	app,
 	loginAdmin,
@@ -98,17 +95,9 @@ describe("@koishi-ce/plugin-auth", () => {
 			expect(row?.password).toBe(legacy);
 			client.close();
 
-			// 还原为合法管理员密码（与插件同格式的 PBKDF2 哈希）供后续用例使用
-			const salt = randomBytes(16);
-			const dk = pbkdf2Sync(
-				"admin-pass",
-				salt,
-				600_000,
-				32,
-				"sha256",
-			);
+			// 还原为合法管理员密码供后续用例使用。
 			await app.database.set("user", 0, {
-				password: `pbkdf2$600000$${salt.toString("hex")}$${dk.toString("hex")}`,
+				password: await toHash("admin-pass"),
 			});
 		});
 
@@ -146,16 +135,8 @@ describe("@koishi-ce/plugin-auth", () => {
 			empty.close();
 
 			// 还原为合法管理员密码（与插件同格式的 PBKDF2 哈希）供后续用例使用
-			const salt = randomBytes(16);
-			const dk = pbkdf2Sync(
-				"admin-pass",
-				salt,
-				600_000,
-				32,
-				"sha256",
-			);
 			await app.database.set("user", 0, {
-				password: `pbkdf2$600000$${salt.toString("hex")}$${dk.toString("hex")}`,
+				password: await toHash("admin-pass"),
 			});
 		});
 	});

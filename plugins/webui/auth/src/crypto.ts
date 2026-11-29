@@ -6,10 +6,11 @@
 // 本仓分歧（E 类，勿回移）：上游监听器内联保留的旧版无盐 SHA-256 密码兼容校验已在本仓移除——CE 全新安装一律 pbkdf2$ 格式，旧格式不可达（2026-09-13 用户拍板）。
 
 import {
-	pbkdf2Sync,
+	pbkdf2,
 	randomBytes,
 	timingSafeEqual,
 } from "node:crypto";
+import { promisify } from "node:util";
 
 // 随机令牌的字符表（数字 + 大小写字母）
 const letters =
@@ -37,11 +38,12 @@ export function randomId(length = 40) {
 
 /** PBKDF2-HMAC-SHA256 迭代次数（OWASP 2023 建议 600k；登录低频，开销可接受） */
 const PBKDF2_ROUNDS = 600_000;
+const deriveKey = promisify(pbkdf2);
 
 /** 新格式密码哈希：`pbkdf2$<rounds>$<salt-hex>$<dk-hex>`（加盐 + 慢哈希）。 */
-export function toHash(password: string) {
+export async function toHash(password: string) {
 	const salt = randomBytes(16);
-	const dk = pbkdf2Sync(
+	const dk = await deriveKey(
 		password,
 		salt,
 		PBKDF2_ROUNDS,
@@ -57,21 +59,38 @@ export function toHash(password: string) {
  * 仅接受 `pbkdf2$...` 格式：按存储的盐与迭代次数重派生，恒定时间比较；
  * 其余形态（含历史上游遗留的无盐 SHA-256 十六进制）一律不匹配。
  */
-export function verifyPassword(
+export async function verifyPassword(
 	password: string,
 	stored: string,
-): boolean {
-	if (!stored.startsWith("pbkdf2$")) return false;
-	const [, rounds, saltHex, dkHex] = stored.split("$");
-	if (!rounds || !saltHex || !dkHex) return false;
+): Promise<boolean> {
+	const [format, rounds, saltHex, dkHex, extra] =
+		stored.split("$");
+	if (
+		format !== "pbkdf2" ||
+		extra !== undefined ||
+		!rounds ||
+		!/^[0-9]+$/.test(rounds) ||
+		!saltHex ||
+		!/^[0-9a-f]{32}$/i.test(saltHex) ||
+		!dkHex ||
+		!/^[0-9a-f]{64}$/i.test(dkHex)
+	)
+		return false;
+	const iterations = Number(rounds);
+	// node:crypto 的迭代次数必须能表示为正的 32 位有符号整数。
+	if (
+		!Number.isInteger(iterations) ||
+		iterations < 1 ||
+		iterations > 0x7fffffff
+	)
+		return false;
 	const expected = Buffer.from(dkHex, "hex");
-	const actual = pbkdf2Sync(
+	const actual = await deriveKey(
 		password,
 		Buffer.from(saltHex, "hex"),
-		Number(rounds),
+		iterations,
 		expected.length,
 		"sha256",
 	);
-	// 长度已按 expected.length 派生，恒定时间比较不会抛错
 	return timingSafeEqual(actual, expected);
 }
