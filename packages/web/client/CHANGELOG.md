@@ -1,5 +1,12 @@
 # @koishi-ce/client
 
+## 1.4.5
+
+### Patch Changes
+
+- Updated dependencies [89ae73b]
+  - @koishi-ce/components@1.1.3
+
 ## 1.4.4
 
 ### Patch Changes

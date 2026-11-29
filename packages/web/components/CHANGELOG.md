@@ -1,5 +1,11 @@
 # @koishi-ce/components
 
+## 1.1.3
+
+### Patch Changes
+
+- 89ae73b: 支持在控制台配置页折叠 `Schema.intersect` 下标记为 `.collapse()` 的分组，包括尚未加载前端入口的插件配置。
+
 ## 1.1.2
 
 ### Patch Changes
