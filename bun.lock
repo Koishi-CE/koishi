@@ -506,7 +506,7 @@
     },
     "plugins/webui/auth": {
       "name": "@koishi-ce/plugin-auth",
-      "version": "1.1.6",
+      "version": "1.1.7",
       "dependencies": {
         "@koishi-ce/console": "workspace:*",
       },
