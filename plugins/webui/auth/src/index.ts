@@ -201,7 +201,7 @@ class AuthService extends Service {
 				id: 0,
 				name: username,
 				authority: 5,
-				password: toHash(password),
+				password: await toHash(password),
 				createdAt: new Date(),
 			},
 		]);
@@ -210,16 +210,16 @@ class AuthService extends Service {
 	/**
 	 * 设置客户端登录态并全量下发 user 数据。
 	 * @param client 目标 WebSocket 客户端
-	 * @param auth 新登录态；缺省沿用 client.auth，传 undefined 表示登出
+	 * @param auth 新登录态，缺省沿用 client.auth，传 null 清除登录态
 	 * @param passive 为 true 时只写 client.auth，不推送数据也不刷新
 	 *   （已登录状态下修改资料后仅同步本地时使用）
 	 */
 	async setAuth(
 		client: Client,
-		auth = client.auth,
+		auth: Auth | null | undefined = client.auth,
 		passive = false,
 	) {
-		client.auth = auth;
+		client.auth = auth ?? undefined;
 		if (passive) return;
 		if (auth) {
 			const bindings = await this.ctx.database.get(
@@ -238,6 +238,8 @@ class AuthService extends Service {
 				delete (login as Partial<LoginToken>).id;
 				delete (login as Partial<LoginToken>).token;
 			});
+			// 查询期间若已登出或切换会话，旧的登录态不可再下发。
+			if (client.auth !== auth) return;
 			client.send({
 				type: "data",
 				body: {

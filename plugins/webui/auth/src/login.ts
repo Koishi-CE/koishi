@@ -9,6 +9,15 @@ import type { Client } from "@koishi-ce/console";
 import { type Context, omit } from "@koishi-ce/koishi";
 import { toHash, verifyPassword } from "./crypto.ts";
 import type AuthService from "./index.ts";
+import type { Auth, UserUpdate } from "./types.ts";
+
+interface PlatformChallenge {
+	token: string;
+	expiredAt: number;
+	client: Client;
+	binding: Auth | undefined;
+	dispose: () => void;
+}
 
 /** 注册全部登录 / 用户管理事件与权限拦截逻辑（构造时调用）。 */
 export function initLogin(auth: AuthService) {
@@ -19,10 +28,10 @@ export function initLogin(auth: AuthService) {
 	const { ctx, config } = auth as AuthService & {
 		ctx: Context;
 	};
-	// 平台验证码登录的进行中状态：键为 `${platform}:${userId}`，
-	// 值为 [验证码, 过期时间, 发起登录的客户端]
-	const states: Record<string, [string, number, Client]> =
-		{};
+	const states = new Map<string, PlatformChallenge>();
+	ctx.on("dispose", () => {
+		for (const state of states.values()) state.dispose();
+	});
 
 	// 用户密码登录：校验通过后签发新令牌
 	ctx.console.addListener(
@@ -35,7 +44,7 @@ export function initLogin(auth: AuthService) {
 			);
 			if (
 				!user?.password ||
-				!verifyPassword(password, user.password)
+				!(await verifyPassword(password, user.password))
 			)
 				throw new Error("用户名或密码错误。");
 			await self.createToken(
@@ -83,36 +92,68 @@ export function initLogin(auth: AuthService) {
 	ctx.console.addListener(
 		"login/platform",
 		async function (platform, userId) {
+			const binding = this.auth;
 			const user = await ctx.database.getUser(
 				platform,
 				userId,
 				["id", "name"],
 			);
 			if (!user) throw new Error("找不到此账户。");
-			if (this.auth?.id === user.id)
+			if (
+				ctx.console.clients[this.id] !== this ||
+				this.auth !== binding ||
+				(binding && binding.expiredAt <= Date.now())
+			)
+				throw new Error("登录状态已失效。");
+			if (binding?.id === user.id)
 				throw new Error("你已经绑定了此账户。");
 
 			const key = `${platform}:${userId}`;
+			const now = Date.now();
+			const previous = states.get(key);
+			if (
+				!binding &&
+				previous?.binding &&
+				previous.expiredAt > now &&
+				previous.binding.expiredAt > now &&
+				previous.client.auth === previous.binding
+			)
+				throw new Error("此平台账户正在等待绑定验证。");
+			previous?.dispose();
+
 			// 固定 6 位数字验证码（padStart 补零）；原 Math.random 实现
 			// 在短小数串时不足 6 位，且非 CSPRNG
 			const token = String(
 				randomInt(0, 1_000_000),
 			).padStart(6, "0");
-			const expiredAt =
-				Date.now() + config.loginTokenExpire;
-			states[key] = [token, expiredAt, this];
-
-			// 客户端断开或验证码超时即作废本次登录状态
+			const expiredAt = now + config.loginTokenExpire;
+			let cancelTimeout: (() => void) | undefined;
+			// 仅删除本次请求的状态，后续请求即使使用同一账户也相互独立。
 			const listener = () => {
-				delete states[key];
-				dispose();
-				this.socket.removeEventListener("close", dispose);
+				if (states.get(key)?.dispose === listener)
+					states.delete(key);
+				cancelTimeout?.();
+				this.socket.removeEventListener("close", listener);
 			};
-			const dispose = ctx.setTimeout(() => {
-				const state = states[key];
-				if (state && state[1] >= Date.now()) listener();
-			}, config.loginTokenExpire);
+			const expire = () => {
+				const remaining = expiredAt - Date.now();
+				if (remaining <= 0) listener();
+				// 定时器延时超出 32 位有符号整数时会被缩短，长时效需要分段等待。
+				else
+					cancelTimeout = ctx.setTimeout(
+						expire,
+						Math.min(remaining, 0x7fffffff),
+					);
+			};
+			states.set(key, {
+				token,
+				expiredAt,
+				client: this,
+				binding,
+				dispose: listener,
+			});
 			this.socket.addEventListener("close", listener);
+			expire();
 
 			return {
 				id: user.id,
@@ -126,21 +167,32 @@ export function initLogin(auth: AuthService) {
 	// 平台账户登录（第二步）：前置中间件捕获用户发给机器人的验证码——
 	// 客户端已登录则把该平台账号绑定到当前用户，否则为平台对应用户签发令牌
 	ctx.middleware(async (session, next) => {
-		const state = states[session.uid];
-		if (!state || state[0] !== session.stripped.content) {
+		const state = states.get(session.uid);
+		if (!state) return next();
+		const now = Date.now();
+		const { binding, client } = state;
+		if (
+			state.expiredAt <= now ||
+			client.auth !== binding ||
+			(binding && binding.expiredAt <= now)
+		) {
+			state.dispose();
 			return next();
 		}
 
 		const { platform, userId: pid } = session;
-		// states 的键由 `${platform}:${userId}` 构成,能命中即说明 userId 存在
-		if (!pid) return next();
-		if (state[2].auth) {
+		if (!pid || state.token !== session.stripped.content)
+			return next();
+		// 在任何异步操作前消费验证码，避免并发验证或重放。
+		state.dispose();
+		if (binding) {
 			await ctx.database.set(
 				"binding",
 				{ platform, pid },
-				{ aid: state[2].auth.id },
+				{ aid: binding.id },
 			);
-			return self.setAuth(state[2], state[2].auth);
+			if (client.auth === binding)
+				return self.setAuth(client, binding);
 		} else {
 			const user = await session.observeUser([
 				"id",
@@ -148,8 +200,14 @@ export function initLogin(auth: AuthService) {
 				"authority",
 				"config",
 			]);
-			return self.createToken(state[2], "platform", user);
+			if (
+				client.auth === binding &&
+				ctx.console.clients[client.id] === client
+			) {
+				return self.createToken(client, "platform", user);
+			}
 		}
+		return;
 	}, true);
 
 	// 拦截带 authority 要求的 console 事件：未登录、令牌过期或
@@ -185,23 +243,55 @@ export function initLogin(auth: AuthService) {
 				token: this.auth.token,
 			});
 		}
-		await self.setAuth(this, undefined);
+		await self.setAuth(this, null);
 	});
 
 	// 修改用户资料（用户名 / 密码 / 配置），密码先哈希再落库
 	ctx.console.addListener(
 		"user/update",
-		async function (data) {
-			if (!this.auth) throw new Error("请先登录。");
-			if (data.password)
-				data.password = toHash(data.password);
+		async function (data: unknown) {
+			const current = this.auth;
+			if (!current) throw new Error("请先登录。");
+			if (!data || typeof data !== "object")
+				throw new Error("资料必须是普通对象。");
+			const prototype: unknown =
+				Object.getPrototypeOf(data);
+			if (
+				prototype !== Object.prototype &&
+				prototype !== null
+			)
+				throw new Error("资料必须是普通对象。");
+			const fields = data as Record<string, unknown>;
+			const { name, password, config } = fields;
+			const profile: Omit<UserUpdate, "password"> = {};
+			if (
+				Object.hasOwn(fields, "name") &&
+				typeof name === "string"
+			)
+				profile.name = name;
+			if (
+				Object.hasOwn(fields, "config") &&
+				typeof config === "object"
+			)
+				profile.config = config;
+			const update: UserUpdate = { ...profile };
+			if (
+				Object.hasOwn(fields, "password") &&
+				typeof password === "string" &&
+				password
+			) {
+				update.password = await toHash(password);
+			}
+			if (!Object.keys(update).length)
+				throw new Error("没有可更新的资料字段。");
+			if (this.auth !== current)
+				throw new Error("登录状态已失效。");
 			await ctx.database.set(
 				"user",
-				{ id: this.auth.id },
-				data,
+				{ id: current.id },
+				update,
 			);
-			Object.assign(this.auth, data);
-			await self.setAuth(this, undefined, true);
+			Object.assign(current, profile);
 		},
 	);
 

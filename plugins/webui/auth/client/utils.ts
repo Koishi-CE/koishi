@@ -21,13 +21,15 @@ declare module "@koishi-ce/client" {
 }
 
 /** 本地持久化的登录相关状态（令牌字段在登录成功后写入）。 */
-interface SharedConfig extends Partial<LoginToken> {
+interface SharedConfig
+	extends Partial<
+		Pick<LoginToken, "id" | "token" | "expiredAt">
+	> {
 	sync?: boolean;
 	name?: string;
 	authType: 0 | 1;
 	platform?: string;
 	userId?: string;
-	password?: string;
 }
 
 /** localStorage("auth") 的响应式包装：跨页面刷新保留的登录状态。 */
@@ -38,6 +40,23 @@ export const shared = useStorage<SharedConfig>(
 		authType: 0,
 	}),
 );
+
+function clearStoredPassword() {
+	// 清理旧版同一缓存结构中遗留的明文密码。
+	delete (
+		shared.value as SharedConfig & { password?: unknown }
+	).password;
+}
+
+clearStoredPassword();
+
+/** 清除本地会话凭据，保留登录方式和账号偏好。 */
+export function clearStoredCredentials() {
+	clearStoredPassword();
+	delete shared.value.id;
+	delete shared.value.token;
+	delete shared.value.expiredAt;
+}
 
 /** 登录对话框开关（个人资料页"添加绑定"时唤起）。 */
 export const showLoginDialog = ref(false);

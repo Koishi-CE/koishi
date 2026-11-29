@@ -8,11 +8,13 @@ import {
 	describe,
 	expect,
 	it,
+	spyOn,
 } from "bun:test";
-import type { Auth } from "@koishi-ce/plugin-auth";
+import type { UserLogin } from "@koishi-ce/plugin-auth";
 import {
 	aliceId,
 	app,
+	loginAdmin,
 	service,
 	startApp,
 	stopApp,
@@ -22,6 +24,18 @@ import {
 
 beforeAll(startApp);
 afterAll(stopApp);
+
+async function requestChallenge(
+	client: TestClient,
+	pid = "111",
+) {
+	const response = await client.call("login/platform", [
+		"mock",
+		pid,
+	]);
+	expect(response.error).toBeUndefined();
+	return response.value as UserLogin;
+}
 
 describe("@koishi-ce/plugin-auth", () => {
 	describe("平台验证码登录", () => {
@@ -36,7 +50,9 @@ describe("@koishi-ce/plugin-auth", () => {
 				).error,
 			).toContain("找不到此账户");
 
-			client.client.auth = { id: aliceId } as Auth;
+			const { token } = await requestChallenge(client);
+			await app.mock.client("111").receive(token);
+			expect(client.client.auth?.id).toBe(aliceId);
 			expect(
 				(
 					await client.call("login/platform", [
@@ -48,75 +64,169 @@ describe("@koishi-ce/plugin-auth", () => {
 			client.close();
 		});
 
-		it("未登录客户端经验证码完成登录", async () => {
+		it("仅消费一次验证码，登录后移除关闭监听器", async () => {
 			const client = new TestClient(service());
-			const result = await client.call("login/platform", [
-				"mock",
-				"111",
-			]);
-			expect(result.error).toBeUndefined();
-			expect(result.value).toMatchObject({
+			const initialListeners =
+				client.socket.closeListenerCount;
+			const challenge = await requestChallenge(client);
+			expect(challenge).toMatchObject({
 				id: aliceId,
 				name: "alice",
 			});
-			const code = (result.value as { token: string })
-				.token;
+			const { token: code } = challenge;
 			expect(code).toMatch(/^\d{6}$/);
+			expect(client.socket.closeListenerCount).toBe(
+				initialListeners + 1,
+			);
 
 			// 无关消息不消费验证码状态
 			const bot = app.mock.client("999", "888");
 			await bot.receive("hello-world");
 
-			// 用户把验证码发给机器人 → 为对应账户签发令牌
+			const previous = await app.database.get("token", {
+				id: aliceId,
+			});
 			const user = app.mock.client("111");
-			await user.receive(code);
-			await tick();
+			await Promise.all([
+				user.receive(code),
+				user.receive(code),
+			]);
 			expect(client.client.auth?.id).toBe(aliceId);
-			const data = client.lastUserData();
-			expect(data?.name).toBe("alice");
+			expect(client.lastUserData()?.name).toBe("alice");
+			expect(client.socket.closeListenerCount).toBe(
+				initialListeners,
+			);
+
+			await client.call("user/logout", []);
+			await user.receive(code);
+			expect(client.client.auth).toBeUndefined();
+			expect(
+				await app.database.get("token", { id: aliceId }),
+			).toEqual(previous);
 			client.close();
 		});
 
-		it("已登录客户端经验证码改绑平台账户", async () => {
-			const client = new TestClient(service());
-			// 已登录为 alice，把 bob 的平台账号绑到 alice 名下
-			client.client.auth = { id: aliceId } as Auth;
-			const result = await client.call("login/platform", [
-				"mock",
+		it("匿名客户端无法覆盖进行中的账号绑定", async () => {
+			const client = await loginAdmin();
+			const guest = new TestClient(service());
+			const initialListeners =
+				client.socket.closeListenerCount;
+			const { token } = await requestChallenge(
+				client,
 				"222",
-			]);
-			expect(result.error).toBeUndefined();
-			const code = (result.value as { token: string })
-				.token;
+			);
+			expect(
+				(
+					await guest.call("login/platform", [
+						"mock",
+						"222",
+					])
+				).error,
+			).toContain("正在等待绑定验证");
 
 			const user = app.mock.client("222");
-			await user.receive(code);
-			await tick();
+			await user.receive(token);
 			const [binding] = await app.database.get("binding", {
 				platform: "mock",
 				pid: "222",
 			});
-			expect(binding?.aid).toBe(aliceId);
+			expect(binding?.aid).toBe(client.client.auth?.id);
+			expect(client.socket.closeListenerCount).toBe(
+				initialListeners,
+			);
+			expect(guest.client.auth).toBeUndefined();
+			await app.database.set(
+				"binding",
+				{ platform: "mock", pid: "222" },
+				{ aid: binding!.bid },
+			);
+			guest.close();
 			client.close();
 		});
 
-		it("验证码超时后触发状态清理回调", async () => {
-			// Schema 要 loginTokenExpire >= 1min，构造后直接改字段绕开校验，
-			// 用 50ms 时效快速触发超时回调
-			const keep = app.auth.config.loginTokenExpire;
-			app.auth.config.loginTokenExpire = 50;
+		it("定时器尚未执行时也会拒绝并清理已过期验证码", async () => {
 			const client = new TestClient(service());
-			const result = await client.call("login/platform", [
-				"mock",
-				"111",
-			]);
-			expect(result.error).toBeUndefined();
-			// 等待超时回调执行（状态清理与否取决于到期判定，此处验证回调不抛错）
-			await new Promise((resolve) =>
-				setTimeout(resolve, 150),
+			const initialListeners =
+				client.socket.closeListenerCount;
+			const { token, expiredAt } =
+				await requestChallenge(client);
+			const now = spyOn(Date, "now").mockReturnValue(
+				expiredAt,
 			);
+			try {
+				await app.mock.client("111").receive(token);
+				expect(client.client.auth).toBeUndefined();
+				expect(client.socket.closeListenerCount).toBe(
+					initialListeners,
+				);
+			} finally {
+				now.mockRestore();
+				client.close();
+			}
+		});
+
+		it("超时后主动移除状态与关闭监听器", async () => {
+			const keep = app.auth.config.loginTokenExpire;
+			const client = new TestClient(service());
+			const initialListeners =
+				client.socket.closeListenerCount;
+			app.auth.config.loginTokenExpire = 100;
+			try {
+				const { token } = await requestChallenge(client);
+				await tick(150);
+				expect(client.socket.closeListenerCount).toBe(
+					initialListeners,
+				);
+				await app.mock.client("111").receive(token);
+				expect(client.client.auth).toBeUndefined();
+			} finally {
+				app.auth.config.loginTokenExpire = keep;
+				client.close();
+			}
+		});
+
+		it("替换验证码后，旧连接关闭和旧的到期时间均不影响新状态", async () => {
+			const previous = new TestClient(service());
+			const current = new TestClient(service());
+			const previousListeners =
+				previous.socket.closeListenerCount;
+			const currentListeners =
+				current.socket.closeListenerCount;
+			const keep = app.auth.config.loginTokenExpire;
+			app.auth.config.loginTokenExpire = 150;
+			try {
+				await requestChallenge(previous);
+			} finally {
+				app.auth.config.loginTokenExpire = keep;
+			}
+			expect(previous.socket.closeListenerCount).toBe(
+				previousListeners + 1,
+			);
+			const { token } = await requestChallenge(current);
+			expect(previous.socket.closeListenerCount).toBe(
+				previousListeners,
+			);
+			previous.close();
+			await tick(200);
+			await app.mock.client("111").receive(token);
+			expect(current.client.auth?.id).toBe(aliceId);
+			expect(current.socket.closeListenerCount).toBe(
+				currentListeners,
+			);
+			current.close();
+		});
+
+		it("连接关闭时清理未经验证的验证码", async () => {
+			const client = new TestClient(service());
+			const initialListeners =
+				client.socket.closeListenerCount;
+			const { token } = await requestChallenge(client);
 			client.close();
-			app.auth.config.loginTokenExpire = keep;
+			expect(client.socket.closeListenerCount).toBe(
+				initialListeners,
+			);
+			await app.mock.client("111").receive(token);
+			expect(client.client.auth).toBeUndefined();
 		});
 	});
 });

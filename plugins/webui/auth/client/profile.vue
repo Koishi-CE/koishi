@@ -52,7 +52,11 @@ import {
 } from "@koishi-ce/client";
 import type { UserUpdate } from "@koishi-ce/plugin-auth";
 import { computed, ref } from "vue";
-import { shared, showLoginDialog } from "./utils";
+import {
+	clearStoredCredentials,
+	shared,
+	showLoginDialog,
+} from "./utils";
 
 // 登录类型 id 到显示名的映射（LoginType 三种方式全覆盖，
 // "token" 为已存令牌静默续期产生的会话）
@@ -65,7 +69,7 @@ const types = {
 // 待提交的资料改动（k-form 按 schema 写入，空对象表示无改动）
 const diff = ref<UserUpdate>({});
 
-// 基本资料表单 schema：默认值取本地记住的用户名/密码
+// 基本资料表单只预填用户名。
 const schema = computed(() => {
 	const result: Schema<UserUpdate> = Schema.object({
 		name: Schema.string()
@@ -74,7 +78,7 @@ const schema = computed(() => {
 		password: Schema.string()
 			.role("secret")
 			.description("密码")
-			.default(shared.value.password ?? ""),
+			.default(""),
 	}).description("基本资料");
 	return result;
 });
@@ -84,20 +88,26 @@ async function logout() {
 	// store 键在 exactOptionalPropertyTypes 下不可显式赋 undefined,
 	// 以 delete 移除（Vue reactive 的 delete 同样触发响应式更新）
 	delete store.user;
-	delete shared.value.id;
-	delete shared.value.token;
-	delete shared.value.expiredAt;
+	diff.value = {};
+	clearStoredCredentials();
 	return send("user/logout");
 }
 
 /** 提交资料修改：成功后同步本地 shared 与 store 中的用户信息。 */
 async function update() {
+	const user = store.user;
+	const { name, password } = diff.value;
 	try {
-		await send("user/update", diff.value);
+		await send("user/update", {
+			...(name === undefined ? {} : { name }),
+			...(password ? { password } : {}),
+		});
+		if (store.user !== user) return;
 		message.success("修改成功！");
-		Object.assign(shared.value, diff.value);
-		// 本页须登录才可访问,store.user 理应存在,守卫仅作类型收窄
-		if (store.user) Object.assign(store.user, diff.value);
+		if (name !== undefined) {
+			shared.value.name = name;
+			if (user) user.name = name;
+		}
 		diff.value = {};
 	} catch (e) {
 		// catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串

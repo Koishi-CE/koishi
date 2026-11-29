@@ -45,7 +45,7 @@
             <k-icon name="user"></k-icon>
           </template>
         </el-input>
-        <el-input placeholder="密码" v-model="shared.password" @keypress.enter.stop="loginWithPassword"
+        <el-input placeholder="密码" v-model="password" @keypress.enter.stop="loginWithPassword"
           :type="showPassword ? 'text' : 'password'">
           <template #prefix><k-icon name="lock"></k-icon></template>
           <template #suffix>
@@ -70,13 +70,18 @@
  */
 import { send, store } from "@koishi-ce/client";
 import type { UserLogin } from "@koishi-ce/plugin-auth";
-import { ref } from "vue";
+import { onBeforeUnmount, ref } from "vue";
 import { useRouter } from "vue-router";
 import { shared, showLoginDialog } from "./utils";
 
 const error = ref<string>();
 const user = ref<UserLogin>(); // 平台登录第二步：服务端返回的验证码信息
 const showPassword = ref<boolean>(false);
+const password = ref("");
+
+onBeforeUnmount(() => {
+	password.value = "";
+});
 
 let timestamp = 0; // 获取验证码的节流时间戳（1 秒内只允许一次）
 
@@ -102,11 +107,12 @@ async function loginWithAccount() {
 
 /** 用户密码登录：成功后由 store.user 的 watch 接管跳转。 */
 async function loginWithPassword() {
-	const { name, password } = shared.value;
+	const { name } = shared.value;
 	// 与 loginWithAccount 一致：必填项为空时不发起请求
-	if (!name || !password) return;
+	if (!name || !password.value) return;
 	try {
-		await send("login/password", name, password);
+		await send("login/password", name, password.value);
+		password.value = "";
 	} catch (e) {
 		// catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
 		error.value =

@@ -55,7 +55,7 @@ describe("@koishi-ce/plugin-auth", () => {
 			admin.close();
 		});
 
-		it("user/logout 删除当前令牌并重发登录态", async () => {
+		it("user/logout 删除当前令牌并清除登录态", async () => {
 			const admin = await loginAdmin();
 			const token = admin.client.auth?.token;
 			const response = await admin.call("user/logout", []);
@@ -65,12 +65,8 @@ describe("@koishi-ce/plugin-auth", () => {
 				token: token!,
 			});
 			expect(row).toBeUndefined();
-			// 移植偏差说明：上游 logout 以 setAuth(this, null) 显式清空登录态，
-			// 本仓改为传 undefined，命中 setAuth 的默认参数（沿用 client.auth），
-			// 故当前行为是重发 user 数据而非下发 null；此处按实际行为断言
-			expect(admin.client.auth?.id).toBe(0);
-			const data = admin.lastUserData();
-			expect(data?.name).toBe("root");
+			expect(admin.client.auth).toBeUndefined();
+			expect(admin.lastUserData()).toBeNull();
 			admin.close();
 		});
 
@@ -80,6 +76,15 @@ describe("@koishi-ce/plugin-auth", () => {
 			await tick();
 			expect(anonymous.lastUserData()).toBeNull();
 			anonymous.close();
+		});
+
+		it("清除会话后丢弃正在读取的旧登录态", async () => {
+			const admin = await loginAdmin();
+			const refresh = app.auth.setAuth(admin.client);
+			await app.auth.setAuth(admin.client, null);
+			await refresh;
+			expect(admin.lastUserData()).toBeNull();
+			admin.close();
 		});
 
 		it("user/update 修改资料（密码加哈希、配置透传）", async () => {
@@ -104,6 +109,12 @@ describe("@koishi-ce/plugin-auth", () => {
 			expect(response.error).toBeUndefined();
 			// passive 更新：本地登录态同步但不推送数据
 			expect(admin.client.auth?.name).toBe("renamed");
+			expect(admin.client.auth?.config).toEqual({
+				theme: "dark",
+			});
+			expect(admin.client.auth).not.toHaveProperty(
+				"password",
+			);
 			const [row] = await app.database.get("user", {
 				id: 0,
 			});
@@ -113,6 +124,72 @@ describe("@koishi-ce/plugin-auth", () => {
 			);
 			expect(row?.config).toEqual({ theme: "dark" });
 			admin.close();
+		});
+
+		it("user/update 拒绝畸形资料并过滤受保护字段", async () => {
+			const client = new TestClient(service());
+			const grant = await client.call("login/platform", [
+				"mock",
+				"111",
+			]);
+			const { token } = grant.value as { token: string };
+			await app.mock.client("111").receive(token);
+			expect(client.client.auth).toMatchObject({
+				id: aliceId,
+				authority: 2,
+			});
+			const [original] = await app.database.get(
+				"user",
+				aliceId,
+			);
+			if (!original) throw new Error("缺少测试账户。");
+
+			for (const value of [null, [], "资料"]) {
+				expect(
+					(await client.call("user/update", [value])).error,
+				).toContain("资料必须是普通对象");
+			}
+			expect(
+				(
+					await client.call("user/update", [
+						{
+							id: bobId,
+							authority: 5,
+							password: "",
+							name: 3,
+							config: false,
+						},
+					])
+				).error,
+			).toContain("没有可更新的资料字段");
+			expect(
+				await app.database.get("user", aliceId),
+			).toEqual([original]);
+
+			expect(
+				(
+					await client.call("user/update", [
+						{
+							name: "Alice",
+							config: null,
+							id: bobId,
+							authority: 5,
+						},
+					])
+				).error,
+			).toBeUndefined();
+			expect(
+				await app.database.get("user", aliceId),
+			).toEqual([
+				{ ...original, name: "Alice", config: null },
+			]);
+			expect(client.client.auth).toMatchObject({
+				id: aliceId,
+				authority: 2,
+				name: "Alice",
+				config: null,
+			});
+			client.close();
 		});
 
 		it("user/unbind 解绑平台账号的三种分支", async () => {

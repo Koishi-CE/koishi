@@ -49,6 +49,10 @@ class FakeSocket {
 	>();
 	private closeHandlers = new Set<(event: never) => void>();
 
+	get closeListenerCount() {
+		return this.closeHandlers.size;
+	}
+
 	send(data: string) {
 		this.sent.push(data);
 	}
