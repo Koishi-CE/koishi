@@ -1,5 +1,14 @@
 # @koishi-ce/plugin-status
 
+## 1.1.6
+
+### Patch Changes
+
+- 2010c39: 实时吊销控制台会话，为登录增加来源和账号限流、密码哈希并发限制及可信代理配置，并校验 WebSocket 来源。通知按钮、指令解析、插件拓扑和运行环境信息要求管理员权限，运行状态要求登录。
+- Updated dependencies [2010c39]
+  - @koishi-ce/console@1.1.2
+  - @koishi-ce/plugin-console@1.4.6
+
 ## 1.1.5
 
 ### Patch Changes

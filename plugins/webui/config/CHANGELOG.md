@@ -1,5 +1,13 @@
 # @koishi-ce/plugin-config
 
+## 1.1.10
+
+### Patch Changes
+
+- Updated dependencies [2010c39]
+  - @koishi-ce/console@1.1.2
+  - @koishi-ce/plugin-console@1.4.6
+
 ## 1.1.9
 
 ### Patch Changes
