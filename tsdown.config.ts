@@ -78,14 +78,14 @@ const workspace = {
 	],
 };
 
+const outDir = "lib";
 const config: UserConfig = {
 	workspace,
 	entry: "src/index.ts",
 	platform: "node" as const,
-	outDir: "lib",
+	outDir,
 	format: "esm",
 	dts: true,
-	clean: true,
 	deps: {
 		neverBundle: [/^@koishi-ce\//],
 		// 声明文件不内联外部包类型，仅保留 import 引用
@@ -104,4 +104,14 @@ const config: UserConfig = {
 	outExtensions: () => ({ js: ".mjs", dts: ".d.ts" }),
 };
 
-export default defineConfig([config]);
+export default defineConfig((inlineConfig) => ({
+	...config,
+	// tsdown 0.23.7 在 Windows 上用不同的路径分隔符比较输出目录，
+	// clean: true 会并行删除 lib 本身及其后代。只匹配直接子项，
+	// 由 tsdown 递归清理各子目录，让 Rolldown 复用 lib。
+	clean:
+		process.platform === "win32" &&
+		(inlineConfig.outDir ?? outDir) === outDir
+			? [`${outDir}/*`]
+			: true,
+}));
