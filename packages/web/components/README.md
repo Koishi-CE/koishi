@@ -19,7 +19,7 @@ Koishi 控制台的共享前端组件库——**全仓唯一的 UI 组件库**�
 | `k-filter` | 条件过滤器编辑器，内部由单条件行 k-filter-expr 与 k-filter-button 组成 |
 | `virtual-list` | 虚拟列表（长列表按需渲染） |
 
-同时装配 element-plus、启用 schemastery-vue 表单并注册 schema 扩展：union + computed 角色的「计算属性」编辑器、any + dynamic 角色的动态表单、array + perms 角色的权限选择器。包内还承载虚拟子路径 `schemastery-vue/client` 的运行时与类型载体，并再导出 cosmokit 与 schemastery-vue/client。
+同时装配 element-plus、启用 schemastery-vue 表单并注册 schema 扩展：union + computed 角色的「计算属性」编辑器、any + dynamic 角色的动态表单、array + perms 角色的权限选择器，以及 `Schema.intersect` 下默认收起的 `.collapse()` 分组。包内还承载虚拟子路径 `schemastery-vue/client` 的运行时与类型载体，并再导出 cosmokit 与 schemastery-vue/client。
 
 包不依赖 `@koishi-ce/client` 的运行时：需要宿主数据的两处（dynamic / perms 控件与 `ctx.slot()` 视图）经 `injection.ts` 读取——store 由宿主启动时 `provideStore()` 注入，Context 由宿主 Vue 应用 provide 的 `"cordis"` 提供，均以 `import type` 反向引用类型，运行时零依赖。
 
@@ -58,7 +58,7 @@ Shared frontend components for the Koishi console — **the single UI component 
 | `k-filter` | Condition-filter editor, composed of k-filter-expr rows and k-filter-button |
 | `virtual-list` | Virtualized list for long datasets |
 
-It also wires up element-plus, enables schemastery-vue forms and registers schema extensions: a "computed value" editor (union + computed), a dynamic server-driven form (any + dynamic) and a permission picker (array + perms). It hosts the virtual `schemastery-vue/client` subpath and re-exports cosmokit and schemastery-vue/client.
+It also wires up element-plus, enables schemastery-vue forms and registers schema extensions: a "computed value" editor (union + computed), a dynamic server-driven form (any + dynamic), a permission picker (array + perms), and initially closed `.collapse()` groups inside `Schema.intersect`. It hosts the virtual `schemastery-vue/client` subpath and re-exports cosmokit and schemastery-vue/client.
 
 The package has no runtime dependency on `@koishi-ce/client`: the two places needing host data (dynamic / perms controls and `ctx.slot()` views) read through `injection.ts` — the store is injected by the host at startup via `provideStore()`, and the Context comes from the `"cordis"` provide on the host Vue app; both are referenced back with `import type` only, so there is zero runtime dependency.
 
