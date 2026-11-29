@@ -109,9 +109,12 @@ async function freePort(): Promise<number> {
 }
 
 /** 建立 WebSocket 并等待打开完成（Bun 内建 WebSocket 客户端） */
-function openSocket(url: string) {
+function openSocket(url: string, origin?: string) {
 	return new Promise<WebSocket>((resolve, reject) => {
-		const socket = new WebSocket(url);
+		const socket =
+			origin === undefined
+				? new WebSocket(url)
+				: new WebSocket(url, { headers: { origin } });
 		socket.addEventListener("open", () => resolve(socket));
 		socket.addEventListener("error", () =>
 			reject(new Error("ws failed")),
@@ -191,6 +194,7 @@ app.plugin(
 	{
 		uiPath: "/console",
 		apiPath: "/status",
+		allowedOrigins: ["https://proxy.example:8443"],
 		open: true,
 		head: [
 			{ tag: "meta", attrs: { charset: "utf-8" } },
@@ -223,6 +227,66 @@ afterAll(async () => {
 
 describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 	describe("WebSocket 通道", () => {
+		it("放行与 Host 匹配及配置白名单中的 Origin", async () => {
+			for (const origin of [
+				base,
+				"https://proxy.example:8443",
+			]) {
+				const socket = await openSocket(
+					`ws://127.0.0.1:${app.server.port}/status`,
+					origin,
+				);
+				await waitForMessage(
+					socket,
+					(msg) => msg.type === "data",
+				);
+				socket.close();
+			}
+		});
+
+		it("不匹配或无效的 Origin 以 1008 关闭，且不注册控制台客户端", async () => {
+			let connections = 0;
+			const dispose = app.on(
+				"console/connection",
+				(client) => {
+					if (app.console.clients[client.id] === client)
+						connections++;
+				},
+			);
+			try {
+				for (const origin of [
+					"https://proxy.example",
+					"http://proxy.example:8443",
+					"null",
+					`${base}/path`,
+				]) {
+					const socket = new WebSocket(
+						`ws://127.0.0.1:${app.server.port}/status`,
+						{ headers: { origin } },
+					);
+					const code = await new Promise<number>(
+						(resolve, reject) => {
+							socket.addEventListener(
+								"close",
+								(event) => resolve(event.code),
+								{ once: true },
+							);
+							socket.addEventListener(
+								"error",
+								() =>
+									reject(new Error("WebSocket 握手失败")),
+								{ once: true },
+							);
+						},
+					);
+					expect(code).toBe(1008);
+				}
+				expect(connections).toBe(0);
+			} finally {
+				dispose();
+			}
+		});
+
 		it("客户端经 /status 接入并完成首屏同步", async () => {
 			const socket = await openSocket(
 				`ws://127.0.0.1:${app.server.port}/status`,

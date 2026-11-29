@@ -93,10 +93,13 @@ class FakeSocket {
 	}
 }
 
-function fakeRequest(headers: Record<string, string> = {}) {
+function fakeRequest(
+	headers: Record<string, string>,
+	remoteAddress: string,
+) {
 	return {
 		headers,
-		socket: { remoteAddress: "127.0.0.1" },
+		socket: { remoteAddress },
 	} as unknown as IncomingMessage;
 }
 
@@ -141,10 +144,11 @@ export class TestClient {
 	constructor(
 		service: TestConsole,
 		headers: Record<string, string> = {},
+		remoteAddress = "127.0.0.1",
 	) {
 		this.client = service.acceptClient(
 			this.socket.socket,
-			fakeRequest(headers),
+			fakeRequest(headers, remoteAddress),
 		);
 	}
 
@@ -208,7 +212,7 @@ export const service = () => app.console as TestConsole;
  * 单例，stopApp 清理后由下一次 startApp 全量重建，避免对已停机实例二次
  * start。
  */
-function rebuild() {
+function rebuild(config: Partial<auth.Config>) {
 	app = new App();
 	// 同 admin：CJS 实现配 ESM 声明，nodenext 互操作视图多包一层 default，类型层穿透取真实类
 	app.plugin(memory);
@@ -225,12 +229,15 @@ function rebuild() {
 		},
 		authTokenExpire: Time.week,
 		loginTokenExpire: Time.minute * 5,
+		...config,
 	});
 }
 
 /** 各主题测试文件的 beforeAll 钩子体：重建并启动宿主，预置 alice / bob 账户。 */
-export async function startApp() {
-	rebuild();
+export async function startApp(
+	config: Partial<auth.Config> = {},
+) {
+	rebuild(config);
 	// 「creating admin account」是启动期一次性生命周期 info，收敛为仅错误级
 	(Logger.levels as Record<string, number>)["auth"] = 1;
 	await app.start();

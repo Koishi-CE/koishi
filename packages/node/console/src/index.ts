@@ -234,6 +234,19 @@ export abstract class Console extends Service {
 		this.listeners[event] = { callback, ...options };
 	}
 
+	async isUnauthorized(
+		client: Client,
+		options: DataService.Options,
+	) {
+		if (options.requireAuth && !this.ctx.get("auth"))
+			return true;
+		return !!(await this.ctx.serial(
+			"console/intercept",
+			client,
+			options,
+		));
+	}
+
 	/**
 	 * 向所有在线客户端广播消息。
 	 *
@@ -252,17 +265,17 @@ export abstract class Console extends Service {
 		if (!handles.length) return;
 		await Promise.all(
 			Object.values(this.clients).map(async (client) => {
-				if (
-					await this.ctx.serial(
-						"console/intercept",
-						client,
-						options,
-					)
-				)
+				if (await this.isUnauthorized(client, options))
 					return;
 				const data = { type, body };
-				if (typeof body === "function")
+				if (typeof body === "function") {
 					data.body = await body(client);
+					if (
+						options.authority &&
+						(await this.isUnauthorized(client, options))
+					)
+						return;
+				}
 				client.socket.send(JSON.stringify(data));
 			}),
 		);

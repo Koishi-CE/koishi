@@ -90,6 +90,11 @@ export const ConfigSchema: Schema<NodeConsole.Config> =
 		Schema.object({
 			uiPath: Schema.string().default(""),
 			apiPath: Schema.string().default("/status"),
+			allowedOrigins: Schema.array(Schema.string())
+				.default([])
+				.description(
+					"额外允许连接控制台 WebSocket 的 HTTP(S) 来源，填写协议、域名和端口。",
+				),
 			selfUrl: Schema.string().role("link").default(""),
 			open: Schema.boolean(),
 			head: Schema.array(HeadSchema),

@@ -52,7 +52,37 @@ describe("@koishi-ce/plugin-auth", () => {
 				inc: row!.inc,
 			});
 			expect(removed).toBeUndefined();
+			expect(admin.client.auth).toBeUndefined();
+			expect(admin.lastUserData()).toBeNull();
 			admin.close();
+		});
+
+		it("删除其他设备的令牌时立即注销使用该令牌的连接", async () => {
+			const admin = await loginAdmin();
+			const other = await loginAdmin();
+			const token = other.client.auth!.token;
+			const tab = new TestClient(service());
+			expect(
+				(await tab.call("login/token", [0, token])).error,
+			).toBeUndefined();
+			const [row] = await app.database.get("token", {
+				token,
+			});
+			expect(
+				(await admin.call("user/delete-token", [row?.inc]))
+					.error,
+			).toBeUndefined();
+
+			expect(admin.client.auth?.id).toBe(0);
+			expect(other.client.auth).toBeUndefined();
+			expect(tab.client.auth).toBeUndefined();
+			expect(other.lastUserData()).toBeNull();
+			expect(tab.lastUserData()).toBeNull();
+			expect(
+				(await tab.call("login/token", [0, token])).error,
+			).toContain("令牌已失效");
+			for (const client of [admin, other, tab])
+				client.close();
 		});
 
 		it("user/logout 删除当前令牌并清除登录态", async () => {
@@ -99,6 +129,9 @@ describe("@koishi-ce/plugin-auth", () => {
 			anonymous.close();
 
 			const admin = await loginAdmin();
+			const other = await loginAdmin();
+			const oldToken = other.client.auth!.token;
+			const kept = admin.client.auth!.token;
 			const response = await admin.call("user/update", [
 				{
 					name: "renamed",
@@ -123,7 +156,20 @@ describe("@koishi-ce/plugin-auth", () => {
 				true,
 			);
 			expect(row?.config).toEqual({ theme: "dark" });
+			expect(admin.client.auth?.token).toBe(kept);
+			expect(other.client.auth).toBeUndefined();
+			expect(other.lastUserData()).toBeNull();
+			expect(
+				await app.database.get("token", { id: 0 }, [
+					"token",
+				]),
+			).toEqual([{ token: kept }]);
+			expect(
+				(await other.call("login/token", [0, oldToken]))
+					.error,
+			).toContain("令牌已失效");
 			admin.close();
+			other.close();
 		});
 
 		it("user/update 拒绝畸形资料并过滤受保护字段", async () => {
@@ -261,6 +307,77 @@ describe("@koishi-ce/plugin-auth", () => {
 			});
 			expect(moved?.aid).toBe(bobId);
 			alice.close();
+		});
+
+		it("权限变更可吊销同一用户的在线和离线令牌，其他用户不受影响", async () => {
+			const alice = new TestClient(service());
+			const grant = await alice.call("login/platform", [
+				"mock",
+				"111",
+			]);
+			await app.mock
+				.client("111")
+				.receive((grant.value as { token: string }).token);
+			const bob = new TestClient(service());
+			const otherGrant = await bob.call("login/platform", [
+				"mock",
+				"222",
+			]);
+			await app.mock
+				.client("222")
+				.receive(
+					(otherGrant.value as { token: string }).token,
+				);
+
+			const token = alice.client.auth!.token;
+			const tab = new TestClient(service());
+			expect(
+				(await tab.call("login/token", [aliceId, token]))
+					.error,
+			).toBeUndefined();
+			await app.auth.revokeToken(token);
+			expect(alice.lastUserData()).toBeNull();
+			expect(tab.lastUserData()).toBeNull();
+			expect(
+				await app.database.get("token", { token }),
+			).toEqual([]);
+
+			const nextGrant = await alice.call("login/platform", [
+				"mock",
+				"111",
+			]);
+			await app.mock
+				.client("111")
+				.receive(
+					(nextGrant.value as { token: string }).token,
+				);
+			const fresh = alice.client.auth!.token;
+			await app.database.create("token", {
+				id: aliceId,
+				token: "offline-token",
+				expiredAt: Date.now() + 30_000,
+			});
+			await app.database.set("user", aliceId, {
+				authority: 0,
+			});
+			await app.auth.revokeUser(aliceId);
+			expect(
+				await app.database.get("token", { id: aliceId }),
+			).toEqual([]);
+			expect(alice.lastUserData()).toBeNull();
+			expect(bob.client.auth?.id).toBe(bobId);
+			for (const revoked of [fresh, "offline-token"]) {
+				expect(
+					(
+						await tab.call("login/token", [
+							aliceId,
+							revoked,
+						])
+					).error,
+				).toContain("令牌已失效");
+			}
+			for (const client of [alice, bob, tab])
+				client.close();
 		});
 	});
 });

@@ -74,7 +74,7 @@ Command management plugin, ported from `plugins/commands` of the upstream [koish
 - "Command Management" page: route `/commands/:name*` (order 500, authority 4), with a tree view for editing aliases, options, config, and parentage, plus save / remove / create menus.
 - Plugin details slot: lists commands provided by each plugin.
 - Localization page slot.
-- RPC endpoints: `command/create`, `command/remove`, `command/update`, `command/teleport`, `command/aliases`, `command/parse` (all authority 4 except `command/parse`).
+- RPC endpoints: `command/create`, `command/remove`, `command/update`, `command/teleport`, `command/aliases`, `command/parse` (all require authority 4).
 
 ## Commands
 

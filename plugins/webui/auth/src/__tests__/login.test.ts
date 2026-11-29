@@ -32,12 +32,12 @@ describe("@koishi-ce/plugin-auth", () => {
 				"root",
 				"wrong-pass",
 			]);
-			expect(wrong.error).toContain("用户名或密码错误");
 			const missing = await client.call("login/password", [
 				"nobody",
 				"x",
 			]);
-			expect(missing.error).toContain("用户名或密码错误");
+			expect(wrong.error).toContain("用户名或密码错误");
+			expect(missing.error).toBe(wrong.error);
 			client.close();
 		});
 
@@ -59,7 +59,7 @@ describe("@koishi-ce/plugin-auth", () => {
 				token: client.client.auth!.token,
 			});
 			expect(row?.userAgent).toBe("test-agent");
-			expect(row?.address).toBe("1.2.3.4");
+			expect(row?.address).toBe("127.0.0.1");
 			expect(row?.type).toBe("password");
 			expect(row?.expiredAt).toBeGreaterThan(Date.now());
 

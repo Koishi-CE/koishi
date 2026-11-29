@@ -12,6 +12,7 @@ Koishi 的网页控制台宿主插件，移植自上游 [koishijs/webui](https:/
 | --- | --- | --- | --- |
 | `uiPath` | string | `""` | 控制台页面挂载路径 |
 | `apiPath` | string | `"/status"` | WebSocket 通道路径 |
+| `allowedOrigins` | string[] | `[]` | 允许连接 WebSocket 的额外来源，填写协议、域名和端口 |
 | `selfUrl` | string | `""` | 公网地址，用于拼接外网 endpoint |
 | `open` | boolean | - | 就绪后自动打开浏览器 |
 | `head` | object[] | - | 向 index.html 注入的自定义标签（tag / attrs / content） |
@@ -64,6 +65,7 @@ The protocol layer is the abstract base [`@koishi-ce/console`](https://github.co
 | --- | --- | --- | --- |
 | `uiPath` | string | `""` | Mount path of the console UI |
 | `apiPath` | string | `"/status"` | WebSocket channel path |
+| `allowedOrigins` | string[] | `[]` | Additional WebSocket origins, including scheme, host, and port |
 | `selfUrl` | string | `""` | Public URL used to build the external endpoint |
 | `open` | boolean | - | Open the browser automatically once ready |
 | `head` | object[] | - | Custom tags injected into index.html (tag / attrs / content) |
