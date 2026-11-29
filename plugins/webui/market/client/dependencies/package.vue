@@ -209,9 +209,7 @@ const readOnly = computed(
 );
 const showCurrent = computed(
 	() =>
-		readOnly.value ||
-		props.item.kind === "installed" ||
-		props.item.kind === "unconfigured",
+		readOnly.value || props.item.kind === "unconfigured",
 );
 const actionable = computed(
 	() =>

@@ -487,10 +487,14 @@
   }
 }
 
-.dep-version-select {
+.dep-version-select,
+button.dep-version-placeholder {
+  box-sizing: border-box;
   width: 7.5rem;
   max-width: 100%;
+}
 
+.dep-version-select {
   .el-select__wrapper {
     min-height: 1.75rem;
     background-color: var(--bg1);
@@ -510,6 +514,7 @@
 }
 
 .dep-version-placeholder {
+  justify-content: space-between;
   gap: 0.375rem;
   max-width: 100%;
   padding: 0 0.5rem;
