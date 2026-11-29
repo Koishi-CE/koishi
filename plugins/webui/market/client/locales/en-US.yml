@@ -4,6 +4,7 @@
 
 dependencies:
   toolbar:
+    categories: Dependency categories
     searchPlaceholder: Search dependencies...
     blockPreview: Block prereleases
     blockPreviewHint: When enabled, update detection ignores prerelease versions
@@ -27,7 +28,9 @@ dependencies:
     unconfigured: Unconfigured
     updatable: Updatable
     installed: Installed
+    aliasHint: Pinned via shim. Skipped in update checks.
   card:
+    chooseVersion: Choose version
     current: Current
     latest: Latest
     range: Range
@@ -48,7 +51,7 @@ dependencies:
     addConfig: Add config
   apply:
     count: "{count} pending change(s)"
-    description: Applying will rewrite package.json and run the installer
+    description: Updates package.json and runs the installer
     apply: Apply
     discard: Discard
   removeConfig:
