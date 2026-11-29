@@ -24,6 +24,8 @@ export namespace DataService {
 		immediate?: boolean;
 		/** 访问该数据所需的最低权限等级 */
 		authority?: number;
+		/** 鉴权服务未加载时也拒绝访问。 */
+		requireAuth?: boolean;
 	}
 }
 

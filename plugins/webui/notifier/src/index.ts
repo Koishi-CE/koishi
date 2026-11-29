@@ -203,6 +203,7 @@ class NotifierService extends Service {
 				(id: string) => {
 					return this.actions[id]?.();
 				},
+				{ authority: 4, requireAuth: true },
 			);
 		});
 	}

@@ -16,7 +16,7 @@
  * 逐条渲染为 k-comment；内容元素由下方 render 函数式组件将
  * segment 元素树映射为 Vue vnode（含 button / progress / spoiler 等特判）。
  */
-import { send, useRpc } from "@koishi-ce/client";
+import { send, store, useRpc } from "@koishi-ce/client";
 import type NotifierService from "@koishi-ce/plugin-notifier/src";
 // 模板中调用 segment.parse 需要值导入（type-only 导入不进入模板运行时上下文）
 import segment from "@satorijs/element";
@@ -112,6 +112,9 @@ const render: FunctionalComponent<{
 				resolveComponent("el-button"),
 				{
 					...attrs,
+					disabled:
+						attrs["disabled"] ||
+						(store.user?.authority ?? 0) < 4,
 					onClick: () =>
 						send("notifier/button", attrs["onClick"]),
 				},

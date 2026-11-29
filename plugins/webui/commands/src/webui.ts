@@ -113,6 +113,7 @@ export function installWebUI(manager: CommandManager) {
 					throw new Error(`command not found: ${name}`);
 				return command.parse(source);
 			},
+			{ authority: 4, requireAuth: true },
 		);
 	});
 }

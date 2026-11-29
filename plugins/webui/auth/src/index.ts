@@ -26,8 +26,10 @@ import {
 	type User,
 } from "@koishi-ce/koishi";
 import zhCN from "../locales/zh-CN.yml";
+import { clientIpResolver } from "./client-ip.ts";
 import { randomId, toHash } from "./crypto.ts";
 import { initLogin } from "./login.ts";
+import { loginLimitDefaults } from "./login-limit.ts";
 import type {
 	Auth,
 	AuthData,
@@ -138,6 +140,34 @@ class AuthService extends Service {
 					.role("ms")
 					.default(Time.minute * 10)
 					.min(Time.minute),
+				loginRateLimit: Schema.object({
+					window: Schema.natural()
+						.role("ms")
+						.min(1000)
+						.default(loginLimitDefaults.window)
+						.description(
+							"登录失败和验证码签发次数的统计窗口。",
+						),
+					maxPerIp: Schema.natural()
+						.min(1)
+						.default(loginLimitDefaults.maxPerIp)
+						.description("每个来源 IP 在窗口内的额度。"),
+					maxPerAccount: Schema.natural()
+						.min(1)
+						.default(loginLimitDefaults.maxPerAccount)
+						.description(
+							"同一登录方式下每个目标账号的额度。",
+						),
+				}).description("登录限流设置"),
+				passwordHashConcurrency: Schema.natural()
+					.min(1)
+					.default(2)
+					.description("同时执行的密码哈希操作上限。"),
+				trustedProxies: Schema.array(Schema.string())
+					.default([])
+					.description(
+						"可信代理的 IPv4 或 IPv6 地址。留空时忽略转发头。代理须追加直连来源地址。",
+					),
 			}),
 		]).i18n({
 			"zh-CN": zhCN,
@@ -145,10 +175,17 @@ class AuthService extends Service {
 
 	// Service 基类已声明 config(T = any),此处覆盖为插件配置类型
 	override config: AuthService.Config;
+	readonly clientIp: ReturnType<typeof clientIpResolver>;
+	private passwordHashes = 0;
+	private readonly sessionOperations = new Map<
+		number,
+		Promise<void>
+	>();
 
 	constructor(ctx: Context, config: AuthService.Config) {
 		super(ctx, "auth");
 		this.config = config;
+		this.clientIp = clientIpResolver(config.trustedProxies);
 
 		ctx.model.extend("user", {
 			password: "string(255)",
@@ -201,26 +238,146 @@ class AuthService extends Service {
 				id: 0,
 				name: username,
 				authority: 5,
-				password: await toHash(password),
+				password: await this.runPasswordHash(() =>
+					toHash(password),
+				),
 				createdAt: new Date(),
 			},
 		]);
 	}
 
+	async runPasswordHash<T>(
+		task: () => Promise<T>,
+	): Promise<T> {
+		if (
+			this.passwordHashes >=
+			(this.config.passwordHashConcurrency ?? 2)
+		)
+			throw new Error("密码处理繁忙，请稍后重试。");
+		this.passwordHashes++;
+		try {
+			return await task();
+		} finally {
+			this.passwordHashes--;
+		}
+	}
+
+	/** 同一用户的令牌读写串行执行，避免续期与吊销交错。 */
+	async withUserSession<T>(
+		id: number,
+		task: () => Promise<T>,
+	): Promise<T> {
+		const previous = this.sessionOperations.get(id);
+		const result = previous ? previous.then(task) : task();
+		const settled = result.then(
+			() => {},
+			() => {},
+		);
+		this.sessionOperations.set(id, settled);
+		try {
+			return await result;
+		} finally {
+			if (this.sessionOperations.get(id) === settled)
+				this.sessionOperations.delete(id);
+		}
+	}
+
+	/** 删除指定令牌并注销所有使用该令牌的连接。 */
+	async revokeToken(token: string) {
+		const [row] = await this.ctx.database.get(
+			"token",
+			{ token },
+			["id"],
+		);
+		const revoke = async () => {
+			await this.ctx.database.remove("token", { token });
+			await this.clearSessions(
+				(auth) => auth.token === token,
+			);
+		};
+		if (row) await this.withUserSession(row.id, revoke);
+		else await revoke();
+	}
+
+	/** 删除用户的令牌并注销在线会话，用于权限变更等场景。 */
+	async revokeUser(userId: number) {
+		await this.withUserSession(userId, () =>
+			this.removeUserTokens(userId),
+		);
+	}
+
+	/** 资料更新持有用户会话锁，改密时保留当前令牌。 */
+	async updateUser(
+		client: Client,
+		current: Auth,
+		update: UserUpdate,
+	) {
+		const { password, ...profile } = update;
+		await this.withUserSession(current.id, async () => {
+			if (
+				client.auth !== current ||
+				current.expiredAt <= Date.now()
+			)
+				throw new Error("登录状态已失效。");
+			if (password)
+				await this.removeUserTokens(
+					current.id,
+					current.token,
+				);
+			await this.ctx.database.set(
+				"user",
+				{ id: current.id },
+				update,
+			);
+			Object.assign(current, profile);
+			if (password && client.auth === current)
+				await this.setAuth(client);
+		});
+	}
+
+	private async removeUserTokens(
+		userId: number,
+		keep?: string,
+	) {
+		await this.ctx.database.remove("token", {
+			id: userId,
+			...(keep === undefined
+				? {}
+				: { token: { $ne: keep } }),
+		});
+		await this.clearSessions(
+			(auth) => auth.id === userId && auth.token !== keep,
+		);
+	}
+
+	private async clearSessions(
+		matches: (auth: Auth) => boolean,
+	) {
+		await Promise.all(
+			Object.values(this.ctx.console.clients).map(
+				async (client) => {
+					if (client.auth && matches(client.auth))
+						await this.setAuth(client, undefined);
+				},
+			),
+		);
+	}
+
 	/**
 	 * 设置客户端登录态并全量下发 user 数据。
 	 * @param client 目标 WebSocket 客户端
-	 * @param auth 新登录态，缺省沿用 client.auth，传 null 清除登录态
-	 * @param passive 为 true 时只写 client.auth，不推送数据也不刷新
-	 *   （已登录状态下修改资料后仅同步本地时使用）
+	 * 省略登录态参数时刷新当前会话，显式传 undefined 或 null 时清除会话。
 	 */
 	async setAuth(
 		client: Client,
-		auth: Auth | null | undefined = client.auth,
-		passive = false,
+		...args: [
+			auth?: Auth | null | undefined,
+			passive?: boolean,
+		]
 	) {
+		const auth = args.length ? args[0] : client.auth;
 		client.auth = auth ?? undefined;
-		if (passive) return;
+		if (args[1]) return;
 		if (auth) {
 			const bindings = await this.ctx.database.get(
 				"binding",
@@ -270,14 +427,14 @@ class AuthService extends Service {
 			"id" | "name" | "authority" | "config"
 		>,
 	) {
+		if (this.ctx.console.clients[client.id] !== client)
+			return;
 		// WebSocket 升级连接必带 HTTP 请求对象(见 console 服务端构造 Client 处)
-		const { headers, socket } = client.request;
+		const { headers } = client.request;
 		const createdAt = new Date();
 		const lastUsedAt = new Date();
 		const userAgent = headers["user-agent"]?.toString();
-		const address =
-			headers["x-forwarded-for"]?.toString() ||
-			socket.remoteAddress;
+		const address = this.clientIp(client.request);
 		const expiredAt =
 			Date.now() + this.config.authTokenExpire;
 		const token = randomId();
@@ -290,8 +447,12 @@ class AuthService extends Service {
 			createdAt,
 			lastUsedAt,
 			userAgent: userAgent as string,
-			address: address as string,
+			address,
 		});
+		if (this.ctx.console.clients[client.id] !== client) {
+			await this.ctx.database.remove("token", { token });
+			return;
+		}
 		await this.setAuth(client, {
 			...user,
 			expiredAt,
@@ -313,6 +474,10 @@ namespace AuthService {
 		admin: Admin;
 		authTokenExpire: number;
 		loginTokenExpire: number;
+		loginRateLimit?: Partial<typeof loginLimitDefaults>;
+		passwordHashConcurrency?: number;
+		/** 可信直连代理的 IP，支持 IPv4 与 IPv6。 */
+		trustedProxies?: string[];
 	}
 }
 

@@ -45,6 +45,7 @@ import Login from "./login.vue";
 import Profile from "./profile.vue";
 import SyncDialog from "./sync-dialog.vue";
 import {
+	clearStoredCredentials,
 	shared,
 	showLoginDialog,
 	showSyncDialog,
@@ -219,6 +220,7 @@ export default (ctx: Context) => {
 			(value, oldValue) => {
 				showLoginDialog.value = false;
 				if (!value) {
+					clearStoredCredentials();
 					return router.push("/login");
 				}
 

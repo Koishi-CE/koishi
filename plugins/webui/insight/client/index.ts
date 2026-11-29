@@ -31,6 +31,7 @@ export default (ctx: Context) => {
 		name: () => ctx.$i18n.t("insight.title"),
 		icon: "activity:network",
 		order: 550,
+		authority: 4,
 		fields: ["insight"],
 		component: Graph,
 	});

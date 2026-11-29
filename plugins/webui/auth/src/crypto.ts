@@ -63,34 +63,32 @@ export async function verifyPassword(
 	password: string,
 	stored: string,
 ): Promise<boolean> {
-	const [format, rounds, saltHex, dkHex, extra] =
-		stored.split("$");
-	if (
-		format !== "pbkdf2" ||
-		extra !== undefined ||
-		!rounds ||
-		!/^[0-9]+$/.test(rounds) ||
-		!saltHex ||
-		!/^[0-9a-f]{32}$/i.test(saltHex) ||
-		!dkHex ||
-		!/^[0-9a-f]{64}$/i.test(dkHex)
-	)
-		return false;
+	const [, rounds, saltHex, keyHex] =
+		/^pbkdf2\$([0-9]+)\$([0-9a-f]{32})\$([0-9a-f]{64})$/i.exec(
+			stored,
+		) ?? [];
 	const iterations = Number(rounds);
 	// node:crypto 的迭代次数必须能表示为正的 32 位有符号整数。
-	if (
-		!Number.isInteger(iterations) ||
-		iterations < 1 ||
-		iterations > 0x7fffffff
-	)
-		return false;
-	const expected = Buffer.from(dkHex, "hex");
+	const valid =
+		saltHex !== undefined &&
+		keyHex !== undefined &&
+		stored.startsWith("pbkdf2$") &&
+		Number.isInteger(iterations) &&
+		iterations >= 1 &&
+		iterations <= 0x7fffffff;
+	// 账户不存在、未设密码或记录无效时，仍按默认成本完成一次派生和比较。
+	const salt = valid
+		? Buffer.from(saltHex, "hex")
+		: Buffer.alloc(16);
+	const expected = valid
+		? Buffer.from(keyHex, "hex")
+		: Buffer.alloc(32);
 	const actual = await deriveKey(
 		password,
-		Buffer.from(saltHex, "hex"),
-		iterations,
+		salt,
+		valid ? iterations : PBKDF2_ROUNDS,
 		expected.length,
 		"sha256",
 	);
-	return timingSafeEqual(actual, expected);
+	return timingSafeEqual(actual, expected) && valid;
 }

@@ -9,11 +9,12 @@ import {
 	expect,
 	it,
 } from "bun:test";
-import { Time } from "@koishi-ce/koishi";
+import { h, type Plugin, Time } from "@koishi-ce/koishi";
 import {
 	type Auth,
 	randomId,
 } from "@koishi-ce/plugin-auth";
+import notifier from "@koishi-ce/plugin-notifier";
 import {
 	app,
 	bobId,
@@ -21,6 +22,7 @@ import {
 	service,
 	startApp,
 	stopApp,
+	type TestApp,
 	TestClient,
 } from "./helpers.ts";
 
@@ -49,6 +51,83 @@ describe("@koishi-ce/plugin-auth", () => {
 	});
 
 	describe("权限拦截（console/intercept）", () => {
+		it("只有权限足够且会话有效的客户端能执行通知按钮回调", async () => {
+			const fork = app.plugin(
+				notifier as unknown as Plugin.Constructor<TestApp>,
+				{},
+			);
+			let clicks = 0;
+			const item = app.notifier.create(
+				h(
+					"button",
+					{ onClick: () => ++clicks },
+					"测试按钮",
+				),
+			);
+			const [action] = Object.keys(app.notifier.actions);
+			const anonymous = new TestClient(service());
+			const bob = new TestClient(service());
+			const admin = await loginAdmin();
+			try {
+				const grant = await bob.call("login/platform", [
+					"mock",
+					"222",
+				]);
+				await app.mock
+					.client("222")
+					.receive(
+						(grant.value as { token: string }).token,
+					);
+				expect(bob.client.auth?.authority).toBe(1);
+				for (const client of [anonymous, bob]) {
+					expect(
+						(await client.call("notifier/button", [action]))
+							.error,
+					).toBe("unauthorized");
+				}
+				expect(clicks).toBe(0);
+				expect(
+					(await admin.call("notifier/button", [action]))
+						.value,
+				).toBe(1);
+				await app.auth.revokeUser(0);
+				expect(
+					(await admin.call("notifier/button", [action]))
+						.error,
+				).toBe("unauthorized");
+				expect(clicks).toBe(1);
+			} finally {
+				for (const client of [anonymous, bob, admin])
+					client.close();
+				item.dispose();
+				fork.dispose();
+			}
+		});
+
+		it("会话吊销后丢弃正在生成的受限广播数据", async () => {
+			const admin = await loginAdmin();
+			const started = Promise.withResolvers();
+			const content = Promise.withResolvers<string>();
+			const delivery = app.console.broadcast(
+				"test/private",
+				async () => {
+					started.resolve(undefined);
+					return content.promise;
+				},
+				{ authority: 4, requireAuth: true },
+			);
+			await started.promise;
+			await app.auth.revokeUser(0);
+			content.resolve("仅管理员可见");
+			await delivery;
+			expect(
+				admin
+					.messages()
+					.some(({ type }) => type === "test/private"),
+			).toBe(false);
+			admin.close();
+		});
+
 		it("按登录态与权限等级拦截事件", async () => {
 			app.console.addListener(
 				"test/admin-only",

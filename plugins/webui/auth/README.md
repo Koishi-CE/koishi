@@ -21,6 +21,13 @@
 | `admin.password` | string | （必填） | 内置管理员密码 |
 | `authTokenExpire` | number | 1 周 | 登录令牌有效期（最小 1 小时） |
 | `loginTokenExpire` | number | 10 分钟 | 平台验证码有效期（最小 1 分钟） |
+| `loginRateLimit.window` | number | 60,000 | 登录限流窗口（毫秒） |
+| `loginRateLimit.maxPerIp` | number | 20 | 每个来源 IP 的额度，三种登录方式共用 |
+| `loginRateLimit.maxPerAccount` | number | 10 | 同一登录方式下每个目标账号的额度 |
+| `passwordHashConcurrency` | number | 2 | 同时执行的密码哈希上限 |
+| `trustedProxies` | string[] | `[]` | 可信代理的 IPv4 或 IPv6 地址 |
+
+登录失败和平台验证码签发会占用限流额度。启用可信代理后，代理须向 `X-Forwarded-For` 追加直连来源地址。auth 从右向左跳过可信地址，使用首个非可信地址记录会话来源和统计限流。
 
 ## 数据表
 
@@ -32,6 +39,7 @@
 - `/login`「登录」页与 `/profile`「用户资料」页；未登录访问自动跳转，权限不足的页面与活动自动隐藏；
 - 绑定平台账户、多客户端配置同步冲突两个全局对话框；
 - 服务端 `console/intercept` 拦截器按权限拒绝未登录、令牌过期与权限不足的事件调用。
+- 删除令牌会立即注销使用该令牌的连接。修改密码保留当前令牌并吊销其余令牌。插件修改用户权限后可调用 `await ctx.auth.revokeUser(userId)`，也可用 `await ctx.auth.revokeToken(token)` 吊销单个令牌。
 
 ## 用法
 
@@ -75,6 +83,13 @@ Password hashing uses PBKDF2-HMAC-SHA256 (600k iterations, OWASP 2023); only tha
 | `admin.password` | string | (required) | Built-in admin password |
 | `authTokenExpire` | number | 1 week | Login token lifetime (min 1 hour) |
 | `loginTokenExpire` | number | 10 min | Platform code lifetime (min 1 minute) |
+| `loginRateLimit.window` | number | 60,000 | Login rate limit window in milliseconds |
+| `loginRateLimit.maxPerIp` | number | 20 | Budget per source IP, shared by all three login methods |
+| `loginRateLimit.maxPerAccount` | number | 10 | Budget per target account within a login method |
+| `passwordHashConcurrency` | number | 2 | Maximum concurrent password hashes |
+| `trustedProxies` | string[] | `[]` | Trusted proxy IPv4 or IPv6 addresses |
+
+Failed logins and platform code requests count toward the budget. Trusted proxies must append their immediate peer to `X-Forwarded-For`. The first untrusted address from the right is used for session records and rate limiting.
 
 ## Tables
 
@@ -85,6 +100,7 @@ Extends the built-in `user` table (`password` hash, `config` snapshot for cross-
 - `/login` and `/profile` pages; unauthenticated visits redirect to login; pages and activities beyond the user's authority are hidden.
 - Global dialogs for platform-account binding and settings-sync conflicts.
 - A server-side `console/intercept` interceptor rejects unauthenticated, expired and insufficient-authority event calls.
+- Deleting a token signs out every connection using it. Changing the password keeps the current token and revokes the others. Plugins can call `await ctx.auth.revokeUser(userId)` after changing a user's permissions or use `await ctx.auth.revokeToken(token)` to revoke one token.
 
 ## Usage
 

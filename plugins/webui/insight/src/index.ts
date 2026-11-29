@@ -76,7 +76,10 @@ class Insight extends DataService<Insight.Payload> {
 	static Config: Schema<Insight.Config> = Schema.object({});
 
 	constructor(ctx: Context) {
-		super(ctx, "insight");
+		super(ctx, "insight", {
+			authority: 4,
+			requireAuth: true,
+		});
 
 		ctx.console.addEntry(clientEntry(import.meta.url));
 

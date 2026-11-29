@@ -6,7 +6,7 @@
      主值取全部机器人最近 60 秒接收消息的均值；页脚对比值取 analytics 服务
      最近 7 天按日统计的接收消息折算成的每秒均值。 -->
 <template>
-  <analytic-number icon="analytic:pulse" title="当前 QPS">
+  <analytic-number v-if="store.status" icon="analytic:pulse" title="当前 QPS">
     <template #default>{{ +current.toFixed(2) }}</template>
     <template #footer-left>近期 QPS</template>
     <template #footer-right>{{ +recent.toFixed(2) }}</template>

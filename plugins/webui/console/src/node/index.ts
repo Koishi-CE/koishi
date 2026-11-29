@@ -88,6 +88,15 @@ interface HeartbeatConfig {
 	timeout?: number;
 }
 
+function parseWebOrigin(value: string) {
+	if (
+		!/^https?:\/\/[^/\\?#@\s,]+$/i.test(value) ||
+		!URL.canParse(value)
+	)
+		return;
+	return new URL(value);
+}
+
 /**
  * Node 环境下的控制台服务：WebSocket 通道、静态资源托管、Vite 开发
  * 集成与打开浏览器等均在构造器 / start() 中完成，详见文件头说明。
@@ -113,9 +122,32 @@ class NodeConsole extends Console {
 		this.ctx = ctx;
 		this.config = config;
 
+		const allowedOrigins = new Set(
+			config.allowedOrigins?.map(
+				(origin) => parseWebOrigin(origin)?.origin,
+			),
+		);
 		this.layer = ctx.server.ws(
 			config.apiPath ?? "/status",
 			(socket, request) => {
+				const { origin, host } = request.headers;
+				if (origin !== undefined) {
+					const source = parseWebOrigin(origin);
+					const target =
+						source && host
+							? parseWebOrigin(
+									`${source.protocol}//${host}`,
+								)
+							: undefined;
+					if (
+						!source ||
+						(!allowedOrigins.has(source.origin) &&
+							source.host !== target?.host)
+					) {
+						socket.close(1008, "Origin not allowed");
+						return;
+					}
+				}
 				// @types/ws 未为 `dispatchEvent` 提供类型声明，
 				// ws 的 WebSocket 与 Universal.WebSocket 结构不一致，故经 unknown 双重断言
 				this.accept(
@@ -310,6 +342,7 @@ namespace NodeConsole {
 		head?: Head[];
 		selfUrl?: string;
 		apiPath?: string;
+		allowedOrigins?: string[];
 		heartbeat?: HeartbeatConfig;
 		dev?: Dev;
 	}

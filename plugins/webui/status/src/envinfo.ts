@@ -32,7 +32,10 @@ class EnvInfoProvider extends DataService<
 		ctx: Context,
 		config: EnvInfoProvider.Config,
 	) {
-		super(ctx, "envinfo");
+		super(ctx, "envinfo", {
+			authority: 4,
+			requireAuth: true,
+		});
 		this.config = config;
 	}
 

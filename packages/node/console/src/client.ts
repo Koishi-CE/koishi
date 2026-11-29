@@ -68,7 +68,8 @@ export class Client {
 		const { type, args, id } = JSON.parse(
 			data.data.toString(),
 		);
-		const listener = this.ctx.console.listeners[type];
+		const service = this.ctx.console;
+		const listener = service.listeners[type];
 		if (!listener) {
 			logger.info("unknown message:", type, ...args);
 			return this.send({
@@ -77,13 +78,7 @@ export class Client {
 			});
 		}
 
-		if (
-			await this.ctx.serial(
-				"console/intercept",
-				this,
-				listener,
-			)
-		) {
+		if (await service.isUnauthorized(this, listener)) {
 			return this.send({
 				type: "response",
 				body: { id, error: "unauthorized" },
@@ -115,6 +110,7 @@ export class Client {
 	 * 被拦截器拦下的服务会下发 null（前端据此清空对应数据）。
 	 */
 	refresh() {
+		const console = this.ctx.console;
 		Object.keys(this.ctx.root[Context.internal]).forEach(
 			async (name) => {
 				if (!name.startsWith("console.services.")) return;
@@ -123,8 +119,7 @@ export class Client {
 				const service = this.ctx.get(name) as DataService;
 				if (!service) return;
 				if (
-					await this.ctx.serial(
-						"console/intercept",
+					await console.isUnauthorized(
 						this,
 						service.options,
 					)
@@ -138,6 +133,15 @@ export class Client {
 				try {
 					const value = await service.get(false, this);
 					if (!value) return;
+					// 生成数据期间会话可能已被吊销。
+					if (
+						service.options.authority &&
+						(await console.isUnauthorized(
+							this,
+							service.options,
+						))
+					)
+						return;
 					this.send({ type: "data", body: { key, value } });
 				} catch (error) {
 					logger.warn(error);
