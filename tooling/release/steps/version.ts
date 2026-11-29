@@ -7,7 +7,15 @@
 // 带 --commit / --push 时强制在 main 上：版本提交直推 main 是全仓唯一的既定
 // 例外（见 AGENTS.md 的 git 提交流程节），但绝不允许从别的分支 --push 把该
 // 分支的提交推到 main。
-import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import {
+	existsSync,
+	mkdtempDisposableSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { capture, run } from "../../shared/exec.ts";
 import type { Options } from "../core/options.ts";
@@ -17,15 +25,31 @@ import {
 	discoverPackages,
 } from "../core/workspace.ts";
 
+const CONSOLE_HOST = "@koishi-ce/plugin-console";
+// 这些包是宿主 dist 的总装输入，发布联动与 npm 运行时依赖无关。
+const CONSOLE_INPUTS = new Set([
+	"@koishi-ce/components",
+	"@koishi-ce/client",
+	"@koishi-ce/console-app",
+	"@koishi-ce/console-builder",
+]);
+
+interface PlannedRelease {
+	name: string;
+	oldVersion: string;
+	newVersion: string;
+}
+
 /** version 环的实际执行；bumpedDirs 供 pipeline 提交版本变化用。 */
 export async function runVersion(
 	options: Options,
+	root = ROOT,
 ): Promise<{
 	code: number;
 	consumed: boolean;
 	bumpedDirs: string[];
 }> {
-	const pending = countPendingChangesets(ROOT);
+	const pending = countPendingChangesets(root);
 	const stop = (code: number, consumed: boolean) => ({
 		code,
 		consumed,
@@ -33,12 +57,6 @@ export async function runVersion(
 	});
 	if (pending.count === 0) {
 		console.log("[version] 无 pending changeset，跳过");
-		return stop(0, false);
-	}
-	if (options.dryRun) {
-		console.log(
-			`[version] [dry-run] 将执行 changeset version 消费 ${pending.count} 个条目，随后 bun install 刷新 lockfile`,
-		);
 		return stop(0, false);
 	}
 	const bin = join(
@@ -54,20 +72,94 @@ export async function runVersion(
 		);
 		return stop(1, false);
 	}
+
+	// 读取 Changesets 的完整计划，覆盖由依赖传播而间接升版的总装输入。
+	using temp = mkdtempDisposableSync(
+		join(tmpdir(), "koishi-release-"),
+	);
+	const planFile = join(temp.path, "plan.json");
+	let code = await run(
+		process.execPath,
+		[bin, "status", "--output", planFile],
+		root,
+	);
+	if (code !== 0) {
+		console.log(
+			`[version] ❌ 读取 changeset 发布计划失败（退出码 ${code}）`,
+		);
+		return stop(code, false);
+	}
+	const { releases } = JSON.parse(
+		readFileSync(planFile, "utf8"),
+	) as {
+		releases: PlannedRelease[];
+	};
+	const plannedBumps = releases.filter(
+		({ oldVersion, newVersion }) =>
+			oldVersion !== newVersion,
+	);
+	const consoleInputs = plannedBumps
+		.filter(({ name }) => CONSOLE_INPUTS.has(name))
+		.map(({ name }) => `\`${name}\``);
+	const consoleNote =
+		consoleInputs.length > 0 &&
+		!plannedBumps.some(({ name }) => name === CONSOLE_HOST)
+			? `重新总装控制台前端，包含 ${consoleInputs.join("、")} 的更新。`
+			: undefined;
+	const consumptionCount =
+		pending.count + Number(consoleNote !== undefined);
+	if (consoleNote !== undefined) {
+		console.log(
+			`[version] ${options.dryRun ? "[dry-run] " : ""}${CONSOLE_HOST} 联动升 patch：${consoleNote}`,
+		);
+	}
+	if (options.dryRun) {
+		const listed = plannedBumps.map(
+			({ name, oldVersion, newVersion }) =>
+				`  ${name}: ${oldVersion} → ${newVersion}`,
+		);
+		console.log(
+			`[version] [dry-run] 将执行 changeset version 消费 ${consumptionCount} 个条目，随后 bun install 刷新 lockfile`,
+		);
+		for (const line of listed) console.log(line);
+		return stop(0, false);
+	}
+
 	const before = new Map(
-		discoverPackages(ROOT).map((pkg) => [
+		discoverPackages(root).map((pkg) => [
 			pkg.name,
 			pkg.version,
 		]),
 	);
+	const generated =
+		consoleNote === undefined
+			? undefined
+			: join(
+					root,
+					".changeset",
+					`console-rebuild-${randomUUID()}.md`,
+				);
+	if (generated !== undefined) {
+		writeFileSync(
+			generated,
+			`---\n"${CONSOLE_HOST}": patch\n---\n\n${consoleNote}\n`,
+			{ flag: "wx" },
+		);
+	}
 	console.log(
-		`[version] 📦 消费 ${pending.count} 个条目：changeset version`,
+		`[version] 📦 消费 ${consumptionCount} 个条目：changeset version`,
 	);
-	let code = await run(
-		process.execPath,
-		[bin, "version"],
-		ROOT,
-	);
+	try {
+		code = await run(
+			process.execPath,
+			[bin, "version"],
+			root,
+		);
+	} finally {
+		// 常规发版会消费此文件，预发布会移动它。失败时清理尚在原处的条目。
+		if (generated !== undefined)
+			rmSync(generated, { force: true });
+	}
 	if (code !== 0) {
 		console.log(
 			`[version] ❌ changeset version 失败（退出码 ${code}）`,
@@ -77,18 +169,18 @@ export async function runVersion(
 	console.log(
 		"[version] 🔒 bun install 刷新 bun.lock（workspace 版本已变）",
 	);
-	code = await run(process.execPath, ["install"], ROOT);
+	code = await run(process.execPath, ["install"], root);
 	if (code !== 0) {
 		console.log(
 			`[version] ❌ bun install 失败（退出码 ${code}）`,
 		);
 		return stop(code, true);
 	}
-	const after = discoverPackages(ROOT);
+	const after = discoverPackages(root);
 	const bumpedDirs: string[] = [];
 	for (const pkg of after) {
 		if (before.get(pkg.name) !== pkg.version) {
-			bumpedDirs.push(relative(ROOT, pkg.dir));
+			bumpedDirs.push(relative(root, pkg.dir));
 		}
 	}
 	if (bumpedDirs.length === 0) {
