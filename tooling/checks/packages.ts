@@ -288,8 +288,8 @@ for (const pkg of packages) {
 
 /**
  * 排除的路径段：第三方区 / 构建产物 / 脚手架模板 / vendor 上游拷贝物 /
- * 测试目录（__tests__ 内的 import 语句文本多为被测函数的样例载荷，
- * 如 shared client 改写测试的输入字符串，非真实模块边）。
+ * 测试目录（`__tests__/` 与包根 `tests/` 内的 import 语句文本多为被测
+ * 函数的样例载荷，如 shared client 改写测试的输入字符串，非真实模块边）。
  */
 const EXCLUDED_SEGMENTS = [
 	"node_modules",
@@ -299,6 +299,7 @@ const EXCLUDED_SEGMENTS = [
 	"template",
 	"coverage",
 	"__tests__",
+	"tests",
 ];
 
 const IMPORT_RE =

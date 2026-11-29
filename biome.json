@@ -59,6 +59,7 @@
 				"**",
 				"!**/*.{test,spec}.*",
 				"!**/__tests__/**",
+				"!**/tests/**",
 				"!**/__mocks__/**",
 				"!**/vendor/**",
 				"!packages/shim/**",

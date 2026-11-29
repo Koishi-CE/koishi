@@ -20,7 +20,7 @@ import {
 	startApp,
 	stopApp,
 	tmp,
-} from "../__tests__/helpers.ts";
+} from "../../../tests/node/helpers.ts";
 
 const { isResidentInCache } = await import(
 	"@koishi-ce/registry"

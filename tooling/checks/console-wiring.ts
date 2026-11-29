@@ -59,6 +59,7 @@ function collectTsFiles(dir: string): string[] {
 		if (entry.isDirectory()) {
 			if (
 				entry.name === "__tests__" ||
+				entry.name === "tests" ||
 				entry.name === "node_modules"
 			) {
 				continue;

@@ -191,10 +191,10 @@ import { App } from "@koishi-ce/koishi";
 expect(app.database.getUser("mock", "A")).resolves.toHaveShape({ authority: 1 });
 ```
 
-- **shape 断言**（`toHaveShape`）由 `packages/node/core/src/__tests__/shape.ts` 注册（`expect.extend` 自定义 matcher，import 该文件一次即注册；语义：期望为实际的递归子集）。
+- **shape 断言**（`toHaveShape`）由 `packages/node/core/tests/shape.ts` 注册（`expect.extend` 自定义 matcher，import 该文件一次即注册；语义：期望为实际的递归子集）。
 - 上游 port 进来的用例若带 chai 风格，迁移对照：`await expect(p).eventually.to.eql(x)` → `await expect(p).resolves.toEqual(x)`；`.to.be.rejected` → `.rejects.toThrow()`。
 - 数据库用例用 `@koishi-ce/plugin-database-memory`（workspace 包 `plugins/infra/memory`，声明于 `packages/node/core` 的 devDependencies）；时间模拟用 `bun:test` 的 mock timers（`jest.useFakeTimers()` 等；默认不冻结微任务链路，但会冻结 `Date.now()`）。
-- 测试文件与被测模块同目录放置：同模块用例较多时收进该模块的 `__tests__/`（如 `core/src/session/__tests__/`），较少时直下同名放置（如 `core/src/command/declaration.test.ts`）；文件型模块（无独立目录）的用例组收进包级 `src/__tests__/`（core 的 shape 断言基建同在此）。全仓 `*.test.ts`、无 `.spec.ts`；总数以 `bun test` 实跑输出为准。
+- 测试文件统一放在包根 `tests/`、镜像 `src/` 的子目录结构（如 `core/src/session/` 的用例在 `core/tests/session/`）；`tooling/` 无 `src/` 层级，其 `__tests__/` 保持原位。少量与被测模块同目录直放的 `*.test.ts`（如 `core/src/command/declaration.test.ts`）保留原位，仅修正其对 `tests/` 辅助文件的引用。shape 断言基建在 `core/tests/shape.ts`。全仓 `*.test.ts`、无 `.spec.ts`；总数以 `bun test` 实跑输出为准。
 - `.yml` locale 在测试中可直接 import（Bun 原生支持）。
 
 ## 8. 已知坑（历史经验，别再踩）
