@@ -70,6 +70,6 @@
         "@koishi-ce/plugin-server": "workspace:*",
         "@koishi-ce/utils": "workspace:*",
         "picocolors": "catalog:",
-        "cac": "^7.1.0"
+        "cac": "^7.1.1"
     }
 }
