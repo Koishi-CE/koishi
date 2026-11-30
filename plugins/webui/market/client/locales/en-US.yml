@@ -145,5 +145,3 @@ market:
 
   pagination:
     label: Plugin market pagination
-    prev: Previous page
-    next: Next page

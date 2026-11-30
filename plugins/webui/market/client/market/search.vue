@@ -146,8 +146,8 @@ const { t } = useI18n();
   flex: 1 1 auto;
   width: 16rem;
   min-width: min(100%, 14rem);
-  max-width: 30rem;
-  min-height: 2.25rem;
+  max-width: 33rem;
+  min-height: 2.875rem;
   padding: 0.25rem 0.5rem 0.25rem 0.75rem;
   gap: 0.5rem;
   border-radius: 8px;
@@ -169,8 +169,8 @@ const { t } = useI18n();
 
 .search-icon {
   flex: 0 0 auto;
-  width: 1rem;
-  height: 1rem;
+  width: 18px;
+  height: 18px;
   color: var(--fg3);
 }
 
@@ -186,11 +186,11 @@ const { t } = useI18n();
 
   input {
     flex: 1 1 8rem;
-    height: 1.25rem;
+    height: 1.375rem;
     min-width: 0;
     width: 0;
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     padding: 0;
     box-sizing: border-box;
     color: inherit;
@@ -231,7 +231,7 @@ const { t } = useI18n();
   background-color: var(--bg1);
   color: var(--fg2);
   font-family: var(--font-family-code);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -241,8 +241,8 @@ const { t } = useI18n();
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-  height: 1.25rem;
-  line-height: calc(1.25rem - 2px);
+  height: 1.375rem;
+  line-height: calc(1.375rem - 2px);
   border-radius: 6px;
   padding: 0 8px;
   box-sizing: border-box;
@@ -250,7 +250,7 @@ const { t } = useI18n();
   background-color: color-mix(in srgb, var(--k-color-primary) 12%, transparent);
   color: color-mix(in srgb, var(--k-color-primary) 53%, var(--fg0));
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   vertical-align: baseline;

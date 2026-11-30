@@ -5,7 +5,7 @@
 <!--
   市场插件卡片（本地化 fork 自 @koishijs/market 4.2.10 的
   client/components/package.vue，逻辑层来自本仓 client/vendor）。
-  视觉重设计参考 marketn：类目色渐变图标块、胶囊徽章、
+  卡片使用单色类目图标、胶囊徽章、
   心跳新鲜度指示（替代评分星）、头像首字母占位。
 -->
 
@@ -22,12 +22,6 @@
       <div class="main">
         <h2 class="top">
           <span class="title" :title="data.shortname">{{ data.shortname }}</span>
-          <el-tooltip v-if="badge" placement="top" :content="badge.query">
-            <button type="button" :class="['badge-pill', badge.type]" @click.stop.prevent="$emit('query', badge.query)">
-              <market-icon :name="badge.type" aria-hidden="true"></market-icon>
-              <span>{{ t(`market.badge.${badge.type}`) }}</span>
-            </button>
-          </el-tooltip>
         </h2>
         <div class="bottom">
           <el-tooltip :content="new Date(data.updatedAt).toLocaleString()" placement="right">
@@ -44,19 +38,25 @@
     </div>
     <k-markdown inline class="desc" :source="tt(data.manifest?.description) ?? ''"></k-markdown>
     <div class="footer">
+      <el-tooltip v-if="badge" placement="top" :content="badge.query">
+        <button type="button" :class="['market-badge-pill', badge.type]" @click.stop.prevent="$emit('query', badge.query)">
+          <market-icon :name="badge.type" aria-hidden="true"></market-icon>
+          <span>{{ t(`market.badge.${badge.type}`) }}</span>
+        </button>
+      </el-tooltip>
       <div class="metadata">
-        <el-tooltip :content="timeAgo(data.updatedAt)" placement="top">
-          <a class="truncate" target="_blank" :href="data.package.links?.['npm']">
+        <el-tooltip :content="`${data.package.version} · ${timeAgo(data.updatedAt)}`" placement="top">
+          <a target="_blank" :href="data.package.links?.['npm']">
             <market-icon name="tag"></market-icon>{{ data.package.version }}
           </a>
         </el-tooltip>
-        <a v-if="data.installSize" class="truncate" target="_blank" :href="data.package.links?.['size']">
+        <a v-if="data.installSize" target="_blank" :href="data.package.links?.['size']" :title="formatSize(data.installSize)">
           <market-icon name="file-archive"></market-icon>{{ formatSize(data.installSize) }}
         </a>
-        <span v-if="data.downloads" class="truncate">
+        <span v-if="data.downloads" :title="formatCount(data.downloads.lastMonth)">
           <market-icon name="download"></market-icon>{{ formatCount(data.downloads.lastMonth) }}
         </span>
-        <span v-if="!data.installSize && !data.downloads" class="truncate">
+        <span v-if="!data.installSize && !data.downloads" :title="data.license">
           <market-icon name="balance"></market-icon>{{ data.license }}
         </span>
       </div>
@@ -153,7 +153,7 @@ const heartStyle = computed(() => {
 	);
 	return {
 		"--heart-mix": `${Math.round(82 * freshness)}%`,
-		"--heart-opacity": (0.44 + 0.46 * freshness).toFixed(2),
+		"--heart-opacity": (0.7 + 0.25 * freshness).toFixed(2),
 		"--heart-glow":
 			freshness > Math.exp(-14 / 75) ? "1" : "0",
 	} as Record<string, string>;
@@ -247,11 +247,11 @@ function timeAgo(time: string) {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.625rem;
+  gap: 0.6875rem;
   min-width: 0;
-  min-height: 9.75rem;
+  min-height: 10.75rem;
   margin: 0;
-  padding: 0.875rem 1rem;
+  padding: 1rem 1.125rem;
   box-sizing: border-box;
   border-radius: 10px;
   background-color: var(--k-card-bg);
@@ -277,7 +277,7 @@ function timeAgo(time: string) {
     }
   }
 
-  .badge-pill, .action, .heartbeat, .metadata a[href], .avatar, .desc :deep(a[href]) {
+  .market-badge-pill, .action, .heartbeat, .metadata a[href], .avatar, .desc :deep(a[href]) {
     position: relative;
   }
 
@@ -293,7 +293,7 @@ function timeAgo(time: string) {
   .header {
     display: flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.6875rem;
 
     .main {
       flex: 1 1 auto;
@@ -304,40 +304,33 @@ function timeAgo(time: string) {
       flex: 0 0 auto;
     }
 
-    // 类目色渐变图标块
     .left {
       display: grid;
       place-items: center;
       flex: 0 0 auto;
-      width: 2.75rem;
-      height: 2.75rem;
-      border-radius: 9px;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
       box-sizing: border-box;
-      border: 1px solid color-mix(in srgb, var(--c) 35%, var(--k-color-border));
-      background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--c) 18%, var(--k-card-bg)),
-        color-mix(in srgb, var(--c) 10%, var(--k-card-bg))
-      );
+      border: 1px solid var(--k-color-divider);
+      background-color: var(--bg1);
+      color: var(--fg1);
       transition: var(--color-transition);
 
-      svg {
-        height: 1.375rem;
-        color: color-mix(in srgb, var(--c) 65%, var(--fg0));
+      .market-icon {
+        height: 18px;
+        width: 18px;
       }
     }
 
     .top {
-      font-size: 1rem;
+      font-size: 1.125rem;
       font-weight: 600;
       margin: 0;
       line-height: 1.2;
-      display: flex;
-      align-items: center;
-      gap: 0.375rem;
 
       .title {
-        min-width: 0;
+        display: block;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -353,62 +346,36 @@ function timeAgo(time: string) {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      height: 1.25rem;
-      font-size: 12px;
-      color: var(--k-text-light);
+      height: 1.375rem;
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg2);
 
       .market-icon {
-        height: 12px;
-        width: 12px;
+        height: 16px;
+        width: 16px;
         flex: 0 0 auto;
-        color: color-mix(in srgb, var(--k-color-danger) var(--heart-mix, 0%), var(--k-text-light));
-        opacity: var(--heart-opacity, 0.5);
+        color: color-mix(in srgb, var(--k-color-danger) var(--heart-mix, 0%), var(--fg2));
+        opacity: var(--heart-opacity, 0.7);
         filter: drop-shadow(0 0 calc(var(--heart-glow, 0) * 4px) var(--k-color-danger-fade));
         transition: color 0.3s ease, opacity 0.3s ease;
       }
     }
   }
 
-  .badge-pill {
-    --badge-color: var(--k-color-success);
-    --badge-bg: var(--k-color-success-fade);
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    gap: 3px;
-    height: 18px;
-    padding: 0 6px;
-    border-radius: 10px;
-    box-sizing: border-box;
-    border: 1px solid color-mix(in srgb, var(--badge-color) 20%, transparent);
-    background-color: var(--badge-bg);
-    color: color-mix(in srgb, var(--badge-color) 53%, var(--fg0));
-    font-family: inherit;
-    font-size: 11px;
-    font-weight: 500;
-    white-space: nowrap;
+  .market-badge-pill {
     cursor: pointer;
     user-select: none;
 
     .market-icon {
-      height: 12px;
-      width: 12px;
-    }
-
-    &.preview {
-      --badge-color: var(--k-color-warning);
-      --badge-bg: var(--k-color-warning-fade);
-    }
-
-    &.insecure {
-      --badge-color: var(--k-color-danger);
-      --badge-bg: var(--k-color-danger-fade);
+      height: 14px;
+      width: 14px;
     }
   }
 
   .desc {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.55;
     color: var(--fg2);
     overflow: hidden;
@@ -420,47 +387,55 @@ function timeAgo(time: string) {
   }
 
   .footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(35%);
+    grid-template-rows: 20px minmax(1.5rem, auto);
+    gap: 0.25rem;
     align-items: center;
     margin-top: auto;
-    padding-top: 0.5rem;
+    padding-top: 0.375rem;
     border-top: 1px solid var(--k-color-divider);
-    font-family: var(--font-family-code);
-    font-variant-numeric: tabular-nums;
-    font-size: 0.75rem;
-    color: var(--fg3);
+    color: var(--fg2);
+
+    .market-badge-pill {
+      grid-area: 1 / 2;
+      justify-self: end;
+    }
 
     .metadata {
+      grid-area: 1 / 1 / -1 / 2;
       display: flex;
-      flex-wrap: wrap;
-      flex: 1 1 auto;
       min-width: 0;
-      gap: 0.25rem 0.625rem;
+      margin-block-start: 0.5rem;
+      gap: 0.25rem;
+      font-family: var(--font-family-code);
+      font-size: 0.9375rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
 
       > * {
-        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       a[href]:hover, a[href]:focus-visible {
         color: var(--fg1);
       }
-    }
 
-    .market-icon {
-      height: 12px;
-      width: 12px;
-      margin-right: 4px;
-      vertical-align: -1px;
+      .market-icon {
+        height: 16px;
+        width: 16px;
+        margin-right: 3px;
+        vertical-align: -1px;
+      }
     }
 
     .avatars {
+      grid-area: 2 / 2;
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
-      margin-left: auto;
-      max-width: 100%;
 
       .avatar {
         cursor: pointer;
@@ -468,8 +443,8 @@ function timeAgo(time: string) {
         display: grid;
         place-items: center;
         flex: 0 0 auto;
-        height: 1.375rem;
-        width: 1.375rem;
+        height: 1.5rem;
+        width: 1.5rem;
         border-radius: 100%;
         border: 2px solid var(--k-card-bg);
         background-color: var(--k-card-bg);
@@ -481,6 +456,8 @@ function timeAgo(time: string) {
           width: 100%;
           border-radius: 100%;
           object-fit: cover;
+          outline: 1px solid color-mix(in srgb, var(--k-card-bg) 62%, transparent);
+          outline-offset: -1px;
         }
 
         &:disabled {

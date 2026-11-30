@@ -3,11 +3,17 @@
 <!-- Copyright (c) 2026-present Koishi-CE contributors. -->
 
 <template>
-  <k-layout main="darker" class="page-market" menu="market">
+  <k-layout main="darker" class="page-market" :class="{ 'has-market-toolbar': store.market?.total }">
     <template #left>
       <el-scrollbar>
         <market-filter v-model="words" :data="getSorted(data, words)"></market-filter>
       </el-scrollbar>
+    </template>
+
+    <template #menu>
+      <el-button v-if="hasPendingChanges && !store.market?.total" type="primary" size="small" plain @click="showConfirm = true">
+        应用更改
+      </el-button>
     </template>
 
     <div v-if="!store.market" class="market-loading">
@@ -31,6 +37,11 @@
         @update:page="scrollToTop">
         <template #search>
           <market-search ref="search" v-model="words"></market-search>
+        </template>
+        <template #toolbar-actions>
+          <el-button v-if="hasPendingChanges" type="primary" size="small" plain @click="showConfirm = true">
+            应用更改
+          </el-button>
         </template>
         <template #action="data">
           <button
@@ -77,6 +88,7 @@ import MarketList from "../market/list.vue";
 import MarketSearch from "../market/search.vue";
 import { active } from "../utils";
 import { getSorted, kConfig } from "../vendor";
+import { showConfirm } from "./utils";
 
 function installed(data: SearchObject) {
 	if (store.packages) {
@@ -95,6 +107,12 @@ const search =
 		"search",
 	);
 const config = useConfig();
+const hasPendingChanges = computed(
+	() =>
+		!global.static &&
+		Object.keys(config.value.market.override ?? {}).length >
+			0,
+);
 
 const words = ref<string[]>([""]);
 
@@ -201,25 +219,101 @@ function scrollToTop() {
 
 <style lang="scss">
 
+.page-market {
+  --header-height: 3.25rem;
+
+  .layout-header {
+    > .left {
+      display: none;
+    }
+
+    > .right {
+      margin-left: auto;
+    }
+  }
+
+  @media (width > 768px) {
+    --aside-width: 19.25rem;
+
+    &.has-market-toolbar .layout-header {
+      display: none;
+    }
+  }
+
+  @media (width <= 768px) {
+    &.has-market-toolbar {
+      --header-height: 2.5rem;
+    }
+  }
+
+  @media (width > 1100px) {
+    --card-margin: 2.25rem;
+  }
+}
+
 .page-market .layout-main {
   background-color: var(--bg1);
+}
+
+.page-market .market-badge-pill {
+  --badge-color: var(--k-color-primary);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 3px;
+  height: 20px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--badge-color) 28%, transparent);
+  border-radius: 9999px;
+  box-sizing: border-box;
+  background-color: color-mix(in srgb, var(--badge-fill, var(--badge-color)) 12%, transparent);
+  color: color-mix(in srgb, var(--badge-color) 53%, var(--fg0));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+
+  &.verified, &.newborn {
+    --badge-color: var(--k-color-success);
+  }
+
+  &.insecure {
+    --badge-color: var(--k-color-danger);
+  }
+
+  &.preview {
+    --badge-color: var(--k-color-warning);
+  }
+
+  :is(html.dark, .theme-root.dark) & {
+    color: var(--badge-color);
+
+    &.verified {
+      --badge-color: #34d399;
+      --badge-fill: #10b981;
+    }
+    &.insecure { --badge-color: #fb7185; }
+    &.preview { --badge-color: #fbbf24; }
+    &.newborn { --badge-color: #a3e635; }
+  }
 }
 
 .page-market .market-scroll > .el-scrollbar__wrap > .el-scrollbar__view {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
 }
 
 .page-market .layout-left {
   .market-filter-group, .market-filter-actions {
-    padding: 0 1rem;
-    margin: 1rem 0;
+    padding: 0 1.125rem;
+    margin: 1.125rem 0;
   }
 
   h2 {
     margin: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -250,14 +344,14 @@ function scrollToTop() {
 .page-market .market-action-btn {
   --action-color: var(--k-color-primary);
   --action-bg: var(--k-color-primary-fade);
-  height: 1.75rem;
-  padding: 0 0.75rem;
+  height: 2rem;
+  padding: 0 0.8125rem;
   border-radius: 6px;
   border: 1px solid color-mix(in srgb, var(--action-color) 28%, transparent);
   background-color: var(--action-bg);
   color: color-mix(in srgb, var(--action-color) 53%, var(--fg0));
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;

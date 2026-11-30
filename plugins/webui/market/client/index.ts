@@ -209,24 +209,6 @@ export default (ctx: Context) => {
 		},
 	});
 
-	ctx.menu("market", [
-		{
-			id: ".install",
-			icon: "check",
-			label: "应用更改",
-		},
-		{
-			id: ".refresh",
-			icon: "refresh",
-			label: "刷新",
-			type: () =>
-				!store.market ||
-				store.market.progress < store.market.total
-					? "spin disabled"
-					: "",
-		},
-	]);
-
 	ctx.menu("dependencies", [
 		{
 			id: ".upgrade",

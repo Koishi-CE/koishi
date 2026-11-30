@@ -15,41 +15,37 @@
         <template #count><span class="market-number">{{ formatCount(packages.length) }}</span></template>
         <template #total><span class="market-number">{{ formatCount(all.length) }}</span></template>
       </Translation>
-      <nav v-if="pages.length > 1" class="market-mini-pagination" :aria-label="t('market.pagination.label')">
-        <button type="button" :disabled="page <= 1" :title="t('market.pagination.prev')" @click="page--">
-          <k-icon name="chevron-left" aria-hidden="true" />
-        </button>
-        <span class="market-number">{{ formatCount(page) }} / {{ formatCount(pages.length) }}</span>
-        <button type="button" :disabled="page >= pages.length" :title="t('market.pagination.next')" @click="page++">
-          <k-icon name="chevron-right" aria-hidden="true" />
-        </button>
-      </nav>
+      <el-pagination
+        v-if="pageCount > 1"
+        class="market-pagination"
+        :aria-label="t('market.pagination.label')"
+        v-model:current-page="page"
+        :page-count="pageCount"
+        :pager-count="5"
+        background
+        layout="prev, pager, next"
+      />
+      <slot name="toolbar-actions"></slot>
     </div>
   </div>
-  <template v-if="packages.length">
-    <div class="package-list">
-      <market-package
-        v-for="data in pages[page - 1]"
-        :key="data.package.name"
-        :data="data"
-        :gravatar="gravatar ?? ''"
-        @query="onQuery"
-      >
-        <template #action>
-          <slot name="action" v-bind="data"></slot>
-        </template>
-      </market-package>
-    </div>
-    <el-pagination
-      class="pagination"
-      background
-      v-model:current-page="page"
-      :pager-count="5"
-      :page-size="limit"
-      :total="packages.length"
-      layout="prev, pager, next"
-    />
-  </template>
+  <div
+    v-if="packages.length"
+    ref="grid"
+    class="package-list"
+    :class="{ 'fit-page': !queryLimit }"
+    :style="{ '--market-rows': rows }">
+    <market-package
+      v-for="data in pageItems"
+      :key="data.package.name"
+      :data="data"
+      :gravatar="gravatar ?? ''"
+      @query="onQuery"
+    >
+      <template #action>
+        <slot name="action" v-bind="data"></slot>
+      </template>
+    </market-package>
+  </div>
   <k-empty v-else>
     没有搜索到相关插件。
   </k-empty>
@@ -57,7 +53,14 @@
 
 <script lang="ts" setup>
 import type { SearchObject } from "@koishi-ce/registry";
-import { computed, inject, ref, watch } from "vue";
+import { useResizeObserver } from "@vueuse/core";
+import {
+	computed,
+	inject,
+	ref,
+	useTemplateRef,
+	watch,
+} from "vue";
 import { Translation, useI18n } from "vue-i18n";
 import {
 	getFiltered,
@@ -98,38 +101,67 @@ const packages = computed(() =>
 	getFiltered(all.value, props.modelValue, config),
 );
 
-const limit = computed(() => {
+const queryLimit = computed(() => {
 	for (const word of props.modelValue) {
 		if (word.startsWith("limit:")) {
 			const size = parseInt(word.slice(6), 10);
 			if (Number.isFinite(size) && size > 0) return size;
 		}
 	}
-	return 24;
 });
 
+const grid = useTemplateRef<HTMLDivElement>("grid");
+const fittedGrid = computed(() =>
+	queryLimit.value ? null : grid.value,
+);
+const columns = ref(1);
+const rows = ref(1);
+
+useResizeObserver(fittedGrid, ([entry]) => {
+	if (!entry?.contentRect.width) return;
+	const style = getComputedStyle(entry.target);
+	const gap = Number.parseFloat(style.rowGap);
+	const minHeight = Number.parseFloat(style.minHeight);
+	columns.value =
+		style.gridTemplateColumns.split(" ").length;
+	rows.value = Math.min(
+		4,
+		Math.max(
+			1,
+			Math.floor(
+				(entry.contentRect.height + gap) /
+					(minHeight + gap),
+			),
+		),
+	);
+});
+
+// 多列时给右下角留一个空位，单列时把每一行都留给卡片。
+const limit = computed(
+	() =>
+		queryLimit.value ??
+		columns.value * rows.value - Number(columns.value > 1),
+);
 const page = ref(1);
+const pageCount = computed(() =>
+	Math.ceil(packages.value.length / limit.value),
+);
+const pageItems = computed(() => {
+	const start = (page.value - 1) * limit.value;
+	return packages.value.slice(start, start + limit.value);
+});
 
 watch(page, (page) => emit("update:page", page));
 
-const pages = computed(() => {
-	const result: SearchObject[][] = [];
-	for (
-		let i = 0;
-		i < packages.value.length;
-		i += limit.value
-	) {
-		result.push(packages.value.slice(i, i + limit.value));
-	}
-	return result;
-});
-
 watch(
-	() => pages.value.length,
-	(length) => {
-		if (page.value > length) page.value = 1;
+	[limit, pageCount],
+	([size, count], [previousSize]) => {
+		// 窗口改变每页容量时，尽量保留当前页第一张卡片。
+		const next =
+			Math.floor(((page.value - 1) * previousSize) / size) +
+			1;
+		page.value = next <= count ? next : 1;
 	},
-	{ flush: "sync" },
 );
 
 function onQuery(word: string) {
@@ -148,10 +180,11 @@ function onQuery(word: string) {
   top: 0;
   z-index: 10;
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.625rem var(--card-margin);
+  gap: 1rem;
+  padding: 1rem var(--card-margin);
   background-color: var(--k-card-bg);
   border-bottom: 1px solid var(--k-color-divider);
 }
@@ -161,11 +194,11 @@ function onQuery(word: string) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.5rem 0.75rem;
+  gap: 0.5rem 1rem;
   margin-left: auto;
   max-width: 100%;
-  font-size: 0.8125rem;
-  color: var(--fg3);
+  font-size: 0.9375rem;
+  color: var(--fg2);
 }
 
 .market-number {
@@ -175,50 +208,27 @@ function onQuery(word: string) {
   white-space: nowrap;
 }
 
-.market-mini-pagination {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-
-  button {
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-    border-radius: 6px;
-    border: 1px solid var(--k-color-divider);
-    background-color: var(--bg1);
-    color: var(--fg2);
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      color: var(--fg1);
-      border-color: var(--k-color-border);
-    }
-
-    &:disabled {
-      color: var(--fg3);
-      cursor: default;
-    }
-
-    svg {
-      width: 0.75rem;
-      height: 0.75rem;
-    }
-  }
+.market-pagination {
+  --el-pagination-button-height: 2.625rem;
+  --el-pagination-button-width: 2.625rem;
+  --el-pagination-font-size: 0.9375rem;
+  font-family: var(--font-family-code);
+  font-variant-numeric: tabular-nums;
 }
 
 .package-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
-  gap: 0.75rem;
-  padding: 1rem var(--card-margin) 0;
-}
+  flex: 0 0 auto;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.25rem), 1fr));
+  gap: 0.8125rem;
+  padding: 1.125rem var(--card-margin);
 
-.pagination {
-  margin: var(--card-margin) 0;
-  justify-content: center;
+  &.fit-page {
+    flex: 1 1 auto;
+    box-sizing: content-box;
+    min-height: 11.375rem;
+    grid-template-rows: repeat(var(--market-rows), minmax(0, 1fr));
+  }
 }
 
 .k-empty {
@@ -227,7 +237,13 @@ function onQuery(word: string) {
 
 @media (max-width: 480px) {
   .market-topbar {
-    gap: 0.375rem 0.75rem;
+    gap: 0.5rem 0.75rem;
+    padding-block: 0.625rem;
+  }
+
+  .market-pagination {
+    --el-pagination-button-height: 2rem;
+    --el-pagination-button-width: 2rem;
   }
 }
 
