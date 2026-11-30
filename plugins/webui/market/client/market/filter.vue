@@ -8,6 +8,12 @@
 -->
 
 <template>
+  <div v-if="words.some((word) => word.trim())" class="market-filter-actions">
+    <button type="button" class="market-filter-item market-filter-reset" @click="emit('update:modelValue', [''])">
+      <span class="icon"><k-icon name="undo" aria-hidden="true" /></span>
+      <span class="text">{{ t("market.filter.reset") }}</span>
+    </button>
+  </div>
   <div class="market-filter-group">
     <div class="market-filter-title">
       <h2 class="text">{{ t("market.type.sort") }}</h2>
@@ -35,7 +41,7 @@
         class="market-filter-item"
         :class="{ [key]: true, active: words.includes(item.query), disabled: words.includes(item.negate) }"
         @click="toggleQuery(item, $event)">
-        <span class="icon"><market-icon :name="key"></market-icon></span>
+        <span class="icon"><market-icon :name="key" aria-hidden="true"></market-icon></span>
         <span class="text">{{ t(`market.badge.${key}`) }}</span>
         <span class="spacer"></span>
         <span class="count" v-if="data">
@@ -188,7 +194,7 @@ function toggleQuery(item: Badge, _event: MouseEvent) {
   transition: color 0.2s ease, background-color 0.2s ease;
   align-items: center;
   z-index: 2;
-  height: 28px;
+  height: 31px;
   cursor: pointer;
 
   &:hover {
@@ -197,6 +203,7 @@ function toggleQuery(item: Badge, _event: MouseEvent) {
   }
 
   &.active {
+    box-shadow: inset 3px 0 0 currentColor;
     color: var(--k-color-primary);
     background-color: color-mix(in srgb, var(--k-color-primary) 10%, transparent);
 
@@ -243,25 +250,33 @@ function toggleQuery(item: Badge, _event: MouseEvent) {
   }
 
   svg {
-    height: 1rem;
-    max-width: 1.125rem;
+    height: 18px;
+    width: 18px;
   }
 
   .text, .count {
-    line-height: 20px;
-    font-size: 14px;
+    line-height: 22px;
+    font-size: 15px;
     font-weight: 500;
   }
 
   .count {
     margin-right: 4px;
-    font-size: 12px;
-    opacity: 0.7;
+    font-family: var(--font-family-code);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
   }
 
   .spacer {
     flex: 1;
   }
+}
+
+.market-filter-reset {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
 }
 
 </style>

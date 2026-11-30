@@ -3,11 +3,17 @@
 <!-- Copyright (c) 2026-present Koishi-CE contributors. -->
 
 <template>
-  <k-layout main="darker" class="page-market" menu="market">
+  <k-layout main="darker" class="page-market" :class="{ 'has-market-toolbar': store.market?.total }">
     <template #left>
       <el-scrollbar>
         <market-filter v-model="words" :data="getSorted(data, words)"></market-filter>
       </el-scrollbar>
+    </template>
+
+    <template #menu>
+      <el-button v-if="hasPendingChanges && !store.market?.total" type="primary" size="small" plain @click="showConfirm = true">
+        应用更改
+      </el-button>
     </template>
 
     <div v-if="!store.market" class="market-loading">
@@ -23,25 +29,28 @@
       </k-comment>
     </div>
 
-    <el-scrollbar ref="root" v-else-if="store.market.total">
+    <el-scrollbar ref="root" v-else-if="store.market.total" class="market-scroll">
       <market-list
         v-model="words"
         :data="data"
         :gravatar="config.market.gravatar || store.market.gravatar || ''"
         @update:page="scrollToTop">
-        <template #header="{ hasFilter, all, packages }">
-          <market-search v-model="words"></market-search>
-          <div class="market-hint text-center">
-            共搜索到 {{ hasFilter ? packages.length + ' / ' : '' }}{{ all.length }} 个插件。
-          </div>
+        <template #search>
+          <market-search ref="search" v-model="words"></market-search>
+        </template>
+        <template #toolbar-actions>
+          <el-button v-if="hasPendingChanges" type="primary" size="small" plain @click="showConfirm = true">
+            应用更改
+          </el-button>
         </template>
         <template #action="data">
-          <el-button
-            solid
-            :type="getType(data)"
+          <button
+            type="button"
+            class="market-action-btn"
+            :class="getType(data)"
             @click.stop.prevent="active = data.package.name">
             {{ getText(data) }}
-          </el-button>
+          </button>
         </template>
       </market-list>
     </el-scrollbar>
@@ -66,13 +75,20 @@ import {
 	useConfig,
 } from "@koishi-ce/client";
 import type { SearchObject } from "@koishi-ce/registry";
-import { useTimeoutFn } from "@vueuse/core";
-import { computed, provide, ref, watch } from "vue";
+import { onKeyStroke, useTimeoutFn } from "@vueuse/core";
+import {
+	computed,
+	provide,
+	ref,
+	useTemplateRef,
+	watch,
+} from "vue";
 import MarketFilter from "../market/filter.vue";
 import MarketList from "../market/list.vue";
 import MarketSearch from "../market/search.vue";
 import { active } from "../utils";
 import { getSorted, kConfig } from "../vendor";
+import { showConfirm } from "./utils";
 
 function installed(data: SearchObject) {
 	if (store.packages) {
@@ -86,7 +102,17 @@ function installed(data: SearchObject) {
 provide(kConfig, global.static ? {} : { installed });
 
 const root = ref();
+const search =
+	useTemplateRef<InstanceType<typeof MarketSearch>>(
+		"search",
+	);
 const config = useConfig();
+const hasPendingChanges = computed(
+	() =>
+		!global.static &&
+		Object.keys(config.value.market.override ?? {}).length >
+			0,
+);
 
 const words = ref<string[]>([""]);
 
@@ -97,6 +123,17 @@ const prompt = computed(() =>
 const data = computed(() =>
 	Object.values(store.market?.data || {}),
 );
+
+onKeyStroke("k", (event) => {
+	if (!event.ctrlKey && !event.metaKey) return;
+	if (
+		router.currentRoute.value.path !== "/market" ||
+		!search.value
+	)
+		return;
+	event.preventDefault();
+	search.value.focus();
+});
 
 // 加载超 8 秒仍未就绪时给出慢加载提示，避免无限转圈无反馈
 const slow = ref(false);
@@ -134,6 +171,8 @@ watch(
 watch(
 	prompt,
 	(value) => {
+		if (router.currentRoute.value.path !== "/market")
+			return;
 		const { keyword: _, ...rest } =
 			router.currentRoute.value.query;
 		if (value) {
@@ -180,22 +219,101 @@ function scrollToTop() {
 
 <style lang="scss">
 
-.page-market .layout-main .el-scrollbar__view {
-  padding: 0 var(--card-margin);
+.page-market {
+  --header-height: 3.25rem;
+
+  .layout-header {
+    > .left {
+      display: none;
+    }
+
+    > .right {
+      margin-left: auto;
+    }
+  }
+
+  @media (width > 768px) {
+    --aside-width: 19.25rem;
+
+    &.has-market-toolbar .layout-header {
+      display: none;
+    }
+  }
+
+  @media (width <= 768px) {
+    &.has-market-toolbar {
+      --header-height: 2.5rem;
+    }
+  }
+
+  @media (width > 1100px) {
+    --card-margin: 2.25rem;
+  }
+}
+
+.page-market .layout-main {
+  background-color: var(--bg1);
+}
+
+.page-market .market-badge-pill {
+  --badge-color: var(--k-color-primary);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 3px;
+  height: 20px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--badge-color) 28%, transparent);
+  border-radius: 9999px;
+  box-sizing: border-box;
+  background-color: color-mix(in srgb, var(--badge-fill, var(--badge-color)) 12%, transparent);
+  color: color-mix(in srgb, var(--badge-color) 53%, var(--fg0));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14px;
+  white-space: nowrap;
+
+  &.verified, &.newborn {
+    --badge-color: var(--k-color-success);
+  }
+
+  &.insecure {
+    --badge-color: var(--k-color-danger);
+  }
+
+  &.preview {
+    --badge-color: var(--k-color-warning);
+  }
+
+  :is(html.dark, .theme-root.dark) & {
+    color: var(--badge-color);
+
+    &.verified {
+      --badge-color: #34d399;
+      --badge-fill: #10b981;
+    }
+    &.insecure { --badge-color: #fb7185; }
+    &.preview { --badge-color: #fbbf24; }
+    &.newborn { --badge-color: #a3e635; }
+  }
+}
+
+.page-market .market-scroll > .el-scrollbar__wrap > .el-scrollbar__view {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
+  height: 100%;
 }
 
 .page-market .layout-left {
-  .market-filter-group {
-    padding: 0 1rem;
-    margin: 1.5rem 0;
+  .market-filter-group, .market-filter-actions {
+    padding: 0 1.125rem;
+    margin: 1.125rem 0;
   }
 
   h2 {
     margin: 0;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -223,20 +341,51 @@ function scrollToTop() {
   max-width: 640px;
 }
 
-.market-hint {
-  width: 100%;
-  margin: 1rem 0 0.75rem;
-  color: var(--el-text-color-regular);
-  font-size: var(--el-font-size-base);
-  font-weight: var(--el-font-weight-primary);
-  transition: color 0.3s ease;
+.page-market .market-action-btn {
+  --action-color: var(--k-color-primary);
+  --action-bg: var(--k-color-primary-fade);
+  height: 2rem;
+  padding: 0 0.8125rem;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--action-color) 28%, transparent);
+  background-color: var(--action-bg);
+  color: color-mix(in srgb, var(--action-color) 53%, var(--fg0));
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--color-transition);
+
+  &.success {
+    --action-color: var(--k-color-success);
+    --action-bg: var(--k-color-success-fade);
+  }
+
+  &.warning {
+    --action-color: var(--k-color-warning);
+    --action-bg: var(--k-color-warning-fade);
+  }
+
+  &.danger {
+    --action-color: var(--k-color-danger);
+    --action-bg: var(--k-color-danger-fade);
+  }
+
+  &:hover, &:focus-visible {
+    border-color: var(--action-color);
+    background-color: color-mix(in srgb, var(--action-color) 18%, var(--k-card-bg));
+  }
+
+  &.primary:hover, &.primary:focus-visible {
+    background-color: color-mix(in srgb, var(--k-color-primary) 72%, var(--fg0));
+    color: var(--el-color-white);
+  }
 }
 
-.market-container {
-  .k-button {
-    padding: 0.35em 0.85em;
-    transform: translateY(-1px);
-    margin-left: 1rem;
+@media (769px <= width <= 1100px) {
+  .page-market {
+    --card-margin: 1.25rem;
   }
 }
 
