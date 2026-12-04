@@ -3,8 +3,10 @@
 
 import {
 	afterAll,
+	afterEach,
 	beforeEach,
 	expect,
+	spyOn,
 	test,
 } from "bun:test";
 import type { FetchLike } from "../../core/trust.ts";
@@ -21,9 +23,23 @@ function clearOidcEnv(): void {
 	delete process.env[REQUEST_TOKEN_KEY];
 }
 
+let logSpy: ReturnType<typeof spyOn> | undefined;
+let errorSpy: ReturnType<typeof spyOn> | undefined;
+
 beforeEach(() => {
 	process.env[ID_TOKEN_KEY] = ID_TOKEN_ENDPOINT;
 	process.env[REQUEST_TOKEN_KEY] = "request-token";
+	logSpy = spyOn(console, "log").mockImplementation(
+		() => {},
+	);
+	errorSpy = spyOn(console, "error").mockImplementation(
+		() => {},
+	);
+});
+
+afterEach(() => {
+	logSpy?.mockRestore();
+	errorSpy?.mockRestore();
 });
 
 afterAll(clearOidcEnv);

@@ -10,7 +10,13 @@
  * 仓库根清单缺失的空表语义与清单损坏的可观测降级。
  */
 
-import { afterEach, describe, expect, it } from "bun:test";
+import {
+	afterEach,
+	describe,
+	expect,
+	it,
+	spyOn,
+} from "bun:test";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -99,7 +105,16 @@ async function makeFixture(brokenRootManifest = false) {
 describe("collectWorkspaceAliases", () => {
 	it("多 pattern 扫描：按入口形态生成别名，client 优先于 src", async () => {
 		const root = await makeFixture();
-		const aliases = await collectWorkspaceAliases(root);
+		const warnSpy = spyOn(
+			console,
+			"warn",
+		).mockImplementation(() => {});
+		let aliases: Record<string, string>;
+		try {
+			aliases = await collectWorkspaceAliases(root);
+		} finally {
+			warnSpy.mockRestore();
+		}
 
 		// 仅 src 的库包：裸名与 /src 子路径都指向源码目录
 		expect(normalize(aliases["@t/lib-pkg"]!)).toBe(
@@ -140,7 +155,16 @@ describe("collectWorkspaceAliases", () => {
 
 	it("子路径键先于裸名插入（别名解析按插入序取首个命中项）", async () => {
 		const root = await makeFixture();
-		const aliases = await collectWorkspaceAliases(root);
+		const warnSpy = spyOn(
+			console,
+			"warn",
+		).mockImplementation(() => {});
+		let aliases: Record<string, string>;
+		try {
+			aliases = await collectWorkspaceAliases(root);
+		} finally {
+			warnSpy.mockRestore();
+		}
 		expect(
 			Object.keys(aliases).filter((key) =>
 				key.startsWith("@t/both-pkg"),

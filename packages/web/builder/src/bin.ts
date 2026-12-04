@@ -31,6 +31,7 @@ Commands:
                 console when omitted (or when cwd has no client/ dir)
 
 Options:
+  -q, --quiet    Only output errors during build
   -h, --help     Display this message
   -v, --version  Display version number`;
 
@@ -49,6 +50,13 @@ async function main() {
 		return;
 	}
 	if (command === "build") {
+		const quiet =
+			args.includes("-q") ||
+			args.includes("--quiet") ||
+			args.includes("--silent");
+		const viteConfig = quiet
+			? { logLevel: "error" as const }
+			: {};
 		// root 缺省时：cwd 是插件目录则构建它，否则视为宿主总装
 		const root = args.find((arg) => !arg.startsWith("-"));
 		const target =
@@ -56,6 +64,7 @@ async function main() {
 		if (target !== undefined) {
 			const built = await build(
 				resolve(process.cwd(), target),
+				viteConfig,
 			);
 			// 目录无 client/ 时 build 跳过构建：显式报错退出，
 			// 不允许 exit 0 的静默假成（排查无从下手）
@@ -68,7 +77,7 @@ async function main() {
 			return;
 		}
 		const host = await import("./assemble.ts");
-		await host.default();
+		await host.default(viteConfig);
 		return;
 	}
 	console.error(

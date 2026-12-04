@@ -238,8 +238,12 @@ export async function startApp(
 	config: Partial<auth.Config> = {},
 ) {
 	rebuild(config);
-	// 「creating admin account」是启动期一次性生命周期 info，收敛为仅错误级
-	(Logger.levels as Record<string, number>)["auth"] = 1;
+	// 「creating admin account」与 unknown message 均为生命周期 info，收敛为仅错误级
+	const levels = Logger.levels as Record<string, number>;
+	levels["auth"] = 1;
+	levels["console"] = 1;
+	levels["root"] = 1;
+	levels["server"] = 1;
 	await app.start();
 	const http = app.server._http;
 	http.listen(0, "127.0.0.1");
@@ -274,7 +278,11 @@ export async function stopApp() {
 	await tick();
 	app.server._http.close();
 	await app.stop();
-	delete (Logger.levels as Record<string, number>)["auth"];
+	const levels = Logger.levels as Record<string, number>;
+	delete levels["auth"];
+	delete levels["console"];
+	delete levels["root"];
+	delete levels["server"];
 }
 
 export function postAuth(

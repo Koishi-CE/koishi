@@ -6,7 +6,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { App, type Plugin, Time } from "@koishi-ce/koishi";
+import {
+	App,
+	Logger,
+	type Plugin,
+	Time,
+} from "@koishi-ce/koishi";
 import auth, { randomId } from "@koishi-ce/plugin-auth";
 import NodeConsole from "@koishi-ce/plugin-console";
 import { SQLiteDriver } from "@koishi-ce/plugin-database-sqlite";
@@ -67,6 +72,11 @@ it("SQLite 升级清除多条明文会话，重启保留新会话并移除旧列
 	}
 
 	const tokenHash = hashToken(randomId());
+	const levels = Logger.levels as Record<string, number>;
+	levels["sqlite"] = 1;
+	levels["server"] = 1;
+	levels["console"] = 1;
+	levels["auth"] = 1;
 	try {
 		const first = createApp();
 		try {
@@ -110,6 +120,10 @@ it("SQLite 升级清除多条明文会话，重启保留新会话并移除旧列
 			migrated.close();
 		}
 	} finally {
+		delete levels["sqlite"];
+		delete levels["server"];
+		delete levels["console"];
+		delete levels["auth"];
 		await cleanDatabase(dir);
 	}
 });

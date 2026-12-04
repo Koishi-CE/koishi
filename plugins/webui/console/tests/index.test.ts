@@ -217,6 +217,7 @@ beforeAll(async () => {
 	const levels = Logger.levels as Record<string, number>;
 	levels["server"] = 1;
 	levels["console"] = 1;
+	levels["auth"] = 1;
 	await app.start();
 	base = `http://127.0.0.1:${app.server.port}`;
 });
@@ -226,6 +227,7 @@ afterAll(async () => {
 	const levels = Logger.levels as Record<string, number>;
 	delete levels["server"];
 	delete levels["console"];
+	delete levels["auth"];
 });
 
 describe("@koishi-ce/plugin-console（NodeConsole）", () => {

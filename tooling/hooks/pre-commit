@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+if ! bunx biome check --staged --no-errors-on-unmatched; then
+	echo ""
+	echo "pre-commit: 暂存区文件未通过 Biome 检查。"
+	echo "可运行 bunx biome check --staged --write 修复格式后重新 git add。"
+	exit 1
+fi
