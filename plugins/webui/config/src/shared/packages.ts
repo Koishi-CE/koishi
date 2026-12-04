@@ -80,7 +80,6 @@ export abstract class PackageProvider extends DataService<
 	constructor(ctx: Context) {
 		super(ctx, "packages", {
 			authority: 4,
-			requireAuth: true,
 		});
 		this.ctx = ctx;
 
@@ -131,7 +130,7 @@ export abstract class PackageProvider extends DataService<
 				}
 				this.debouncedRefresh();
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 	}
 

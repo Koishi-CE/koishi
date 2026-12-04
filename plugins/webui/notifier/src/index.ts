@@ -196,7 +196,7 @@ class NotifierService extends Service {
 						notifier.toJSON(),
 					),
 				}),
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -204,7 +204,7 @@ class NotifierService extends Service {
 				(id: string) => {
 					return this.actions[id]?.();
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 		});
 	}
@@ -225,7 +225,6 @@ class NotifierService extends Service {
 			.get("console")
 			?.broadcast("notifier/message", data, {
 				authority: 4,
-				requireAuth: true,
 			});
 	}
 

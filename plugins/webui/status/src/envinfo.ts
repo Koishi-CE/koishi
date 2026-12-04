@@ -34,7 +34,6 @@ class EnvInfoProvider extends DataService<
 	) {
 		super(ctx, "envinfo", {
 			authority: 4,
-			requireAuth: true,
 		});
 		this.config = config;
 	}

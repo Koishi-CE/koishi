@@ -54,23 +54,31 @@ describe("@koishi-ce/plugin-config", () => {
 	);
 
 	it("挂载 packages / services / config 三个数据服务", () => {
-		const options = { authority: 4, requireAuth: true };
+		const options = { authority: 4 };
 		for (const name of [
 			"packages",
 			"services",
 			"config",
-		] as const)
+		] as const) {
 			expect(
 				app.console.services[name]?.options,
 			).toMatchObject(options);
+			expect(
+				app.console.services[name]?.options.requireAuth,
+			).toBeUndefined();
+		}
 		for (const name of Object.keys(app.console.listeners)) {
 			if (
 				name.startsWith("manager/") ||
 				name.startsWith("config/")
-			)
+			) {
 				expect(app.console.listeners[name]).toMatchObject(
 					options,
 				);
+				expect(
+					app.console.listeners[name]?.requireAuth,
+				).toBeUndefined();
+			}
 		}
 	});
 

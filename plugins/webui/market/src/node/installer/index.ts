@@ -85,7 +85,6 @@ class Installer extends Service {
 				.get("console")
 				?.broadcast("market/registry", this.tempCache, {
 					authority: 4,
-					requireAuth: true,
 				});
 			this.tempCache = {};
 		}, 500);

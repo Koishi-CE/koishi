@@ -119,7 +119,6 @@ export class ConfigWriter extends DataService<Context.Config> {
 	constructor(ctx: Context) {
 		super(ctx, "config", {
 			authority: 4,
-			requireAuth: true,
 		});
 		this.loader = ctx.loader;
 		const writer = this;
@@ -136,7 +135,7 @@ export class ConfigWriter extends DataService<Context.Config> {
 				// 前端提交的整份应用配置（全局设置表单的产物），按声明收窄
 				return writer.reloadApp(config as Context.Config);
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		// 其余五个事件签名各异，这里统一注册：转发到同名方法并统一错误处理
@@ -162,7 +161,7 @@ export class ConfigWriter extends DataService<Context.Config> {
 						throw new Error("failed");
 					}
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 		}
 
@@ -170,6 +169,7 @@ export class ConfigWriter extends DataService<Context.Config> {
 	}
 
 	private isSuperAdmin(client: Client) {
+		if (!this.ctx.get("auth")) return true;
 		const auth = client?.auth;
 		return (
 			!!auth &&

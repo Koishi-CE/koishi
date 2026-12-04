@@ -54,7 +54,7 @@ export function installWebUI(manager: CommandManager) {
 					]),
 				));
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		ctx.console.addListener(
@@ -64,7 +64,7 @@ export function installWebUI(manager: CommandManager) {
 				manager.update(command, config, true);
 				manager.refresh();
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		ctx.console.addListener(
@@ -74,7 +74,7 @@ export function installWebUI(manager: CommandManager) {
 				manager.teleport(command, parent, true);
 				manager.refresh();
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		ctx.console.addListener(
@@ -84,7 +84,7 @@ export function installWebUI(manager: CommandManager) {
 				manager.alias(command, aliases, true);
 				manager.refresh();
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		ctx.console.addListener(
@@ -93,7 +93,7 @@ export function installWebUI(manager: CommandManager) {
 				manager.create(name);
 				manager.refresh();
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		ctx.console.addListener(
@@ -102,7 +102,7 @@ export function installWebUI(manager: CommandManager) {
 				manager.remove(name);
 				manager.refresh();
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		ctx.console.addListener(
@@ -114,7 +114,7 @@ export function installWebUI(manager: CommandManager) {
 					throw new Error(`command not found: ${name}`);
 				return command.parse(source);
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 	});
 }

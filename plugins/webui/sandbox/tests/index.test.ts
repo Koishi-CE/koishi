@@ -248,8 +248,10 @@ describe("sandbox 插件", () => {
 		]) {
 			expect(app.console.listeners[event]).toMatchObject({
 				authority: 4,
-				requireAuth: true,
 			});
+			expect(
+				app.console.listeners[event]?.requireAuth,
+			).toBeUndefined();
 		}
 	});
 
@@ -763,7 +765,44 @@ describe("sandbox 插件", () => {
 		).toBeUndefined();
 	});
 
-	it("鉴权服务缺失时 fileServer 拒绝读取本地资源", async () => {
+	it("未启用 auth 且无登录态时沙盒读写与发消息可正常使用", async () => {
+		const { client, sent } = createFakeClient();
+		delete (client as { auth?: unknown }).auth;
+		expect(
+			await call(
+				"sandbox/get-user",
+				client,
+				"sandbox:noauth",
+				"guest",
+			),
+		).toEqual({ authority: 1 });
+		await call(
+			"sandbox/set-user",
+			client,
+			"sandbox:noauth",
+			"guest",
+			{ authority: 3 },
+		);
+		expect(
+			await call(
+				"sandbox/get-user",
+				client,
+				"sandbox:noauth",
+				"guest",
+			),
+		).toEqual({ authority: 3 });
+		await call(
+			"sandbox/send-message",
+			client,
+			"sandbox:noauth",
+			"guest",
+			"#main",
+			"无鉴权测试",
+		);
+		expect(sent[0]?.type).toBe("sandbox/message");
+	});
+
+	it("未启用 auth 时 fileServer 仍严格校验实例目录边界", async () => {
 		const tmp = mkdtempSync(join(tmpdir(), "sandbox-fs-"));
 		writeFileSync(join(tmp, "asset.txt"), "asset-bytes");
 		try {
@@ -771,7 +810,7 @@ describe("sandbox 插件", () => {
 			const response = await fetch(
 				`http://127.0.0.1:${serverPort}/sandbox/${`file:///${join(tmp, "asset.txt").replaceAll("\\", "/")}`}`,
 			);
-			expect(response.status).toBe(503);
+			expect(response.status).toBe(403);
 			expect(await response.text()).not.toBe("asset-bytes");
 		} finally {
 			rmSync(tmp, { recursive: true, force: true });

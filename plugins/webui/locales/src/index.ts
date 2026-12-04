@@ -165,7 +165,7 @@ export async function apply(ctx: Context, config: Config) {
 					ctx.i18n.define(`$${locale}`, store);
 				}
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		// i18n 任意变化(含本插件的 define)都延迟刷新 entry。与客户端发送侧

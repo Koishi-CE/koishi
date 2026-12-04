@@ -244,18 +244,18 @@ describe("@koishi-ce/plugin-locales", () => {
 		expect(store()["$zh-CN"]?.["greeting.hi"]).toBe("嘿");
 	});
 
-	it("l10n 要求鉴权服务和权限 4", async () => {
+	it("l10n 声明权限 4，未启用 auth 时按传统语义放行", async () => {
 		const listener = app.console.listeners["l10n"];
 		expect(listener).toMatchObject({
 			authority: 4,
-			requireAuth: true,
 		});
+		expect(listener?.requireAuth).toBeUndefined();
 		expect(
 			await app.console.isUnauthorized(
 				client,
 				listener ?? {},
 			),
-		).toBe(true);
+		).toBe(false);
 	});
 
 	it("拒绝非法语言键，整批校验后才更新翻译", async () => {

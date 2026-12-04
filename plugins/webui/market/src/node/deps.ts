@@ -15,7 +15,6 @@ class RegistryProvider extends DataService<
 	constructor(ctx: Context) {
 		super(ctx, "registry", {
 			authority: 4,
-			requireAuth: true,
 		});
 	}
 

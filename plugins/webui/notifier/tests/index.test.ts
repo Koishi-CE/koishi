@@ -88,15 +88,16 @@ afterAll(async () => {
 });
 
 describe("notifier 服务", () => {
-	it("加载后注册控制台入口，未加载鉴权服务时拦截按钮请求", async () => {
+	it("加载后注册控制台入口，按钮请求声明权限 4 且未启用 auth 时放行", async () => {
 		expect(service().store).toEqual([]);
 		expect(service().entry).toBeDefined();
 		const listener =
 			app.console.listeners["notifier/button"];
 		expect(listener?.authority).toBe(4);
+		expect(listener?.requireAuth).toBeUndefined();
 		await expect(
 			app.console.isUnauthorized({} as never, listener!),
-		).resolves.toBe(true);
+		).resolves.toBe(false);
 	});
 
 	it("create 接受字符串内容并规范化为段落元素", () => {

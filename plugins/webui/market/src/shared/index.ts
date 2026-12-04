@@ -38,7 +38,6 @@ export abstract class MarketProvider extends DataService<MarketProvider.Payload>
 	constructor(ctx: Context) {
 		super(ctx, "market", {
 			authority: 4,
-			requireAuth: true,
 		});
 
 		ctx.console.addListener(
@@ -46,7 +45,6 @@ export abstract class MarketProvider extends DataService<MarketProvider.Payload>
 			() => this.start(true),
 			{
 				authority: 4,
-				requireAuth: true,
 			},
 		);
 
@@ -57,7 +55,6 @@ export abstract class MarketProvider extends DataService<MarketProvider.Payload>
 			if (
 				await this.ctx.console.isUnauthorized(client, {
 					authority: 4,
-					requireAuth: true,
 				})
 			)
 				return;

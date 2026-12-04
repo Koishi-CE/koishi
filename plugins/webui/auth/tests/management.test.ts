@@ -260,7 +260,7 @@ it("管理入口的首屏与增量数据及通知广播只对有效管理员可�
 	const user = await loginPlatform("222");
 	const guest = new TestClient(service());
 	const entries = Object.values(service().entries).filter(
-		(entry) => entry.options.requireAuth,
+		(entry) => entry.options.authority === 4,
 	);
 	try {
 		await guest.client.ready;

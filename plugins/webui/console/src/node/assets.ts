@@ -131,24 +131,24 @@ export function registerAssets(
 			if (ctx.body || ctx.response.body) return;
 			if (console.config.devMode) {
 				const auth = console.ctx.get("auth");
-				if (!auth)
-					return ctx.throw(503, "控制台鉴权服务尚未就绪。");
-				try {
-					await auth.guard()(ctx, async () => {});
-				} catch (error) {
-					if (
-						error &&
-						typeof error === "object" &&
-						"status" in error &&
-						error.status === 401 &&
-						ctx.accepts("html")
-					) {
-						ctx.redirect(
-							`/api/auth/login?returnTo=${encodeURIComponent(ctx.path)}`,
-						);
-						return;
+				if (auth) {
+					try {
+						await auth.guard()(ctx, async () => {});
+					} catch (error) {
+						if (
+							error &&
+							typeof error === "object" &&
+							"status" in error &&
+							error.status === 401 &&
+							ctx.accepts("html")
+						) {
+							ctx.redirect(
+								`/api/auth/login?returnTo=${encodeURIComponent(ctx.path)}`,
+							);
+							return;
+						}
+						throw error;
 					}
-					throw error;
 				}
 			}
 

@@ -156,7 +156,6 @@ class DatabaseProvider extends DataService<DatabaseInfo> {
 						(name === "eval" || sensitive) &&
 						(await ctx.console.isUnauthorized(this, {
 							authority: 5,
-							requireAuth: true,
 						}))
 					)
 						throw new Error("权限不足。");
@@ -249,14 +248,13 @@ class DatabaseProvider extends DataService<DatabaseInfo> {
 					? undefined
 					: serialize(result);
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 	}
 
 	constructor(ctx: Context) {
 		super(ctx, "database", {
 			authority: 4,
-			requireAuth: true,
 		});
 
 		ctx.console.addEntry(clientEntry(import.meta.url));
