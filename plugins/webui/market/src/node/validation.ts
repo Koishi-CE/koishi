@@ -11,7 +11,7 @@
 import { validRange } from "semver";
 
 /** 严格 npm 包名正则（小写字母、数字与合法符号，支持单层 @scope/name）。 */
-export const NPM_PACKAGE_NAME_RE =
+const NPM_PACKAGE_NAME_RE =
 	/^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
 /** 原型污染危险键名黑名单。 */
