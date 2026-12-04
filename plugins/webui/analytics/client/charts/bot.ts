@@ -9,7 +9,7 @@
  * 数值取 messageByBot 的日均收 / 发消息量（页签切换），全为 0 时不渲染。
  */
 import type { Context } from "@koishi-ce/client";
-import { createChart, Tooltip } from "./utils";
+import { createChart, escapeHtml, Tooltip } from "./utils";
 
 export default (ctx: Context) => {
 	ctx.slot({
@@ -46,11 +46,13 @@ export default (ctx: Context) => {
 
 				return {
 					tooltip: Tooltip.item(({ data }) => {
-						return ctx.$i18n.t(
-							data.children
-								? "analytics.bot.tipPlatform"
-								: "analytics.bot.tipAccount",
-							[data.name, +data.value.toFixed(1)],
+						return escapeHtml(
+							ctx.$i18n.t(
+								data.children
+									? "analytics.bot.tipPlatform"
+									: "analytics.bot.tipAccount",
+								[data.name, +data.value.toFixed(1)],
+							),
 						);
 					}),
 					series: [

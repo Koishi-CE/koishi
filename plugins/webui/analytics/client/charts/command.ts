@@ -7,7 +7,7 @@
  * （数值来自 commandRate，无数据时不渲染）。
  */
 import type { Context } from "@koishi-ce/client";
-import { createChart, Tooltip } from "./utils";
+import { createChart, escapeHtml, Tooltip } from "./utils";
 
 export default (ctx: Context) => {
 	ctx.slot({
@@ -26,12 +26,14 @@ export default (ctx: Context) => {
 
 				return {
 					tooltip: Tooltip.item(({ data }) => {
-						const output = [data.name];
-						output.push(
-							ctx.$i18n.t("analytics.command.tip", [
-								+data.value.toFixed(1),
-							]),
-						);
+						const output = [
+							escapeHtml(data.name),
+							escapeHtml(
+								ctx.$i18n.t("analytics.command.tip", [
+									+data.value.toFixed(1),
+								]),
+							),
+						];
 						return output.join("<br>");
 					}),
 					series: [

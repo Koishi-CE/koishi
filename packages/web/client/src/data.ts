@@ -65,13 +65,29 @@ const responseHooks: Record<
  * @param type 事件名（对应服务端 Events 接口的方法名）
  * @param args 调用参数
  */
+/** 含凭据或隐私信息的敏感 RPC 事件名，调试日志中对参数做脱敏占位。 */
+const SENSITIVE_DEBUG_EVENTS = new Set([
+	"user/update",
+	"auth/login",
+	"login",
+]);
+
 export function send<T extends keyof Events>(
 	type: T,
 	...args: Parameters<Events[T]>
 ): Promisify<ReturnType<Events[T]>>;
 export function send(type: string, ...args: unknown[]) {
 	if (!socket.value) return;
-	console.debug("↑%c", "color:brown", type, args);
+	if (global.devMode) {
+		console.debug(
+			"↑%c",
+			"color:brown",
+			type,
+			SENSITIVE_DEBUG_EVENTS.has(type)
+				? "[redacted]"
+				: args,
+		);
+	}
 	const id = Math.random().toString(36).slice(2, 9);
 	socket.value.send(JSON.stringify({ id, type, args }));
 	return new Promise((resolve, reject) => {
@@ -196,12 +212,16 @@ export function connect(
 	value.addEventListener("message", (ev) => {
 		refresh();
 		const data = JSON.parse(ev.data);
-		console.debug(
-			"↓%c",
-			"color:purple",
-			data.type,
-			data.body,
-		);
+		if (global.devMode) {
+			console.debug(
+				"↓%c",
+				"color:purple",
+				data.type,
+				SENSITIVE_DEBUG_EVENTS.has(data.type)
+					? "[redacted]"
+					: data.body,
+			);
+		}
 		if (data.type in listeners) {
 			listeners[data.type]?.(data.body);
 		}

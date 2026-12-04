@@ -17,11 +17,28 @@ import { shared } from "../display/image-viewer/state";
 
 const props = defineProps<{ src: string }>();
 
+const ALLOWED_IMAGE_PROTOCOLS = new Set([
+	"http:",
+	"https:",
+	"blob:",
+]);
+
 function handleClick(ev: MouseEvent) {
 	ev.preventDefault();
 	// 事件处理器的返回值无人消费：打开新窗口后统一补 undefined 返回
 	if (ev.metaKey) {
-		window.open(props.src, "_blank");
+		try {
+			const url = new URL(props.src, location.href);
+			if (ALLOWED_IMAGE_PROTOCOLS.has(url.protocol)) {
+				window.open(
+					url.href,
+					"_blank",
+					"noopener,noreferrer",
+				);
+			}
+		} catch {
+			// 非法 URL 忽略
+		}
 		return undefined;
 	}
 	shared.overlayImage = ev.target as HTMLImageElement;

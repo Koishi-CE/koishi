@@ -116,6 +116,23 @@ export function createChart({
 	});
 }
 
+/** HTML 实体转义映射（防御 ECharts 默认 HTML 模式 tooltip 的 XSS 注入）。 */
+const HTML_ESCAPE_MAP: Record<string, string> = {
+	"&": "&amp;",
+	"<": "&lt;",
+	">": "&gt;",
+	'"': "&quot;",
+	"'": "&#39;",
+};
+
+/** 对插入 ECharts HTML tooltip 的动态文本做 HTML 实体转义。 */
+export function escapeHtml(text: string): string {
+	return text.replace(
+		/[&<>"']/g,
+		(ch) => HTML_ESCAPE_MAP[ch] ?? ch,
+	);
+}
+
 /** 图表数据点的通用形状（饼图 / 旭日图的 name-value 结构）。 */
 interface CommonData {
 	name: string;

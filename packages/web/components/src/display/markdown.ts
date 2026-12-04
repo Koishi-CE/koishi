@@ -13,7 +13,7 @@
  */
 import { marked } from "marked";
 import { defineComponent, h } from "vue";
-import { sanitize } from "../core/markdown";
+import { sanitize, sanitizeRich } from "../core/markdown";
 
 /** Markdown 渲染组件（k-markdown）。 */
 const KMarkdown = defineComponent({
@@ -24,7 +24,9 @@ const KMarkdown = defineComponent({
 		inline: Boolean,
 		/** 自定义包裹标签（缺省为 inline ? "span" : "div"） */
 		tag: String,
-		/** 跳过消毒（仅供可信来源，如插件自带的 usage 文档） */
+		/** 富文档模式：经由独立 DOMPurify 白名单消毒，额外放行 img / details / summary 等展示性标签 */
+		rich: Boolean,
+		/** 兼容旧版 prop 名，语义与 rich 一致（不再跳过 DOMPurify 消毒） */
 		unsafe: Boolean,
 	},
 	setup(props) {
@@ -41,7 +43,10 @@ const KMarkdown = defineComponent({
 				props.tag || (props.inline ? "span" : "div"),
 				{
 					class: "markdown",
-					innerHTML: props.unsafe ? html : sanitize(html),
+					innerHTML:
+						props.rich || props.unsafe
+							? sanitizeRich(html)
+							: sanitize(html),
 				},
 			);
 		};

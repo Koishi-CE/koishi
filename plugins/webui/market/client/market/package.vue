@@ -14,7 +14,7 @@
     class="market-package"
     :class="'cat-' + resolveCategory(data.category)"
   >
-    <a v-if="homepage" class="card-link" target="_blank" :href="homepage" :title="data.shortname"></a>
+    <a v-if="homepage" class="card-link" target="_blank" rel="noopener noreferrer" :href="homepage" :title="data.shortname"></a>
     <div class="header">
       <div class="left">
         <market-icon :name="'outline:' + resolveCategory(data.category)"></market-icon>
@@ -46,13 +46,19 @@
       </el-tooltip>
       <div class="metadata">
         <el-tooltip :content="`${data.package.version} · ${timeAgo(data.updatedAt)}`" placement="top">
-          <a target="_blank" :href="data.package.links?.['npm']">
+          <a v-if="npmLink" target="_blank" rel="noopener noreferrer" :href="npmLink">
             <market-icon name="tag"></market-icon>{{ data.package.version }}
           </a>
+          <span v-else>
+            <market-icon name="tag"></market-icon>{{ data.package.version }}
+          </span>
         </el-tooltip>
-        <a v-if="data.installSize" target="_blank" :href="data.package.links?.['size']" :title="formatSize(data.installSize)">
+        <a v-if="data.installSize && sizeLink" target="_blank" rel="noopener noreferrer" :href="sizeLink" :title="formatSize(data.installSize)">
           <market-icon name="file-archive"></market-icon>{{ formatSize(data.installSize) }}
         </a>
+        <span v-else-if="data.installSize" :title="formatSize(data.installSize)">
+          <market-icon name="file-archive"></market-icon>{{ formatSize(data.installSize) }}
+        </span>
         <span v-if="data.downloads" :title="formatCount(data.downloads.lastMonth)">
           <market-icon name="download"></market-icon>{{ formatCount(data.downloads.lastMonth) }}
         </span>
@@ -99,6 +105,7 @@ import {
 } from "@noble/hashes/utils.js";
 import { computed, inject, reactive } from "vue";
 import { useI18n } from "vue-i18n";
+import { safeHttpUrl } from "../url.ts";
 import {
 	badges,
 	getUsers,
@@ -120,17 +127,29 @@ const config = inject(kConfig, {});
 const tt = useI18nText();
 
 const homepage = computed(() => {
-	// npmmirror 的搜索结果可能不带 links 字段
+	// npmmirror 的搜索结果可能不带 links 字段；对远端 URL 严格校验 http/https 协议
 	const { homepage, repository } =
 		props.data.package.links ?? {};
-	if (homepage) return homepage;
-	if (repository)
-		return repository
-			.replace(/^git\+/, "")
-			.replace(/\.git$/, "");
-	// 既无主页也无存储库时无链接，显式返回 undefined（卡片不再可点击跳转）
+	const safeHome = safeHttpUrl(homepage);
+	if (safeHome) return safeHome;
+	if (repository) {
+		return safeHttpUrl(
+			repository
+				.replace(/^git\+/, "")
+				.replace(/\.git$/, ""),
+		);
+	}
+	// 既无主页也无存储库（或协议非法）时无链接，显式返回 undefined（卡片不再可点击跳转）
 	return undefined;
 });
+
+const npmLink = computed(() =>
+	safeHttpUrl(props.data.package.links?.["npm"]),
+);
+
+const sizeLink = computed(() =>
+	safeHttpUrl(props.data.package.links?.["size"]),
+);
 
 const badge = computed(() => {
 	for (const type in badges) {

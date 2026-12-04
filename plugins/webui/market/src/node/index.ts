@@ -21,6 +21,10 @@ import type { Dependency } from "./dependencies/types.ts";
 import { RegistryProvider } from "./deps.ts";
 import Installer from "./installer/index.ts";
 import MarketProvider from "./market.ts";
+import {
+	assertHttpEndpoint,
+	assertValidPackageName,
+} from "./validation.ts";
 
 export * from "../shared/index.ts";
 export type { Dependency };
@@ -101,6 +105,15 @@ export function apply(ctx: Context, config: Config) {
 				"@koishijs/plugin-market is only available for json/yaml config file",
 			);
 	}
+
+	assertHttpEndpoint(
+		config.registry?.endpoint,
+		"registry.endpoint",
+	);
+	assertHttpEndpoint(
+		config.search?.endpoint,
+		"search.endpoint",
+	);
 
 	ctx.plugin(Installer, config.registry);
 
@@ -271,6 +284,12 @@ export function apply(ctx: Context, config: Config) {
 		ctx.console.addListener(
 			"market/registry",
 			async (names) => {
+				if (!Array.isArray(names)) {
+					throw new Error("Invalid package name list");
+				}
+				for (const pkgName of names) {
+					assertValidPackageName(pkgName);
+				}
 				const meta = await Promise.all(
 					names.map((name) =>
 						ctx.installer.getPackage(name),
