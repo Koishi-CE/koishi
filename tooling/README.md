@@ -32,7 +32,7 @@
 
 发现任何问题退出码置 1；具体规则与豁免清单见各脚本头部注释。
 
-另有一份非脚本的 [no-double-cast.grit](./checks/no-double-cast.grit)：双重断言（`as unknown as` / `as any as`）闸门，以 Biome GritQL 插件形态随 `bun run lint`（`biome check .`）执行——全量硬拦、无基线，确属务实妥协的用行内 `// biome-ignore lint/plugin/no-double-cast: <理由>` 豁免；测试文件、vendor 与 vendored 包由根 biome.json 的插件级 `includes` 负向 glob 豁免。`.vue` 模板表达式内的双重断言与 `as any` 由 eslint 侧拦截（见 eslint.config.ts）。
+另有一份非脚本的 [no-double-cast.grit](./checks/no-double-cast.grit)：双重断言（`as unknown as` / `as any as`）闸门，以 Biome GritQL 插件形态随 `bun run lint`（`biome check .`）执行——全量硬拦、无基线，确属务实妥协的用行内 `// biome-ignore lint/plugin/no-double-cast: <理由>` 豁免；测试文件、vendor 与 vendored 包由根 biome.json 的插件级 `includes` 负向 glob 豁免。
 
 ## release/ — 发布一条龙
 

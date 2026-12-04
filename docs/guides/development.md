@@ -12,7 +12,7 @@
 | Node | ≥ 22.12（不作兼容目标） | 辅助场景；类型检查走 `bunx tsc`（`@typescript/native` 的 node 启动器） |
 
 - 不要引入 pnpm / yarn / npm 的锁文件；无全局安装要求，所有工具都在 workspace devDependencies。
-- TypeScript 双版本：根 `devDependencies.typescript` 实为 `npm:@typescript/typescript6`（供 @typescript-eslint/parser，其对 TS7 的支持尚未落地，见 eslint.config.ts 头部注释）；真正的类型检查用 `@typescript/native`（TS7 原生编译器，`bun run ts7` 可直接调用）。
+- TypeScript 双版本：根 `devDependencies.typescript` 实为 `npm:@typescript/typescript6`（供 `typecheck:legacy` 调试通道使用）；真正的类型检查用 `@typescript/native`（TS7 原生编译器，`bun run ts7` 可直接调用）。
 
 ## 2. PR 工作流（禁止直推 main）
 
@@ -41,9 +41,8 @@ git switch main && git pull --ff-only    # 6. 合并后同步 main 并删除已�
 
 ```bash
 bun install                     # 安装依赖（Bun workspaces，产出 bun.lock）
-bun run check                   # 全量门禁 = lint + lint:client + typecheck + check:locales + check:packages + check:console-wiring（提交前必跑）
+bun run check                   # 全量门禁 = lint + typecheck + check:locales + check:packages + check:console-wiring（提交前必跑）
 bun run lint                    # biome check .（格式 + lint 唯一权威，含双重断言 GritQL 插件闸门）
-bun run lint:client             # eslint 仅查 *.vue（模板语义 + 模板表达式断言纪律）
 bun run format                  # biome format --write .
 bun run check:locales           # 词典键对齐 / 语种齐全 / 假翻译检查（零依赖，已并入 check）
 bun run check:packages          # 包名纪律 / 元数据统一 / ESM-only / 依赖方向（零依赖，已并入 check）
@@ -89,19 +88,18 @@ bunx turbo run //#build --force                                # 忽略缓存强
 
 ## 4. 门禁构成与现状
 
-`bun run check` 由六段组成，按执行层归为三组（`check:lint` = lint + lint:client、`check:types` = typecheck、`check:tooling` = 三段 tooling 检查）——CI 经 turbo 并行跑这三组，该命令本身仍是三组串行、六段一段不少：
+`bun run check` 由五段组成，按执行层归为三组（`check:lint` = lint、`check:types` = typecheck、`check:tooling` = 三段 tooling 检查）——CI 经 turbo 并行跑这三组，该命令本身仍是三组串行、五段一段不少：
 
 1. **lint（biome）**：全仓格式 + lint（`biome check .`）。biome 尊重 `.gitignore`（`vcs.useIgnoreFile`），跳过 lib/dist 等。格式以 biome 为唯一权威——`.editorconfig` 已与之一致（代码 tab；文档 `.md`/`.yml`、`.vue` 与脚手架模板 2 空格），手写文件仍统一跑 `bun run format` 收尾。**双重断言闸门随行**：`tooling/checks/no-double-cast.grit` 经根 biome.json 的 `plugins` 加载，AST 级全量硬拦 `as unknown as` / `as any as`（测试文件、vendor 与 vendored 包由插件级 `includes` 负向 glob 豁免；2026-11 前是「基线 JSON 只拦新增」的独立脚本段，已废）。确属务实妥协的，用行内 `// biome-ignore lint/plugin/no-double-cast: <一行理由>` 豁免——原基线台账的理由已逐条结转到对应代码行。
-2. **lint:client（eslint）**：只查 `.vue` 文件，与 biome 零重叠；核心规则 `vue/no-undef-components`（忽略 `^K`、`^el-`、`^router-` 全局组件）；内联规则 `koishi-ce-vue/template-no-cast` 文本级拦截模板表达式内的双重断言与 `as any`（模板表达式按 espree 纯 JS 解析、AST 选择器命中不了，且 eslint 核心不遍历 templateBody，机理见 eslint.config.ts 注释）。不做类型感知。
-3. **typecheck**：两条纯 `bunx tsc` 串行——node 侧大一统 `tsconfig.json`（include 为全部 node 工程 src 的并集）+ client 侧大一统 `tsconfig.web.json`（include 为全部 client 工程并集）。**不要恢复逐 tsconfig 并行 spawn**（旧方案 50 进程并发在 win32 下有 Bun.spawn 竞态且无必要）。两条链已开 `incremental`，buildinfo 分文件存 `node_modules/.cache/tsc/`（node / web 各一份，入口文件集合不同不能共用；删掉即全量重建）。另有调试用的 legacy 通道 `bun run typecheck:legacy`（tsc6，写 `node-legacy.tsbuildinfo`）。新增 client 工程时须同步 `tsconfig.web.json` 的 include/paths。
-4. **check:locales**：`tooling/checks/locales.ts`（零依赖，bun 直跑）——词典键对齐 / 语种齐全 / 假翻译三查，发现问题 exit 1；覆盖范围与豁免名单见脚本头部注释。
-5. **check:packages**：`tooling/checks/packages.ts`（零依赖）——把 AGENTS.md 硬性约束与 architecture.md §3 依赖纪律中靠人工遵守的部分固化为自动检查：包名纪律（依赖声明与源码导入不得写回上游名 `koishi` / `@koishijs/*`，无豁免——console 的类型引用已改用其转发源 `@cordisjs/plugin-server-proxy`）、顶层类型字段统一 `types`（不混用旧别名 `typings`）、ESM-only 形态（`type: module`、exports 无 `require` 条件、main 非 CJS 产物）、依赖方向负面规则（packages/web、packages/node、plugins/common、plugins 四个 scope，console 宿主的防御性 peer 在豁免表内附理由）、catalog 纪律（共享外部依赖强制 `catalog:` 引用 + 悬空引用 / 孤儿条目双向对账，另含包发现护栏——收集到 0 个包直接判死，防根清单形态变更后的静默假绿）。问题 exit 1；各豁免的理由见脚本头部与内联注释。
-6. **check:console-wiring**：`tooling/checks/console-wiring.ts`（零依赖）——console 类型源头共享的接线对账：node 侧声明 console 增强的插件包集合与接线文件 `packages/web/client/console-services.d.ts` 的导入包集合双向一致（漏接线则该插件的 store 键 / 事件类型在浏览器端静默缺失），基座 tsconfig.client.json 的 paths 键集必须被 tsconfig.web.json 完整重写（extends 整体替换语义，漏写即全程序断链）。问题 exit 1。
+2. **typecheck**：两条纯 `bunx tsc` 串行——node 侧大一统 `tsconfig.json`（include 为全部 node 工程 src 的并集）+ client 侧大一统 `tsconfig.web.json`（include 为全部 client 工程并集）。**不要恢复逐 tsconfig 并行 spawn**（旧方案 50 进程并发在 win32 下有 Bun.spawn 竞态且无必要）。两条链已开 `incremental`，buildinfo 分文件存 `node_modules/.cache/tsc/`（node / web 各一份，入口文件集合不同不能共用；删掉即全量重建）。另有调试用的 legacy 通道 `bun run typecheck:legacy`（tsc6，写 `node-legacy.tsbuildinfo`）。新增 client 工程时须同步 `tsconfig.web.json` 的 include/paths。
+3. **check:locales**：`tooling/checks/locales.ts`（零依赖，bun 直跑）——词典键对齐 / 语种齐全 / 假翻译三查，发现问题 exit 1；覆盖范围与豁免名单见脚本头部注释。
+4. **check:packages**：`tooling/checks/packages.ts`（零依赖）——把 AGENTS.md 硬性约束与 architecture.md §3 依赖纪律中靠人工遵守的部分固化为自动检查：包名纪律（依赖声明与源码导入不得写回上游名 `koishi` / `@koishijs/*`，无豁免——console 的类型引用已改用其转发源 `@cordisjs/plugin-server-proxy`）、顶层类型字段统一 `types`（不混用旧别名 `typings`）、ESM-only 形态（`type: module`、exports 无 `require` 条件、main 非 CJS 产物）、依赖方向负面规则（packages/web、packages/node、plugins/common、plugins 四个 scope，console 宿主的防御性 peer 在豁免表内附理由）、catalog 纪律（共享外部依赖强制 `catalog:` 引用 + 悬空引用 / 孤儿条目双向对账，另含包发现护栏——收集到 0 个包直接判死，防根清单形态变更后的静默假绿）。问题 exit 1；各豁免的理由见脚本头部与内联注释。
+5. **check:console-wiring**：`tooling/checks/console-wiring.ts`（零依赖）——console 类型源头共享的接线对账：node 侧声明 console 增强的插件包集合与接线文件 `packages/web/client/console-services.d.ts` 的导入包集合双向一致（漏接线则该插件的 store 键 / 事件类型在浏览器端静默缺失），基座 tsconfig.client.json 的 paths 键集必须被 tsconfig.web.json 完整重写（extends 整体替换语义，漏写即全程序断链）。问题 exit 1。
 
 **CI（`.github/workflows/ci.yml`）**：PR 与 main push 自动触发（也响应 merge queue 的 `merge_group` 与手动 dispatch），三个并行 job：`gate`（经 turbo 跑构建、check 三组与 test，test 附带 lcov 覆盖率产出并经 codecov-action 上传 Codecov）、`client`（宿主 + 16 个 webui 插件前端：根任务 `//#build:console` 与包级任务 `build:client`，即 `.vue` 的实际类型门禁）、`fallow`（`bun run fallow` 死代码与依赖审计）。五个顺序要点：
 
 - **gate 里 build 前置于两组类型检查**：`tsconfig.web.json` 的部分 paths 指向各包 `lib/index.d.ts` 产物，全新环境无 lib 时 web 侧 tsc 直接 TS2307（已实测）；本地因 lib 常在而感知不到该依赖。
-- **静态两组不等构建**：`check:lint`（biome + eslint）与 `check:tooling`（`tooling/checks/*` 三段）实测都不读 `lib/` 或 `dist/`，故在 turbo 图里无 `dependsOn`，与构建同刻起跑——这是 gate 关键路径缩短的主要来源。
+- **静态两组不等构建**：`check:lint`（biome）与 `check:tooling`（`tooling/checks/*` 三段）实测都不读 `lib/` 或 `dist/`，故在 turbo 图里无 `dependsOn`，与构建同刻起跑——这是 gate 关键路径缩短的主要来源。
 - **gate 里 build 与前端构建都前置于 test**：**测试文件自身加载各包 src，但跨 workspace 的裸包名导入经 `package.json` 的 `exports` 落到 `lib`**——把 `//#test:ci` 对 `//#build` 的依赖去掉后，CI 上 5 个用例报 `Cannot find module '@koishi-ce/utils'`（run 37446712058 实证；本地因 lib 常在而感知不到）；console 插件的「静态资源托管」用例另需 `plugins/webui/console/dist` 真实产物（index.html / logo.png），干净环境不构建前端则整套用例必失败（首次上 CI 实证）。故 `//#test:ci` 的 `dependsOn` 是 `//#build` + `//#build:console`，test 与 check 三组并行。
 - **test 任务内部是 4 个 worker 进程**：`test:ci` 脚本带 `--parallel=4`（与 4 vCPU runner 匹配），全部测试文件按**动态派发**分给 4 个进程——本机实测 43.9s → 19.3s，用例数与覆盖范围与串行逐条相同（lcov 的 207 个 `SF:` 条目零差异）。之所以不拆成 4 个 `--shard` 根任务：① `--shard` 按文件顺序均分、**不均衡**（实测 4 片 25.2s / 10.7s / 8.3s / 8.0s，最慢是最快的 3.15 倍、是均值的 1.93 倍），需额外维护 `--timings` 基线才能拉平；② 根任务 inputs 是全仓内容，拆成 4 份不带来任何缓存粒度收益，只会把覆盖率拆成 4 份 lcov 再设法合并。代价是与 check 并发时最多约 6 个进程争 4 vCPU（轻度超订，实测划算）。
 - **client job 不跑 `//#build`**：前端构建全程只经 src——builder 自身只 import `node:` 与第三方包，工作区别名（`collectWorkspaceAliases`）把所有工作区包名映射到 `src{,/client}` 入口，图标资产也按包名解析到 `@koishi-ce/components` 的源码目录。本机实测：同一次检出下「无 lib」与「补上 lib 后」各强制跑一遍 client job，64 个产物文件逐个 SHA256 一致（有一次跨检出比对出现的 3 处哈希差异，追到的是本地 `node_modules` 残留的旧 `@intlify/message-compiler@11.4.10`，与 lib 无关）。省下的是 4 vCPU runner 上一次约 40s 的重复根构建。
@@ -155,10 +153,9 @@ fallow 另外还带重复代码、复杂度健康度、边界违规与 PR 变更
 - 依赖方向：`plugins/webui/* → @koishi-ce/console → @koishi-ce/core`；`plugins/common/* → @koishi-ce/core`；`packages/web/*`（浏览器侧）不依赖 node 侧运行时。
 - cordis 生态冻结在 3.x 内洽线（cordis / minato / @cordisjs/* / @satorijs/* 不得跳 4.x / 1.x），依据与重启条件见 [../decisions/upgrade-plan.md](../decisions/upgrade-plan.md) Phase 5 节。
 
-### Biome / ESLint
+### Biome
 
 - biome：recommended 基线 + organizeImports；`useNamingConvention`、`noFloatingPromises` 等规则为全局关闭（启用清单以 `biome.json` 为准）；tests / spec 文件关 `noTemplateCurlyInString` 与 `noNonNullAssertion`；脚手架模板目录（`apps/*/src/template/**`）与集中图标资产目录（`**/assets/icons/**`，纯 svg 数据供编译期消费，其 a11y 语义由使用方的 `<k-icon>` 上下文提供，`noSvgWithoutTitle` 不适用于资产本体）整体禁用格式与 lint，package.json 不做格式化。
-- eslint（仅 .vue）：模板指令合法性、编译宏正确性、`no-mutating-props` 等；组件引用检查忽略 `^K` / `^el-` / `^router-`。
 
 ### 格式
 
@@ -204,7 +201,7 @@ expect(app.database.getUser("mock", "A")).resolves.toHaveShape({ authority: 1 })
 3. **TS7 buildinfo 错误回声**：改根 tsconfig 或依赖结构后，旧错误会在增量运行中复活——先删 `node_modules/.cache/tsc/{node,web}.tsbuildinfo` 再跑。
 4. **Bun 对失败的解析按「父目录快照」做进程内缓存**：解析 `pkg/package.json` 失败时，只要包的直接父目录（node_modules 或 node_modules/@scope）已存在，该目录内容列表即被缓存——此后即使包已落盘，同进程内该包的任何形态经任何解析 API（createRequire.resolve、Bun.resolveSync）都永久失败；父目录不存在时无快照可缓存，落盘后即可正常解析。市场装完插件报 `failed to resolve` / `cannot resolve plugin`（重启即消）即此因。现行防御：`resolvePackageJson()`（@koishi-ce/registry）全程纯 fs；loader 的 `resolvePlugin()` 在 `Bun.resolveSync` 失败后纯 fs 沿 node_modules 链定位包目录、按 manifest 条件序计算入口绝对路径；`isResidentInCache()`（registry）同样纯 fs。**新增任何对「可能刚装上的包」的解析时，兜底一律不得走解析 API**。验证类实验务必用全新进程（`bun -e`）。
 5. **Bun 会把 exports 的 `"bun"` 条件用在 require 上**（Node 的 require 条件集不含它）：postgres@3.x 这类包（bun 条件指向 ESM 源码、default 指向 CJS 产物）在 Bun 下被 CJS 依赖链 require 到 ESM namespace，esbuild 产物的 node 兼容 interop 会把整个 namespace 当 default。修复在 loader 的 `node/interop.ts`：`NodeLoader.import` require 插件前遍历依赖树，把「Node require 语义入口的加载结果」预置进 `require.cache`。ESM import 侧不读 require.cache，无副作用。
-6. **biome 对 `.vue` 只解析 script 块、不追踪模板引用**：biome.json 已对 `**/*.vue` 关闭 noUnusedVariables / noUnusedImports / noUnusedFunctionParameters / useVueMultiWordComponentNames / useImportType（模板使用会假阳性，useImportType 会把模板组件的值导入改回 `import type` 使运行时失注册）；模板语义检查归 eslint。
+6. **biome 对 `.vue` 只解析 script 块、不追踪模板引用**：biome.json 已对 `**/*.vue` 关闭 noUnusedVariables / noUnusedImports / noUnusedFunctionParameters / useVueMultiWordComponentNames / useImportType（模板使用会假阳性，useImportType 会把模板组件的值导入改回 `import type` 使运行时失注册）。
 7. **显式 `any` 全仓为 0，保持住**：动态边界（JSON.parse / socket 消息 / 第三方回调）用 `unknown` + 收窄；`{}` 类型用 `Record<never, never>`。
 8. **console 类型消费走「源头共享」（2026-09-25 重构）**：浏览器端类型程序以基座 paths 指向各包 lib 产物 d.ts，node 侧的 Services / Events 增强（`declare module "@koishi-ce/console"`）经接线文件 `packages/web/client/console-services.d.ts`（基座 files 下发，副作用导入拉入各包产物）合并生效，client 侧已零手工镜像（原 `shims.d.ts` 骨架与各插件镜像已删）。旧判例「TS7 跨文件 declare module 增强对经 lib 产物 d.ts 的骨架不生效」在 typescript@7.0.2 下经探针实证已不成立（源码文件与 d.ts 内的增强均生效）。两个现役约束：(a) `export *` 转发的实体不能被 augment——增强块会新建同名实体顶替转发实体，增强须挂在实体声明地模块（如 `@koishi-ce/console` 基类包而非 `@koishi-ce/plugin-console`）；(b) 模块名被无 import 的纯声明文件（ambient 声明）占据时遮蔽 paths 解析，纯声明镜像文件必须前置 `import type {}` 转为模块增强。接线纪律由 `check:console-wiring` 对账（含 paths 基座/web 层一致性）；config 的 `PackageProvider` 是全仓唯一 abstract Provider，TS7 对其 d.ts 形态的条件类型匹配静默推出 unknown，增强块已显式标注 `DataService<Dict<PackageProvider.Data>>` 绕开（载荷实体仍是单一事实源）。
 9. **前端构建没有 vite 配置文件**，全部编程式 `vite.build()`：宿主总装 `packages/web/builder/src/assemble.ts`（产物硬编码到 `plugins/webui/console/dist`）；单插件 `build(root)` 内置 `collectWorkspaceAliases()`——未被依赖的 workspace 包不会出现在 node_modules 链接里，必须显式映射才能被 bundler 解析。

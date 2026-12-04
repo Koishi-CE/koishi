@@ -72,7 +72,6 @@
 /tsconfig.web.json                  @Oppenheymu
 /tsconfig.client.json               @Oppenheymu
 /biome.json                         @Oppenheymu
-/eslint.config.ts                   @Oppenheymu
 /.fallowrc.jsonc                    @Oppenheymu
 # turbo 的任务图与缓存口径（CI 门禁的执行面：改它等于改「哪些步骤算通过」，
 # 且远程缓存跨 run 复用，故与 CI 同列敏感路径）

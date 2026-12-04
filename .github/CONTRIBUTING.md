@@ -11,7 +11,7 @@
 ## 提交前检查
 
 ```bash
-bun run check    # lint + lint:client + typecheck + 词典 / vue 类型基线 / 包纪律 / console 接线，全绿再提交
+bun run check    # lint + typecheck + 词典 / vue 类型基线 / 包纪律 / console 接线，全绿再提交
 bun test         # 全量测试
 ```
 

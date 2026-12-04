@@ -32,9 +32,8 @@
 
 ```bash
 bun install                     # 安装依赖（Bun workspaces，产出 bun.lock）
-bun run check                   # 全量门禁（六段，构成见 docs/guides/development.md §4）
+bun run check                   # 全量门禁（五段，构成见 docs/guides/development.md §4）
 bun run lint                    # biome check .（格式 + lint 唯一权威）
-bun run lint:client             # eslint 仅查 *.vue（biome 只解析 .vue 的 script，模板语义归 eslint）
 bun run typecheck               # TS7 类型检查 = 两条 bunx tsc（node 侧 + client 侧大一统串行）
 bun run fallow                  # 死代码与依赖审计（bunx 直跑 fallow：不占 devDependencies、脚本内 pin 精确版；豁免与规则见 .fallowrc.jsonc）
 bun run build                   # 根 tsdown：全部 node 侧包 → lib/（ESM-only）
@@ -55,7 +54,7 @@ bun packages/web/builder/src/bin.ts build <插件目录>  # 单个 webui 插件�
 
 - 缩进 tab、双引号、行尾分号——**biome 是格式的唯一权威**（`.editorconfig` 已与之对齐：代码 tab，文档 `.md`/`.yml`、`.vue` 与脚手架模板 2 空格；改完仍以 `bun run format` 为准）；`.vue` 文件 2 空格缩进。
 - TS 严格全家桶（`tsconfig.base.json`）：`strict` + `noUncheckedIndexedAccess` + `noPropertyAccessFromIndexSignature` + `exactOptionalPropertyTypes` + `noUnusedLocals/Parameters` + `verbatimModuleSyntax` + `isolatedModules` + `erasableSyntaxOnly`；类型导入一律 `import type`；模块解析 nodenext（相对导入一律带 `.ts` 扩展名）。
-- TS 双版本策略：根 `typescript` 实为 typescript6（供 @typescript-eslint/parser），类型检查走 `@typescript/native`（TS7 原生编译器）。
+- TS 双版本策略：根 `typescript` 实为 typescript6（供 `typecheck:legacy` 使用），类型检查走 `@typescript/native`（TS7 原生编译器）。
 - 显式 `any` 全仓为 0，保持住：动态边界用 `unknown` + 收窄。
 
 ## 已知坑（一行一条，细节与机理见 docs/guides/development.md §8）

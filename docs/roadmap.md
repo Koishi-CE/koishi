@@ -40,7 +40,7 @@
 ### 3.1 tsc6 legacy 类型检查通道退役评估
 
 - **目标**：评估根脚本 `typecheck:legacy`（tsc6 通道）是否仍有保留价值，可退役则删。
-- **状态**：候选（仅评估，不预设结论）。现行类型检查走 TS7（`bun run typecheck`）；根 `typescript` 双版本仅因 @typescript-eslint/parser 尚不支持 TS7 而保留。
+- **状态**：候选（仅评估，不预设结论）。现行类型检查走 TS7（`bun run typecheck`）；ESLint 已从仓库移除，当前根 `typescript`（typescript6）仅用于 `typecheck:legacy`。
 - **依据**：根 package.json scripts；AGENTS.md「TS 双版本策略」；[guides/development.md](guides/development.md) §4。
 
 ## 4. 已落地归档

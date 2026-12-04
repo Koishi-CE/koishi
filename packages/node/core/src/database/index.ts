@@ -64,8 +64,6 @@ declare module "@koishi-ce/core" {
 	}
 
 	namespace Context {
-		// https://github.com/typescript-eslint/typescript-eslint/issues/6720
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		/**
 		 * Koishi 数据库服务的类型层：user / binding / channel 三表的
 		 * 领域方法签名（实现见本文件 KoishiDatabase 类）。

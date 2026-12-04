@@ -180,7 +180,6 @@ function createWorker(options: WorkerOptions) {
 			config = message.body;
 			timer = config.heartbeatTimeout
 				? setTimeout(() => {
-						// eslint-disable-next-line no-console
 						console.log(
 							pc.red("daemon: heartbeat timeout"),
 						);
@@ -196,7 +195,6 @@ function createWorker(options: WorkerOptions) {
 		) {
 			clearTimeout(timer);
 			timer = setTimeout(() => {
-				// eslint-disable-next-line no-console
 				console.log(pc.red("daemon: heartbeat timeout"));
 				child.kill("SIGKILL");
 			}, config.heartbeatTimeout);
@@ -267,7 +265,6 @@ export default function (cli: CAC) {
 				logLevel !== undefined &&
 				(!isInteger(logLevel) || logLevel < 0)
 			) {
-				// eslint-disable-next-line no-console
 				console.warn(
 					`${pc.red("error")} log level should be a positive integer.`,
 				);

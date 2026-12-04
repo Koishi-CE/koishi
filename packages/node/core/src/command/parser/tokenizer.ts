@@ -259,7 +259,6 @@ export class Tokenizer {
 		let rest = source,
 			term = "";
 		const stopReg = `\\s+|[${escapeRegExp(terminator)}]|$`;
-		// eslint-disable-next-line no-unmodified-loop-condition
 		while (
 			rest &&
 			!(terminator && rest.startsWith(terminator))

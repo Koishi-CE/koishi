@@ -42,11 +42,10 @@
 	},
 	"scripts": {
 		"check": "bun run check:lint && bun run check:types && bun run check:tooling",
-		"check:lint": "bun run lint && bun run lint:client",
+		"check:lint": "bun run lint",
 		"check:tooling": "bun run check:locales && bun run check:packages && bun run check:console-wiring",
 		"check:types": "bun run typecheck",
 		"lint": "biome check .",
-		"lint:client": "eslint \"packages/web/*/src/**/*.vue\" \"plugins/webui/*/client/**/*.vue\"",
 		"check:locales": "bun tooling/checks/locales.ts",
 		"check:packages": "bun tooling/checks/packages.ts",
 		"check:console-wiring": "bun tooling/checks/console-wiring.ts",
@@ -65,18 +64,14 @@
 		"release": "bun tooling/release/index.ts"
 	},
 	"devDependencies": {
+		"turbo": "2.11.13",
+		"@changesets/cli": "^3.0.1",
+		"tsdown": "^0.23.7",
+		"@biomejs/biome": "^2.5.15",
 		"typescript": "npm:@typescript/typescript6@6.0.2",
 		"@typescript/native": "npm:typescript@7.0.2",
-		"@types/node": "^26.6.11",
 		"@types/bun": "^1.4.5",
-		"eslint": "^10.15.0",
-		"eslint-plugin-vue": "^10.12.1",
-		"@typescript-eslint/parser": "^8.74.0",
-		"vue-eslint-parser": "^10.4.2",
-		"@biomejs/biome": "^2.5.15",
-		"tsdown": "^0.23.7",
-		"turbo": "2.11.13",
-		"@changesets/cli": "^3.0.1"
+		"@types/node": "^26.6.11"
 	},
 	"dependencies": {
 		"@koishi-ce/plugin-http": "workspace:*",

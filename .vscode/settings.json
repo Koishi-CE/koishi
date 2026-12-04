@@ -54,5 +54,20 @@
 		// templates
 		"env": "tune",
 		"gitignore": "git"
+	},
+	"files.exclude": {
+		"**/.fallow": true,
+		"**/.turbo": true,
+		"**/node_modules": true,
+		"**/LICENSES": true,
+	},
+	"explorer.fileNesting.enabled": true,
+	"explorer.fileNesting.expand": false,
+	"explorer.fileNesting.patterns": {
+		"biome.json": ".editorconfig, .fallowrc.jsonc",
+		"package.json": "bunfig.toml, bun.lock",
+		"codecov.yml": "socket.yml",
+		"LICENSE": "NOTICE",
+		"tsconfig.json": "tsconfig.*.json",
 	}
 }
