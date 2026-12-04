@@ -9,7 +9,7 @@
  * x 轴从今天往前逐日生成日期标签后与数据一起反转，形成从早到晚的时间轴。
  */
 import type { Context } from "@koishi-ce/client";
-import { createChart, Tooltip } from "./utils";
+import { createChart, escapeHtml, Tooltip } from "./utils";
 
 export default (ctx: Context) => {
 	ctx.slot({
@@ -35,11 +35,13 @@ export default (ctx: Context) => {
 						const weekday = ctx.$i18n
 							.t("analytics.history.weekdays")
 							.split(" ")[day];
-						return ctx.$i18n.t("analytics.history.tip", [
-							name,
-							weekday,
-							value,
-						]);
+						return escapeHtml(
+							ctx.$i18n.t("analytics.history.tip", [
+								name,
+								weekday,
+								value,
+							]),
+						);
 					}),
 					xAxis: {
 						type: "category",

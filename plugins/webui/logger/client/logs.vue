@@ -42,8 +42,10 @@ const props = defineProps<{
 	maxHeight?: string;
 }>();
 
-// ansi_up 在不同环境下的导出形状不一致，因此这里统一按实例化后使用
+// ansi_up 在不同环境下的导出形状不一致，因此这里统一按实例化后使用；
+// 显式清空 url_allowlist 禁用 OSC-8 超链接注入
 const converter = new AnsiUp();
+converter.url_allowlist = {};
 
 /** 生成一段 ANSI 颜色转义序列（8/16 色码 + 可选装饰，如加粗 ";1"）。 */
 function renderColor(

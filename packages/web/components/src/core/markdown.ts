@@ -146,7 +146,48 @@ const config = {
 };
 
 /**
- * 属性收敛与 `<a>` 加固（afterSanitizeAttributes 钩子）。
+ * 富文档模式（插件自带 usage 文档等）额外放行的安全展示性标签：
+ * 在严格白名单（已含 kbd / sup / sub 等）基础上仅追加 img / details / summary，
+ * 仍严格剔除 script / iframe / object / embed / style / svg 及所有事件处理器。
+ */
+const richAllowedTags = [
+	...allowedTags,
+	"img",
+	"details",
+	"summary",
+];
+
+const richConfig = {
+	ALLOWED_TAGS: richAllowedTags,
+	ALLOWED_ATTR: [
+		"href",
+		"title",
+		"src",
+		"alt",
+		"width",
+		"height",
+		"open",
+	],
+	ALLOWED_URI_REGEXP: allowedUri,
+	ALLOW_DATA_ATTR: false,
+	ALLOW_ARIA_ATTR: false,
+};
+
+const RICH_ALL_ATTRS = [
+	"href",
+	"title",
+	"src",
+	"alt",
+	"width",
+	"height",
+	"open",
+];
+
+const EXPLICIT_PROTOCOL_RE = /^[a-z][a-z0-9+.-]*:/i;
+const HTTP_PROTOCOL_RE = /^https?:/i;
+
+/**
+ * 属性收敛与 `<a>` 加固（严格模式 afterSanitizeAttributes 钩子）。
  *
  * ALLOWED_ATTR 无法按标签限定，故这里把 href / title 收敛回 `<a>` 专有
  * （与旧白名单「每个标签零属性、仅 a 例外」的语义一致）。rel / target 只
@@ -167,9 +208,52 @@ function hardenAttributes(node: Element) {
 	node.setAttribute("target", "_blank");
 }
 
-/** 已绑定的消毒实例，以及它当初绑定的 DOM 视图。 */
+/** 富文档模式属性收敛钩子：按标签分别收敛允许的属性，并限制 img[src] 协议。 */
+function hardenRichAttributes(node: Element) {
+	const tag = node.tagName.toLowerCase();
+	if (tag === "a") {
+		for (const attr of [
+			"src",
+			"alt",
+			"width",
+			"height",
+			"open",
+		]) {
+			node.removeAttribute(attr);
+		}
+		if (!node.hasAttribute("href")) return;
+		node.setAttribute("rel", "noopener noreferrer");
+		node.setAttribute("target", "_blank");
+		return;
+	}
+	if (tag === "img") {
+		node.removeAttribute("href");
+		node.removeAttribute("open");
+		const src = node.getAttribute("src")?.trim();
+		if (
+			src &&
+			EXPLICIT_PROTOCOL_RE.test(src) &&
+			!HTTP_PROTOCOL_RE.test(src)
+		) {
+			node.removeAttribute("src");
+		}
+		return;
+	}
+	if (tag === "details") {
+		for (const attr of RICH_ALL_ATTRS) {
+			if (attr !== "open") node.removeAttribute(attr);
+		}
+		return;
+	}
+	for (const attr of RICH_ALL_ATTRS) {
+		node.removeAttribute(attr);
+	}
+}
+
+/** 已绑定的消毒实例（严格模式 / 富文档模式各持独立实例），以及绑定的 DOM 视图。 */
 type Purifier = ReturnType<typeof DOMPurify>;
-let purifier: Purifier | undefined;
+let strictPurifier: Purifier | undefined;
+let richPurifier: Purifier | undefined;
 let purifierView: unknown;
 
 /**
@@ -181,7 +265,10 @@ let purifierView: unknown;
  * 厂（源码首行即 `(root) => createDOMPurify(root)`），因此即使它是在无
  * window 时求值的，此处传入 window 仍能得到功能完整的实例。
  */
-function getPurifier(): Purifier {
+function ensurePurifiers(): {
+	strict: Purifier;
+	rich: Purifier;
+} {
 	// client 工程（tsconfig.web.json）带 DOM lib，globalThis.window 在类型上
 	// 即为 Window | undefined（无 DOM 的运行时取到 undefined），无需断言
 	const view = globalThis.window;
@@ -191,18 +278,32 @@ function getPurifier(): Purifier {
 				"测试下须在首次调用 sanitize() 之前注入 globalThis.window",
 		);
 	}
-	if (!purifier || purifierView !== view) {
+	if (
+		!strictPurifier ||
+		!richPurifier ||
+		purifierView !== view
+	) {
 		purifierView = view;
-		purifier = DOMPurify(view);
-		purifier.addHook(
+		strictPurifier = DOMPurify(view);
+		strictPurifier.addHook(
 			"afterSanitizeAttributes",
 			hardenAttributes,
 		);
+		richPurifier = DOMPurify(view);
+		richPurifier.addHook(
+			"afterSanitizeAttributes",
+			hardenRichAttributes,
+		);
 	}
-	return purifier;
+	return { strict: strictPurifier, rich: richPurifier };
 }
 
-/** 消毒 HTML：标签白名单 + 属性收敛 + 链接协议白名单 + `<a>` 加固。 */
+/** 严格消毒 HTML：标签白名单 + 属性收敛 + 链接协议白名单 + `<a>` 加固。 */
 export function sanitize(html: string): string {
-	return getPurifier().sanitize(html, config);
+	return ensurePurifiers().strict.sanitize(html, config);
+}
+
+/** 富文档消毒 HTML：在严格白名单外仅额外放行 img / details / summary 等安全展示性标签。 */
+export function sanitizeRich(html: string): string {
+	return ensurePurifiers().rich.sanitize(html, richConfig);
 }

@@ -6,6 +6,8 @@ import { store } from "@koishi-ce/client";
 import { gt } from "semver";
 import { ref } from "vue";
 
+export { safeHttpUrl } from "./url.ts";
+
 export const active = ref("");
 
 export function hasUpdate(name: string) {

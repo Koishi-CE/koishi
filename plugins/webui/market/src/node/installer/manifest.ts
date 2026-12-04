@@ -19,6 +19,10 @@ import {
 	type PackageJson,
 	resolvePackageJson,
 } from "@koishi-ce/registry";
+import {
+	assertValidDependencySpec,
+	assertValidPackageName,
+} from "../validation.ts";
 
 /** 本地 package.json 的解析结果；dependencies 由归一化保证必有 */
 export interface LocalPackage extends PackageJson {
@@ -96,12 +100,14 @@ export async function writeManifest(
 		readFileSync(filename, "utf8"),
 	);
 	manifest.dependencies ||= {};
-	for (const key in deps) {
-		if (deps[key]) {
+	for (const [key, spec] of Object.entries(deps)) {
+		assertValidPackageName(key);
+		if (spec) {
 			if (isGuardedRequest(manifest.dependencies[key])) {
 				continue;
 			}
-			manifest.dependencies[key] = deps[key];
+			assertValidDependencySpec(key, spec);
+			manifest.dependencies[key] = spec;
 		} else if (
 			!isGuardedRequest(manifest.dependencies[key])
 		) {

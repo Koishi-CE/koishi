@@ -74,9 +74,9 @@
         </template>
       </k-slot-item>
 
-      <!-- 用法说明：插件自带的 Markdown 文档 -->
+      <!-- 用法说明：插件自带的 Markdown 文档（经富文档白名单消毒） -->
       <k-slot-item :order="-200" v-if="local.runtime?.usage">
-        <k-markdown unsafe class="usage" :source="local.runtime?.usage"></k-markdown>
+        <k-markdown rich class="usage" :source="local.runtime?.usage"></k-markdown>
       </k-slot-item>
 
       <!-- 过滤器设置：编辑 $filter 上下文过滤条件 -->
