@@ -20,7 +20,11 @@ import {
 	clientIpResolver,
 	proxyTrust,
 } from "./client-ip.ts";
-import { randomId, toHash } from "./crypto.ts";
+import {
+	randomId,
+	toHash,
+	verifyPassword,
+} from "./crypto.ts";
 import { initLogin } from "./login.ts";
 import { loginLimitDefaults } from "./login-limit.ts";
 import {
@@ -96,7 +100,7 @@ type HttpContext = Pick<
 class UserProvider extends DataService<AuthData | null> {
 	static override inject = ["console", "database"];
 	constructor(ctx: Context) {
-		super(ctx, "user", { authority: 1 });
+		super(ctx, "user", { authority: 1, requireAuth: true });
 	}
 
 	override async get(_forced?: boolean, client?: Client) {
@@ -228,6 +232,7 @@ class AuthService extends Service {
 		number,
 		Promise<void>
 	>();
+	private usernameUpdate = Promise.resolve();
 
 	constructor(ctx: Context, config: AuthService.Config) {
 		super(ctx, "auth");
@@ -282,6 +287,27 @@ class AuthService extends Service {
 		);
 
 		ctx.plugin(UserProvider);
+		ctx.on(
+			"common/callme",
+			async (name, session, wrapUpdate) => {
+				const id = session.user?.id;
+				const validate = () => this.checkUsername(name, id);
+				try {
+					await validate();
+				} catch (error) {
+					return error instanceof Error
+						? error.message
+						: "无法校验用户名。";
+				}
+				wrapUpdate?.((update) =>
+					this.withUsername(async () => {
+						await validate();
+						await update();
+					}),
+				);
+				return undefined;
+			},
+		);
 		ctx.on("console/handshake", async (client) => {
 			if (
 				client.request.headers.origin !== undefined &&
@@ -409,21 +435,63 @@ class AuthService extends Service {
 		const { enabled, username, password } =
 			this.config.admin;
 		if (!enabled) return;
-		this.ctx.logger.info("creating admin account");
 		// enabled 分支的 Schema 已保证 username/password 存在(默认 admin / required),
 		// 此处守卫仅用于类型收窄
 		if (!username || !password) return;
+		const [existing] = await this.ctx.database.get(
+			"user",
+			0,
+			["name", "authority", "password"],
+		);
+		const samePassword =
+			existing &&
+			(await this.runPasswordHash(() =>
+				verifyPassword(password, existing.password),
+			));
+		if (
+			existing &&
+			samePassword &&
+			existing.name === username &&
+			existing.authority === 5
+		)
+			return;
+		this.ctx.logger.info(
+			existing
+				? "更新控制台管理员账户"
+				: "创建控制台管理员账户",
+		);
 		await this.ctx.database.upsert("user", [
 			{
 				id: 0,
 				name: username,
 				authority: 5,
-				password: await this.runPasswordHash(() =>
-					toHash(password),
-				),
-				createdAt: new Date(),
+				...(!samePassword && {
+					password: await this.runPasswordHash(() =>
+						toHash(password),
+					),
+				}),
+				...(!existing && { createdAt: new Date() }),
 			},
 		]);
+		if (existing) await this.revokeUser(0);
+	}
+
+	async checkUsername(name: string, id?: number) {
+		if (!name.trim() || name.length > 255)
+			throw new Error("用户名不能为空或超过 255 个字符。");
+		const users = await this.ctx.database.get(
+			"user",
+			{ name },
+			["id"],
+		);
+		if (users.some((user) => user.id !== id))
+			throw new Error("用户名已被其他用户占用。");
+	}
+
+	private withUsername(task: () => Promise<void>) {
+		const result = this.usernameUpdate.then(task);
+		this.usernameUpdate = result.catch(() => {});
+		return result;
 	}
 
 	async runPasswordHash<T>(
@@ -492,33 +560,81 @@ class AuthService extends Service {
 		);
 	}
 
+	/** 权限继承规则变化时，现有会话须按新规则重新建立。 */
+	async revokeAllUsers() {
+		const tokens = await this.ctx.database.get(
+			"token",
+			{},
+			["id"],
+		);
+		const ids = new Set(tokens.map(({ id }) => id));
+		for (const client of Object.values(
+			this.ctx.console.clients,
+		)) {
+			if (client.auth) ids.add(client.auth.id);
+		}
+		await Promise.all(
+			[...ids].map((id) => this.revokeUser(id)),
+		);
+	}
+
 	/** 资料更新持有用户会话锁，改密时保留当前令牌。 */
 	async updateUser(
 		client: Client,
 		current: Auth,
 		update: UserUpdate,
 	) {
-		const { password, ...profile } = update;
-		await this.withUserSession(current.id, async () => {
-			if (
-				client.auth !== current ||
-				current.expiredAt <= Date.now()
-			)
-				throw new Error("登录状态已失效。");
-			if (password)
-				await this.removeUserTokens(
-					current.id,
-					current.tokenHash,
+		const { password, oldPassword, ...profile } = update;
+		const applyUpdate = () =>
+			this.withUserSession(current.id, async () => {
+				if (
+					client.auth !== current ||
+					current.expiredAt <= Date.now()
+				)
+					throw new Error("登录状态已失效。");
+				if (profile.name !== undefined)
+					await this.checkUsername(
+						profile.name,
+						current.id,
+					);
+				const changes: Omit<UserUpdate, "oldPassword"> = {
+					...profile,
+				};
+				if (password) {
+					const [user] = await this.ctx.database.get(
+						"user",
+						current.id,
+						["password"],
+					);
+					if (!user) throw new Error("用户不存在。");
+					if (
+						user.password &&
+						(!oldPassword ||
+							!(await this.runPasswordHash(() =>
+								verifyPassword(oldPassword, user.password),
+							)))
+					)
+						throw new Error("原密码错误或未提供。");
+					changes.password = await this.runPasswordHash(
+						() => toHash(password),
+					);
+					await this.removeUserTokens(
+						current.id,
+						current.tokenHash,
+					);
+				}
+				await this.ctx.database.set(
+					"user",
+					{ id: current.id },
+					changes,
 				);
-			await this.ctx.database.set(
-				"user",
-				{ id: current.id },
-				update,
-			);
-			Object.assign(current, profile);
-			if (password && client.auth === current)
-				await this.setAuth(client);
-		});
+				Object.assign(current, profile);
+				if (password && client.auth === current)
+					await this.setAuth(client);
+			});
+		await (profile.name === undefined
+			? applyUpdate()
+			: this.withUsername(applyUpdate));
 	}
 
 	private async removeUserTokens(

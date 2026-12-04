@@ -215,6 +215,7 @@ describe("@koishi-ce/plugin-logger", () => {
 			paths: () => ["group:entry", "logger"],
 			prolog: [],
 		});
+		app.provide("auth", {});
 		app.plugin(loggerPlugin, {
 			root,
 			maxAge: 30,

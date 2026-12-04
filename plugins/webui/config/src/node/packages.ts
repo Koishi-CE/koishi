@@ -96,6 +96,7 @@ export class PackageProvider extends shared.PackageProvider {
 	private async collectWorkspacePackages(): Promise<
 		shared.PackageProvider.Data[]
 	> {
+		this.knownPaths.clear();
 		// 以完整包名为键索引全部条目（浅拷贝，避免跨 forced 扫描累积 paths）
 		const index = new Map<
 			string,
@@ -127,6 +128,7 @@ export class PackageProvider extends shared.PackageProvider {
 			index.set(name, entry);
 			// 登记「包名 → 配置键」反查，供 request-runtime 按路径解析
 			this.pathKeys[name] ||= path;
+			this.knownPaths.add(path);
 			// 顺带解析运行时信息（loader.resolve 对路径键原生支持）。
 			// 已启用插件的模块本来就在 require.cache，预热无副作用；
 			// 未启用的 external 包不做预热——require 会提前求值模块，

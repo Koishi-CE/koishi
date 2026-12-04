@@ -2,12 +2,13 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-import type { Entry } from "@koishi-ce/console";
+import type { Client, Entry } from "@koishi-ce/console";
 import { clientEntry } from "@koishi-ce/console";
 import {
 	$,
 	type Context,
 	type Dict,
+	deepEqual,
 	remove,
 	Schema,
 	Service,
@@ -99,7 +100,10 @@ export interface PermTrack {
  */
 export class Admin extends Service {
 	// erasableSyntaxOnly:原 namespace Admin 中的运行时值迁至类静态成员
-	static inject = ["database"];
+	static inject = {
+		database: { required: true },
+		auth: { required: false },
+	};
 
 	static Config: Schema<Admin.Config> = Schema.object({});
 
@@ -161,6 +165,7 @@ export class Admin extends Service {
 			this.setupTrack(item);
 		}
 
+		const admin = this;
 		this.ctx.inject(["console"], (ctx) => {
 			ctx.on("dispose", () => (this.entry = undefined));
 
@@ -174,6 +179,7 @@ export class Admin extends Service {
 						this.tracks.map((track) => [track.id, track]),
 					),
 				}),
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -181,7 +187,7 @@ export class Admin extends Service {
 				(name) => {
 					return this.createTrack(name);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -189,7 +195,7 @@ export class Admin extends Service {
 				(id, name) => {
 					return this.renameTrack(id, name);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -197,7 +203,7 @@ export class Admin extends Service {
 				(id) => {
 					return this.deleteTrack(id);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -205,7 +211,7 @@ export class Admin extends Service {
 				(id, permissions) => {
 					return this.updateTrack(id, permissions);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -213,7 +219,7 @@ export class Admin extends Service {
 				(name) => {
 					return this.createGroup(name);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -221,7 +227,7 @@ export class Admin extends Service {
 				(id, name) => {
 					return this.renameGroup(id, name);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -229,7 +235,7 @@ export class Admin extends Service {
 				(id) => {
 					return this.deleteGroup(id);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -237,23 +243,33 @@ export class Admin extends Service {
 				(id, permissions) => {
 					return this.updateGroup(id, permissions);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
 				"admin/add-user",
-				(gid, platform, aid) => {
-					return this.addUser(gid, platform, aid);
+				function (this: Client, gid, platform, aid) {
+					return admin.addUser(
+						gid,
+						platform,
+						aid,
+						this.auth?.authority ?? 0,
+					);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
 				"admin/remove-user",
-				(gid, platform, aid) => {
-					return this.removeUser(gid, platform, aid);
+				function (this: Client, gid, platform, aid) {
+					return admin.removeUser(
+						gid,
+						platform,
+						aid,
+						this.auth?.authority ?? 0,
+					);
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 		});
 	}
@@ -319,11 +335,13 @@ export class Admin extends Service {
 			(track) => track.id === id,
 		);
 		if (index < 0) throw new Error("track not found");
-		const [item] = this.tracks.splice(index, 1);
+		const item = this.tracks[index];
 		if (!item) throw new Error("track not found");
-		item.dispose?.();
-		this.entry?.refresh();
 		await this.ctx.database.remove("perm_track", id);
+		remove(this.tracks, item);
+		item.dispose?.();
+		await this.ctx.get("auth")?.revokeAllUsers();
+		this.entry?.refresh();
 	}
 
 	/** 整体替换某条路线的权限列表。 */
@@ -332,10 +350,12 @@ export class Admin extends Service {
 			(group) => group.id === id,
 		);
 		if (!item) throw new Error("track not found");
-		item.permissions = permissions;
+		if (deepEqual(item.permissions, permissions)) return;
 		await this.ctx.database.set("perm_track", id, {
 			permissions,
 		});
+		item.permissions = permissions;
+		await this.ctx.get("auth")?.revokeAllUsers();
 		this.entry?.refresh();
 	}
 
@@ -386,12 +406,17 @@ export class Admin extends Service {
 			remove(user.permissions, `group:${id}`);
 		}
 		await this.ctx.database.upsert("user", users);
+		const auth = this.ctx.get("auth");
+		await Promise.all(
+			users.map(({ id }) => auth?.revokeUser(id)),
+		);
 		// 其它用户组若把本组当作权限引用，同样清理掉
 		const updates = this.groups.filter((group) => {
 			return remove(group.permissions, `group:${id}`);
 		});
 		await this.ctx.database.upsert("group", updates);
 		await this.ctx.database.remove("group", id);
+		await auth?.revokeAllUsers();
 		this.entry?.refresh();
 	}
 
@@ -401,10 +426,12 @@ export class Admin extends Service {
 			(group) => group.id === id,
 		);
 		if (!item) throw new Error("group not found");
-		item.permissions = permissions;
+		if (deepEqual(item.permissions, permissions)) return;
 		await this.ctx.database.set("group", id, {
 			permissions,
 		});
+		item.permissions = permissions;
+		await this.ctx.get("auth")?.revokeAllUsers();
 		this.entry?.refresh();
 	}
 
@@ -415,8 +442,19 @@ export class Admin extends Service {
 	 * @param platform 用户所属平台
 	 * @param aid 平台内的用户号
 	 */
-	async addUser(id: number, platform: string, aid: string) {
-		await this.toggleUser(id, platform, aid, "add");
+	async addUser(
+		id: number,
+		platform: string,
+		aid: string,
+		authority = Infinity,
+	) {
+		await this.toggleUser(
+			id,
+			platform,
+			aid,
+			"add",
+			authority,
+		);
 	}
 
 	/**
@@ -427,8 +465,15 @@ export class Admin extends Service {
 		id: number,
 		platform: string,
 		aid: string,
+		authority = Infinity,
 	) {
-		await this.toggleUser(id, platform, aid, "remove");
+		await this.toggleUser(
+			id,
+			platform,
+			aid,
+			"remove",
+			authority,
+		);
 	}
 
 	/**
@@ -441,6 +486,7 @@ export class Admin extends Service {
 		platform: string,
 		aid: string,
 		mode: "add" | "remove",
+		authority: number,
 	) {
 		const item = this.groups.find(
 			(group) => group.id === id,
@@ -449,9 +495,11 @@ export class Admin extends Service {
 		const data = await this.ctx.database.getUser(
 			platform,
 			aid,
-			["id", "permissions"],
+			["id", "permissions", "authority"],
 		);
 		if (!data) throw new Error("user not found");
+		if (!(data.authority < authority))
+			throw new Error("权限不足。");
 		const member = data.permissions.includes(
 			`group:${item.id}`,
 		);
@@ -461,11 +509,12 @@ export class Admin extends Service {
 			} else {
 				remove(data.permissions, `group:${item.id}`);
 			}
-			item.count =
-				(item.count ?? 0) + (mode === "add" ? 1 : -1);
 			await this.ctx.database.set("user", data.id, {
 				permissions: data.permissions,
 			});
+			item.count =
+				(item.count ?? 0) + (mode === "add" ? 1 : -1);
+			await this.ctx.get("auth")?.revokeUser(data.id);
 			this.entry?.refresh();
 		}
 	}

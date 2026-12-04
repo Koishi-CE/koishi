@@ -12,6 +12,7 @@
 
 import type { Client } from "@koishi-ce/console";
 import type { Context } from "@koishi-ce/koishi";
+import type { DataService } from "./service.ts";
 
 export namespace Entry {
 	/**
@@ -42,15 +43,18 @@ export class Entry<T = unknown> {
 	public files: Entry.Files;
 	/** 按客户端惰性求值的初始数据工厂 */
 	public data: ((client: Client) => T) | undefined;
+	public options: DataService.Options;
 
 	constructor(
 		ctx: Context,
 		files: Entry.Files,
 		data?: (client: Client) => T,
+		options: DataService.Options = {},
 	) {
 		this.ctx = ctx;
 		this.files = files;
 		this.data = data;
+		this.options = options;
 		ctx.console.entries[this.id] = this;
 		ctx.console.refresh("entry");
 		this.dispose = ctx.effect(() => {
@@ -72,6 +76,7 @@ export class Entry<T = unknown> {
 				id: this.id,
 				data: await this.data?.(client),
 			}),
+			this.options,
 		);
 	}
 }

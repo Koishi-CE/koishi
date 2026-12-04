@@ -13,7 +13,10 @@ class RegistryProvider extends DataService<
 	Dict<Dict<Pick<RemotePackage, DependencyMetaKey>>>
 > {
 	constructor(ctx: Context) {
-		super(ctx, "registry", { authority: 4 });
+		super(ctx, "registry", {
+			authority: 4,
+			requireAuth: true,
+		});
 	}
 
 	override async get() {

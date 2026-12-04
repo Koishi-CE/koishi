@@ -45,7 +45,10 @@ export class DependencyService extends DataService<
 	private snapshot: Dict<Dependency> = {};
 
 	constructor(ctx: Context) {
-		super(ctx, "dependencies", { authority: 4 });
+		super(ctx, "dependencies", {
+			authority: 4,
+			requireAuth: true,
+		});
 	}
 
 	override async get() {

@@ -50,10 +50,11 @@ class FakeConsole extends Console {
 }
 
 /** 记录下发消息的假浏览器连接（充当 RPC 监听器的 this）。 */
-function createFakeClient() {
+function createFakeClient(authority = 4) {
 	const sent: { type: string; body?: unknown }[] = [];
 	return {
 		client: {
+			auth: { authority, expiredAt: Date.now() + 60_000 },
 			sent,
 			send(payload: { type: string; body?: unknown }) {
 				sent.push(payload);
@@ -245,8 +246,121 @@ describe("sandbox 插件", () => {
 			"sandbox/set-user",
 			"sandbox/response",
 		]) {
-			expect(app.console.listeners[event]).toBeDefined();
+			expect(app.console.listeners[event]).toMatchObject({
+				authority: 4,
+				requireAuth: true,
+			});
 		}
+	});
+
+	it("仅允许操作沙盒平台及低权限的独立沙盒账户", async () => {
+		const { client, sent } = createFakeClient();
+		const real = await app.database.createUser(
+			"mock",
+			"sandbox-boundary",
+			{ authority: 1 },
+		);
+		const admin = await app.database.createUser(
+			"sandbox:protected",
+			"admin",
+			{ authority: 4 },
+		);
+		const local = await app.database.createUser(
+			"sandbox:protected",
+			"local",
+			{ authority: 1 },
+		);
+		for (const [event, args] of [
+			[
+				"sandbox/send-message",
+				["mock", "sandbox-boundary", "#main", "测试"],
+			],
+			[
+				"sandbox/delete-message",
+				["mock", "sandbox-boundary", "#main", "消息"],
+			],
+			["sandbox/get-user", [null, "sandbox-boundary"]],
+			[
+				"sandbox/set-user",
+				["mock", "sandbox-boundary", null],
+			],
+		] as const) {
+			await expect(
+				call(event, client, ...args),
+			).rejects.toThrow("只能操作沙盒平台");
+		}
+		expect(sent).toHaveLength(0);
+		expect(
+			await app.database.get("user", real.id, [
+				"authority",
+			]),
+		).toEqual([{ authority: 1 }]);
+		for (const data of [
+			{ id: admin.id },
+			{ password: "测试" },
+			{ permissions: ["测试"] },
+			{ authority: 4 },
+			{ authority: -1 },
+			{ authority: 1.5 },
+		]) {
+			await expect(
+				call(
+					"sandbox/set-user",
+					client,
+					"sandbox:protected",
+					"local",
+					data,
+				),
+			).rejects.toThrow();
+		}
+		await expect(
+			call(
+				"sandbox/set-user",
+				client,
+				"sandbox:protected",
+				"admin",
+				null,
+			),
+		).rejects.toThrow("权限不足");
+		await expect(
+			call(
+				"sandbox/send-message",
+				client,
+				"sandbox:protected",
+				"admin",
+				"#main",
+				"测试",
+			),
+		).rejects.toThrow("权限不足");
+		expect(
+			await call(
+				"sandbox/get-user",
+				client,
+				"sandbox:protected",
+				"local",
+			),
+		).toEqual({ authority: 1 });
+		await app.database.set(
+			"binding",
+			{ platform: "sandbox:protected", pid: "local" },
+			{ aid: real.id },
+		);
+		await expect(
+			call(
+				"sandbox/set-user",
+				client,
+				"sandbox:protected",
+				"local",
+				{ authority: 2 },
+			),
+		).rejects.toThrow("权限不足");
+		expect(
+			await app.database.get(
+				"user",
+				[admin.id, local.id],
+				["authority"],
+			),
+		).toEqual([{ authority: 4 }, { authority: 1 }]);
 	});
 
 	it("send-message 回显消息并派发沙盒会话", async () => {

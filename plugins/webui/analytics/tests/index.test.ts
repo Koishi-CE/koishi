@@ -51,6 +51,12 @@ const service = () =>
 
 const client = app.mock.client("123", "321");
 
+it("分析数据只向通过鉴权的管理员开放", () => {
+	expect(
+		app.console.services.analytics?.options,
+	).toMatchObject({ authority: 4, requireAuth: true });
+});
+
 beforeAll(async () => {
 	await app.start();
 	await app.mock.initUser("123", 1, { id: 1 });

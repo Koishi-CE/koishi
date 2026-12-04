@@ -79,7 +79,10 @@ class Installer extends Service {
 		this.flushData = ctx.throttle(() => {
 			ctx
 				.get("console")
-				?.broadcast("market/registry", this.tempCache);
+				?.broadcast("market/registry", this.tempCache, {
+					authority: 4,
+					requireAuth: true,
+				});
 			this.tempCache = {};
 		}, 500);
 	}
