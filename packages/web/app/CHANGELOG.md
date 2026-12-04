@@ -1,5 +1,13 @@
 # @koishi-ce/console-app
 
+## 1.0.7
+
+### Patch Changes
+
+- Updated dependencies [d66f60f]
+  - @koishi-ce/client@1.4.6
+  - @koishi-ce/components@1.1.4
+
 ## 1.0.6
 
 ### Patch Changes

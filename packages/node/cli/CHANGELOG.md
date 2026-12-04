@@ -1,5 +1,15 @@
 # @koishi-ce/koishi
 
+## 1.0.23
+
+### Patch Changes
+
+- Updated dependencies [d66f60f]
+- Updated dependencies [d66f60f]
+  - @koishi-ce/core@1.1.9
+  - @koishi-ce/loader@1.1.3
+  - @koishi-ce/utils@1.1.2
+
 ## 1.0.22
 
 ### Patch Changes

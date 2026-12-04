@@ -1,5 +1,16 @@
 # @koishi-ce/plugin-console
 
+## 1.4.10
+
+### Patch Changes
+
+- d66f60f: 恢复未启用 `auth` 插件时的控制台传统默认放行语义：移除非 `auth` 管理插件多余的 `requireAuth: true` 约束，并修复 `config`、`sandbox`、`admin` 与 `console`（devMode）在未加载 `auth` 时的硬拦截问题；启用 `auth` 插件后原有权限分级与拦截边界保持不变。
+- Updated dependencies [d66f60f]
+  - @koishi-ce/client@1.4.6
+  - @koishi-ce/koishi@1.0.23
+  - @koishi-ce/console-app@1.0.7
+  - @koishi-ce/console-builder@1.0.9
+
 ## 1.4.9
 
 ### Patch Changes

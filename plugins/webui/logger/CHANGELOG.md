@@ -1,5 +1,15 @@
 # @koishi-ce/plugin-logger
 
+## 1.1.8
+
+### Patch Changes
+
+- d66f60f: 恢复未启用 `auth` 插件时的控制台传统默认放行语义：移除非 `auth` 管理插件多余的 `requireAuth: true` 约束，并修复 `config`、`sandbox`、`admin` 与 `console`（devMode）在未加载 `auth` 时的硬拦截问题；启用 `auth` 插件后原有权限分级与拦截边界保持不变。
+- d66f60f: 加固前端与市场插件安全性：为 `notifier` 节点属性与 `market` 外链/包名/版本 spec/endpoint 增加白名单校验，转义 `analytics` 图表 Tooltip 文本，移除 `<k-markdown unsafe>` 绕过 DOMPurify 的分支，加固 `chat-image` 协议与窗口打开参数，脱敏客户端调试日志并禁用 `logger` 的 OSC-8 超链接。
+- Updated dependencies [d66f60f]
+  - @koishi-ce/plugin-console@1.4.10
+  - @koishi-ce/koishi@1.0.23
+
 ## 1.1.7
 
 ### Patch Changes

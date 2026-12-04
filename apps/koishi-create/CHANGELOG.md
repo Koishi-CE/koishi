@@ -1,5 +1,13 @@
 # create-koishi-ce
 
+## 1.10.1
+
+### Patch Changes
+
+- Updated dependencies [d66f60f]
+- Updated dependencies [d66f60f]
+  - @koishi-ce/utils@1.1.2
+
 ## 1.10.0
 
 ### Minor Changes

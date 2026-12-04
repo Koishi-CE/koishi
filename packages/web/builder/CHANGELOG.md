@@ -1,5 +1,14 @@
 # @koishi-ce/console-builder
 
+## 1.0.9
+
+### Patch Changes
+
+- Updated dependencies [d66f60f]
+  - @koishi-ce/client@1.4.6
+  - @koishi-ce/components@1.1.4
+  - @koishi-ce/console-app@1.0.7
+
 ## 1.0.8
 
 ### Patch Changes

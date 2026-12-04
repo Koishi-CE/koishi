@@ -1,5 +1,12 @@
 # @koishi-ce/utils
 
+## 1.1.2
+
+### Patch Changes
+
+- d66f60f: 加固核心包安全性：以安全表达式求值器替代配置插值 `new Function`/`eval`，为本地包解析补充路径穿越校验，收紧无用户会话时的权限 Fail-Closed 策略，限制指令插值嵌套深度与次数，防范命令选项与环境变量字典的原型污染，并收紧社区插件正则与 `createMatch` 字面转义。
+- d66f60f: 加固 `assets-local` 与 `server-temp` 安全性：新增共享 SSRF 防护与重定向校验，升级上传签名为 HMAC-SHA256 防重放并要求配置 `secret`，限制 `file:` 本地路径白名单与符号链接边界，对非白名单静态资源降级为附件下载并附加安全响应头，同时增加体积、条目数与速率上限。
+
 ## 1.1.1
 
 ### Patch Changes
