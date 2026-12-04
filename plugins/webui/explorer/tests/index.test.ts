@@ -18,7 +18,11 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Console, type Entry } from "@koishi-ce/console";
+import {
+	type Client,
+	Console,
+	type Entry,
+} from "@koishi-ce/console";
 import { App, type Plugin } from "@koishi-ce/koishi";
 import explorer, {
 	type Entry as TreeEntry,
@@ -36,9 +40,8 @@ class FakeConsole extends Console {
 
 /** 在系统临时目录构造文件管理场景（含被忽略的隐藏文件与 node_modules）。 */
 async function createScenario() {
-	const root = mkdtempSync(
-		join(tmpdir(), "explorer-test-"),
-	);
+	const root = join(fixture, "root");
+	await mkdir(root);
 	await writeFile(
 		join(root, "b.txt"),
 		"hello world",
@@ -75,6 +78,9 @@ async function createScenario() {
 	return root;
 }
 
+const fixture = mkdtempSync(
+	join(tmpdir(), "explorer-test-"),
+);
 const root = await createScenario();
 
 const app = new App();
@@ -104,7 +110,7 @@ beforeAll(() => app.start());
 
 afterAll(async () => {
 	await app.stop();
-	rmSync(root, { recursive: true, force: true });
+	rmSync(fixture, { recursive: true, force: true });
 });
 
 describe("explorer 文件管理服务", () => {
@@ -199,8 +205,228 @@ describe("explorer 文件管理服务", () => {
 	});
 
 	it("read 不存在的文件时抛错", async () => {
-		expect(
+		await expect(
 			call("explorer/read", "not-exist.txt"),
 		).rejects.toThrow();
 	});
+});
+
+describe("explorer RPC 文件边界", () => {
+	const outside = join(fixture, "outside");
+	const outsideFile = join(outside, "fixture.txt");
+
+	beforeAll(async () => {
+		await mkdir(outside);
+		await writeFile(outsideFile, "边界外的测试数据");
+		await symlink(
+			outside,
+			join(root, "external"),
+			"junction",
+		);
+		await symlink(
+			join(root, "node_modules"),
+			join(root, "alias"),
+			"junction",
+		);
+		await symlink(
+			join(outside, "missing"),
+			join(root, "dangling"),
+			"junction",
+		);
+		await writeFile(join(root, "sub", ".env"), "测试数据");
+	});
+
+	it("文件树和全部六个监听器均要求鉴权服务和权限 4", async () => {
+		const options = [
+			service()?.options,
+			...[
+				"explorer/read",
+				"explorer/write",
+				"explorer/mkdir",
+				"explorer/remove",
+				"explorer/rename",
+				"explorer/refresh",
+			].map((event) => app.console.listeners[event]),
+		];
+		for (const option of options) {
+			expect(option).toMatchObject({
+				authority: 4,
+				requireAuth: true,
+			});
+			expect(
+				await app.console.isUnauthorized(
+					{} as Client,
+					option ?? {},
+				),
+			).toBe(true);
+		}
+	});
+
+	it("拒绝父目录穿越，重命名的源和目的均受约束", async () => {
+		const paths = "../outside/fixture.txt";
+		await expect(
+			call("explorer/read", paths),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/write", paths, "测试数据"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/mkdir", "../outside/folder"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/remove", paths),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/rename", paths, "moved.txt"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/rename", "b.txt", paths),
+		).rejects.toThrow("超出根目录");
+		expect(await readFile(outsideFile, "utf8")).toBe(
+			"边界外的测试数据",
+		);
+	});
+
+	it("拒绝绝对路径、Windows 盘符及 UNC、空字节", async () => {
+		for (const filename of [
+			outsideFile,
+			join(root, "b.txt"),
+			"/b.txt",
+			"C:\\fixture.txt",
+			"C:fixture.txt",
+			"\\\\fixture.invalid\\share\\sample.txt",
+			"b.txt\0",
+		]) {
+			await expect(
+				call("explorer/read", filename),
+			).rejects.toThrow("相对文件路径");
+		}
+	});
+
+	it("拒绝以删除源、重命名源或重命名目的操作根目录", async () => {
+		for (const filename of ["", ".", "sub/.."]) {
+			await expect(
+				call("explorer/remove", filename),
+			).rejects.toThrow("直接操作根目录");
+			await expect(
+				call("explorer/rename", filename, "moved"),
+			).rejects.toThrow("直接操作根目录");
+			await expect(
+				call("explorer/rename", "b.txt", filename),
+			).rejects.toThrow("直接操作根目录");
+		}
+		expect(existsSync(join(root, "b.txt"))).toBe(true);
+	});
+
+	it("校验链接本身、已有父目录和新路径的最近祖先", async () => {
+		await expect(
+			call("explorer/read", "external/fixture.txt"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/remove", "external"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/rename", "external", "moved"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/rename", "b.txt", "external/new.txt"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/write", "external", "测试数据"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call(
+				"explorer/write",
+				"external/new/nested.txt",
+				"测试数据",
+			),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/mkdir", "external/new"),
+		).rejects.toThrow("超出根目录");
+		await expect(
+			call("explorer/write", "dangling", "测试数据"),
+		).rejects.toThrow();
+		expect(existsSync(join(outside, "new"))).toBe(false);
+		expect(existsSync(join(outside, "missing"))).toBe(
+			false,
+		);
+	});
+
+	it("允许根内链接读写，删除链接保留目标目录", async () => {
+		await call(
+			"explorer/write",
+			"link/created/nested.txt",
+			"链接内的测试数据",
+		);
+		expect(
+			await readFile(
+				join(root, "sub", "created", "nested.txt"),
+				"utf8",
+			),
+		).toBe("链接内的测试数据");
+		await call("explorer/rename", "link", "renamed-link");
+		await call("explorer/remove", "renamed-link");
+		expect(existsSync(join(root, "renamed-link"))).toBe(
+			false,
+		);
+		expect(existsSync(join(root, "sub", "c.txt"))).toBe(
+			true,
+		);
+	});
+
+	it("保护忽略项、忽略目录下的文件及其链接别名", async () => {
+		for (const filename of [
+			"sub/.env",
+			"node_modules/x.txt",
+			"alias/x.txt",
+		]) {
+			await expect(
+				call("explorer/read", filename),
+			).rejects.toThrow("路径受保护");
+			await expect(
+				call("explorer/write", filename, "测试数据"),
+			).rejects.toThrow("路径受保护");
+			await expect(
+				call("explorer/remove", filename),
+			).rejects.toThrow("路径受保护");
+			await expect(
+				call("explorer/rename", "b.txt", filename),
+			).rejects.toThrow("路径受保护");
+			await expect(
+				call("explorer/rename", filename, "b.txt"),
+			).rejects.toThrow("路径受保护");
+		}
+		await expect(
+			call("explorer/mkdir", "node_modules/new"),
+		).rejects.toThrow("路径受保护");
+		await expect(
+			call("explorer/remove", "sub"),
+		).rejects.toThrow("路径受保护");
+		await expect(
+			call("explorer/rename", "sub", "moved"),
+		).rejects.toThrow("路径受保护");
+		expect(
+			await readFile(join(root, "sub", ".env"), "utf8"),
+		).toBe("测试数据");
+	});
+
+	it.skipIf(process.platform !== "win32")(
+		"Windows 忽略项按不区分大小写匹配并拒绝路径别名",
+		async () => {
+			await expect(
+				call("explorer/read", "NODE_MODULES\\x.txt"),
+			).rejects.toThrow("路径受保护");
+			for (const filename of [
+				"b.txt:stream",
+				"b.txt.",
+				"b.txt ",
+				"nul.txt",
+			]) {
+				await expect(
+					call("explorer/read", filename),
+				).rejects.toThrow("Windows 路径段");
+			}
+		},
+	);
 });

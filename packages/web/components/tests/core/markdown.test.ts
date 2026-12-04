@@ -20,7 +20,10 @@
  */
 import { describe, expect, it } from "bun:test";
 import { JSDOM } from "jsdom";
-import { sanitize } from "../../src/core/markdown.ts";
+import {
+	sanitize,
+	sanitizeRich,
+} from "../../src/core/markdown.ts";
 import KMarkdown from "../../src/display/markdown.ts";
 
 // DOMPurify 是 DOM-only 库：它需要真实 DOM 才能工作。浏览器下由宿主提供
@@ -36,6 +39,7 @@ interface MarkdownProps {
 	source?: string;
 	inline?: boolean;
 	tag?: string;
+	rich?: boolean;
 	unsafe?: boolean;
 }
 
@@ -229,28 +233,50 @@ describe("k-markdown：props 语义", () => {
 	});
 });
 
-describe("k-markdown：unsafe 开关", () => {
-	it("unsafe 关闭消毒，开启时消毒", () => {
-		const source = '<div onclick="steal()">t</div>';
-		expect(html({ source, unsafe: true })).toBe(source);
+describe("k-markdown：rich / unsafe 富文档消毒模式", () => {
+	it("开启 rich 或 unsafe 仍走 DOMPurify，严格剥离事件处理器与危险标签", () => {
+		const source =
+			'<div onclick="steal()">t</div><script>alert(1)</script><iframe src="https://a.com"></iframe><object data="x"></object>';
+		expect(html({ source, rich: true })).toBe(
+			"<div>t</div>",
+		);
+		expect(html({ source, unsafe: true })).toBe(
+			"<div>t</div>",
+		);
 		expect(html({ source })).toBe("<div>t</div>");
 	});
 
-	it("unsafe 决定非法链接是否被拦下", () => {
+	it("富文档模式下非法链接协议依然被拦下", () => {
 		const source = '<a href="javascript:x">j</a>';
-		expect(html({ source, unsafe: true })).toBe(
-			'<p><a href="javascript:x">j</a></p>\n',
+		expect(html({ source, rich: true })).toBe(
+			"<p><a>j</a></p>\n",
 		);
-		// 非 unsafe：href 被整体剔除（旧实现降级为 `#`）
+		expect(html({ source, unsafe: true })).toBe(
+			"<p><a>j</a></p>\n",
+		);
 		expect(html({ source })).toBe("<p><a>j</a></p>\n");
 	});
 
-	it("图片仅在 unsafe 下渲染（白名单不含 img）", () => {
+	it("图片仅在富文档模式下渲染，且剔除事件处理器与危险协议", () => {
 		const source = "![alt](https://a.com/i.png)";
 		expect(html({ source })).toBe("<p></p>\n");
+		expect(html({ source, rich: true })).toBe(
+			'<p><img src="https://a.com/i.png" alt="alt"></p>\n',
+		);
 		expect(html({ source, unsafe: true })).toBe(
 			'<p><img src="https://a.com/i.png" alt="alt"></p>\n',
 		);
+		expect(
+			sanitizeRich(
+				'<img src="https://a.com/i.png" onerror="alert(1)"><img src="javascript:alert(1)"><img src="mailto:a@b.c">',
+			),
+		).toBe('<img src="https://a.com/i.png"><img><img>');
+	});
+
+	it("富文档模式额外放行 details / summary / kbd / sup / sub", () => {
+		const source =
+			'<details open=""><summary>标题</summary><p><kbd>Ctrl</kbd><sup>2</sup><sub>1</sub></p></details>';
+		expect(sanitizeRich(source)).toBe(source);
 	});
 });
 
@@ -357,17 +383,19 @@ describe("解析输出基线：marked 9 → 18 的差异", () => {
 		expect(
 			html({
 				source: "https://a.com/b?c=1&d=2",
-				unsafe: true,
+				rich: true,
 			}),
 		).toBe(
-			'<p><a href="https://a.com/b?c=1&amp;d=2">https://a.com/b?c=1&amp;d=2</a></p>\n',
+			'<p><a href="https://a.com/b?c=1&amp;d=2" rel="noopener noreferrer" target="_blank">https://a.com/b?c=1&amp;d=2</a></p>\n',
 		);
 	});
 
 	it("不再产出链接套链接（9 会给出非法嵌套 <a>）", () => {
 		expect(
-			html({ source: "[a [b](/y)](/x)", unsafe: true }),
-		).toBe('<p>[a <a href="/y">b</a>](/x)</p>\n');
+			html({ source: "[a [b](/y)](/x)", rich: true }),
+		).toBe(
+			'<p>[a <a href="/y" rel="noopener noreferrer" target="_blank">b</a>](/x)</p>\n',
+		);
 	});
 
 	it("数字字符引用按 CommonMark 解码（9 原样保留）", () => {

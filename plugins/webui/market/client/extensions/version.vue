@@ -5,21 +5,21 @@
 <template>
   <!-- navigation -->
   <div class="navigation flex flex-wrap gap-x-4 gap-y-2 my-8" v-if="object || showUninstall">
-    <a class="el-button" target="_blank"
-      v-if="object?.package.links?.['homepage']"
-      :href="object.package.links['homepage']"
+    <a class="el-button" target="_blank" rel="noopener noreferrer"
+      v-if="homepageLink"
+      :href="homepageLink"
     >插件主页</a>
-    <a class="el-button" target="_blank"
-      v-if="object?.package.links?.['npm'] && local?.package.version"
-      :href="object.package.links['npm'] + '/v/' + local.package.version"
+    <a class="el-button" target="_blank" rel="noopener noreferrer"
+      v-if="npmVersionLink && local?.package.version"
+      :href="npmVersionLink"
     >当前版本：{{ local.package.version }}</a>
-    <a class="el-button" target="_blank"
-      v-if="object?.package.links?.['repository']"
-      :href="object.package.links['repository']"
+    <a class="el-button" target="_blank" rel="noopener noreferrer"
+      v-if="repositoryLink"
+      :href="repositoryLink"
     >存储库</a>
-    <a class="el-button" target="_blank"
-      v-if="object?.package.links?.['bugs']"
-      :href="object.package.links['bugs']"
+    <a class="el-button" target="_blank" rel="noopener noreferrer"
+      v-if="bugsLink"
+      :href="bugsLink"
     >问题反馈</a>
     <!-- 卸载入口:发起态红色危险样式;已暂存移除转「取消卸载」并退掉危险样式 -->
     <el-button
@@ -87,6 +87,7 @@ import {
 	install,
 } from "../components/utils";
 import { decodeOverrideEntry } from "../dependencies/dependency-helpers.ts";
+import { safeHttpUrl } from "../url.ts";
 import { hasUpdate } from "../utils";
 import {
 	buildUninstallPayload,
@@ -109,6 +110,26 @@ const dep = computed(
 );
 const versions = computed(
 	() => store.registry?.[name.value],
+);
+
+const homepageLink = computed(() =>
+	safeHttpUrl(object.value?.package.links?.["homepage"]),
+);
+const npmVersionLink = computed(() => {
+	const base = safeHttpUrl(
+		object.value?.package.links?.["npm"],
+	);
+	const version = local.value?.package.version;
+	if (!base || !version) return undefined;
+	return safeHttpUrl(
+		`${base.replace(/\/+$/, "")}/v/${encodeURIComponent(version)}`,
+	);
+});
+const repositoryLink = computed(() =>
+	safeHttpUrl(object.value?.package.links?.["repository"]),
+);
+const bugsLink = computed(() =>
+	safeHttpUrl(object.value?.package.links?.["bugs"]),
 );
 
 const ctx = useContext();

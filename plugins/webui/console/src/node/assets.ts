@@ -78,6 +78,9 @@ async function transformHtml(
 		// 防止借 tag 夹带属性或第二个标签（如 img src=x onerror=...）
 		if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(tag)) continue;
 		const attrString = Object.entries(attrs)
+			.filter(([key]) =>
+				/^[a-zA-Z_:][a-zA-Z0-9_.:-]*$/.test(key),
+			)
 			.map(
 				([key, value]) =>
 					` ${key}="${h.escape(value ?? "", true)}"`,
@@ -87,13 +90,14 @@ async function transformHtml(
 		// 实体转义会破坏功能，仅中和闭合序列（`<\/script` 在 JS 与 CSS
 		// 的字符串/正则转义规则下与 `</script` 等价）防提前出标签；
 		// 其余标签的内容是文本，按 HTML 实体转义
+		const normalizedTag = tag.toLowerCase();
 		const escaped =
-			tag === "script"
+			normalizedTag === "script"
 				? (content ?? "").replace(
 						/<\/script/gi,
 						"<\\/script",
 					)
-				: tag === "style"
+				: normalizedTag === "style"
 					? (content ?? "").replace(
 							/<\/style/gi,
 							"<\\/style",

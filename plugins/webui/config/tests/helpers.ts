@@ -380,6 +380,7 @@ async function rebuild() {
 	} as unknown as Context.Config;
 
 	app = await loader.createApp();
+	app.provide("auth", {});
 	// Console 基类的 static inject 是 cordis 3 旧形态，与 Plugin.Constructor 期待类型不兼容，仅做类型层转型
 	app.plugin(
 		TestConsole as unknown as Plugin.Constructor<App>,
@@ -399,6 +400,14 @@ export async function startApp() {
 		fakeRequest(),
 	);
 	await tick();
+	client.auth = {
+		id: 1,
+		name: "管理员",
+		authority: 4,
+		config: null,
+		expiredAt: Date.now() + 60_000,
+		tokenHash: "fixture",
+	};
 	socket.sent.length = 0;
 }
 

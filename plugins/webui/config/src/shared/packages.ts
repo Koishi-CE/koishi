@@ -46,16 +46,31 @@ declare module "@koishi-ce/console" {
 
 const logger = new Logger("config");
 
+export function isPackageName(
+	name: unknown,
+): name is string {
+	return (
+		typeof name === "string" &&
+		name.length <= 214 &&
+		/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/.test(
+			name,
+		)
+	);
+}
+
 export abstract class PackageProvider extends DataService<
 	Dict<PackageProvider.Data>
 > {
-	cache: Dict<PackageProvider.RuntimeData> = {};
+	cache: Dict<PackageProvider.RuntimeData> =
+		Object.create(null);
 	/** 进行中的解析（键 → 共享 promise），同键并发请求合并为一次模块加载 */
-	inflight: Dict<Promise<PackageProvider.RuntimeData>> = {};
+	inflight: Dict<Promise<PackageProvider.RuntimeData>> =
+		Object.create(null);
 	debouncedRefresh: () => void;
 
 	/** 完整包名 → 引用它的首个配置键（workspace 相对路径），由 node 端 collect 填充 */
-	pathKeys: Dict<string> = {};
+	pathKeys: Dict<string> = Object.create(null);
+	readonly knownPaths = new Set<string>();
 
 	override ctx: Context;
 
@@ -63,7 +78,10 @@ export abstract class PackageProvider extends DataService<
 	 * @param ctx 应用上下文
 	 */
 	constructor(ctx: Context) {
-		super(ctx, "packages", { authority: 4 });
+		super(ctx, "packages", {
+			authority: 4,
+			requireAuth: true,
+		});
 		this.ctx = ctx;
 
 		this.debouncedRefresh = ctx.debounce(
@@ -94,11 +112,15 @@ export abstract class PackageProvider extends DataService<
 		ctx.console.addListener(
 			"config/request-runtime",
 			async (name) => {
+				if (!isPackageName(name))
+					throw new Error("插件的 npm 包名无效。");
 				// 依次尝试：路径配置键 → 短名 → 原名，首个解析成功的为准；
 				// 已有结果（含失败标记）的键直接复用，不重新解析
 				const candidates = [
 					this.pathKeys[name],
-					getPluginShortname(name),
+					isPackageName(getPluginShortname(name))
+						? getPluginShortname(name)
+						: undefined,
 					name,
 				];
 				for (const key of new Set(candidates)) {
@@ -109,7 +131,7 @@ export abstract class PackageProvider extends DataService<
 				}
 				this.debouncedRefresh();
 			},
-			{ authority: 4 },
+			{ authority: 4, requireAuth: true },
 		);
 	}
 

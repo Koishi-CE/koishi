@@ -28,6 +28,7 @@ import {
 	type Ref,
 	resolveComponent,
 } from "vue";
+import { sanitizeAttrs } from "./sanitize.ts";
 
 // 由配置管理面板注入的「当前插件」信息（此处仅需 path 字段）
 const current = inject<Ref<{ path: string }>>(
@@ -96,24 +97,32 @@ const render: FunctionalComponent<{
 			// attrs 为索引签名类型，方括号取值以满足 noPropertyAccessFromIndexSignature
 			return attrs["content"];
 		} else if (forward.includes(type)) {
-			return h(type, attrs, {
+			return h(type, sanitizeAttrs(type, attrs), {
 				default: () => render({ children }, ctx),
 			});
 		} else if (type === "spl") {
+			const safeAttrs = sanitizeAttrs("spl", attrs);
+			const extraClass = safeAttrs["class"];
 			return h(
 				"span",
-				{ class: "spoiler", ...attrs },
+				{
+					...safeAttrs,
+					class: extraClass
+						? ["spoiler", extraClass]
+						: "spoiler",
+				},
 				{
 					default: () => render({ children }, ctx),
 				},
 			);
 		} else if (type === "button") {
+			const safeAttrs = sanitizeAttrs("button", attrs);
 			return h(
 				resolveComponent("el-button"),
 				{
-					...attrs,
+					...safeAttrs,
 					disabled:
-						attrs["disabled"] ||
+						Boolean(safeAttrs["disabled"]) ||
 						(store.user?.authority ?? 0) < 4,
 					onClick: () =>
 						send("notifier/button", attrs["onClick"]),
@@ -123,9 +132,13 @@ const render: FunctionalComponent<{
 				},
 			);
 		} else if (type === "progress") {
-			return h(resolveComponent("el-progress"), attrs, {
-				default: () => render({ children }, ctx),
-			});
+			return h(
+				resolveComponent("el-progress"),
+				sanitizeAttrs("progress", attrs),
+				{
+					default: () => render({ children }, ctx),
+				},
+			);
 		} else if (type === "template") {
 			return render({ children }, ctx);
 		}

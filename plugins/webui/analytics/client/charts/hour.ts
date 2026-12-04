@@ -8,7 +8,7 @@
  * 使整点刻度落在柱子边界上（0:00 与 24:00 各占一端）。
  */
 import type { Context } from "@koishi-ce/client";
-import { createChart, Tooltip } from "./utils";
+import { createChart, escapeHtml, Tooltip } from "./utils";
 
 // 把小时中点值格式化为时段区间文案，如 9.5 → "9:00-10:00"
 const formatHour = (value: number) =>
@@ -37,10 +37,12 @@ export default (ctx: Context) => {
 						const source =
 							analytics.messageByHour[dataIndex];
 						const output = [
-							`${formatHour(x)}`,
-							ctx.$i18n.t("analytics.hour.tip", [
-								+(source?.[tab] || 0).toFixed(1),
-							]),
+							escapeHtml(`${formatHour(x)}`),
+							escapeHtml(
+								ctx.$i18n.t("analytics.hour.tip", [
+									+(source?.[tab] || 0).toFixed(1),
+								]),
+							),
 						];
 						return output.join("<br>");
 					}),

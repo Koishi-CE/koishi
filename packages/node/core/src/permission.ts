@@ -106,13 +106,16 @@ export class Permissions {
 		ctx.alias("permissions", ["perms"]);
 
 		// 内置权限：authority:N —— 用户等级达到 N 即通过；
-		// 未登录（无 user 记录）时同样放行，由调用方决定是否要求登录
+		// 未登录（无 user 记录，如未挂数据库或异常会话）时仅放行 <= 1 的普通公开等级，
+		// 要求 authority > 1 的高危权限默认拒绝（Fail-Closed）
 		this.define("authority:(value)", {
 			check: ({ value }, { user }: Partial<Session>) => {
+				const required = +value;
+				if (!Number.isFinite(required)) return false;
+				if (!user) return required <= 1;
 				// 调用方只保证 user 是观察对象，预取字段集合由具体会话决定
 				return (
-					!user ||
-					(user as User.Observed)["authority"] >= +value
+					(user as User.Observed)["authority"] >= required
 				);
 			},
 			list: () =>

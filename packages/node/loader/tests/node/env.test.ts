@@ -77,6 +77,17 @@ B=2
 			A: "1",
 		});
 	});
+
+	it("返回无原型字典且跳过 __proto__ / constructor / prototype", () => {
+		const res = parseEnv(
+			"__proto__=bad\nconstructor=bad\nprototype=bad\nSAFE=ok",
+		);
+		expect(Object.getPrototypeOf(res)).toBeNull();
+		expect(Object.hasOwn(res, "__proto__")).toBe(false);
+		expect(Object.hasOwn(res, "constructor")).toBe(false);
+		expect(Object.hasOwn(res, "prototype")).toBe(false);
+		expect(res["SAFE"]).toBe("ok");
+	});
 });
 
 describe("injectEnv / revertEnv", () => {

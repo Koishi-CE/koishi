@@ -17,6 +17,7 @@ import Scanner, {
 	type SearchResult,
 } from "@koishi-ce/registry";
 import { MarketProvider as BaseMarketProvider } from "../shared/index.ts";
+import { assertHttpEndpoint } from "./validation.ts";
 
 const logger = new Logger("market");
 
@@ -42,15 +43,24 @@ class MarketProvider extends BaseMarketProvider {
 	constructor(ctx: Context, config: MarketProvider.Config) {
 		super(ctx);
 		this.config = config;
-		if (config.endpoint)
+		if (config.endpoint) {
+			assertHttpEndpoint(
+				config.endpoint,
+				"search.endpoint",
+			);
 			this.http = ctx.http.extend(config);
+		}
 		this.flushData = ctx.throttle(() => {
-			ctx.console.broadcast("market/patch", {
-				data: this.tempCache,
-				failed: this.failed.length,
-				total: this.scanner.total,
-				progress: this.scanner.progress,
-			});
+			ctx.console.broadcast(
+				"market/patch",
+				{
+					data: this.tempCache,
+					failed: this.failed.length,
+					total: this.scanner.total,
+					progress: this.scanner.progress,
+				},
+				{ authority: 4, requireAuth: true },
+			);
 			this.tempCache = {};
 		}, 500);
 	}

@@ -34,7 +34,7 @@
         <template #footer>
           <div class="left">
             <template v-if="options.allowCreate">
-              <el-button v-if="allowFile" @click="uploading = current + '/'">{{ t('explorer.picker.upload') }}</el-button>
+              <el-button v-if="allowFile" @click="uploading = current">{{ t('explorer.picker.upload') }}</el-button>
               <el-button v-if="allowDir" @click="createFolder()">{{ t('explorer.picker.createFolder') }}</el-button>
             </template>
           </div>
@@ -192,7 +192,7 @@ function confirmRename() {
 	} else {
 		files[filename] = entry;
 		delete files[current.value];
-		void send("explorer/mkdir", filename);
+		void send("explorer/mkdir", filename.slice(1));
 		entry.filename = filename;
 	}
 }

@@ -8,11 +8,7 @@ import { randomInt } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { Client } from "@koishi-ce/console";
 import { type Context, h, Time } from "@koishi-ce/koishi";
-import {
-	randomId,
-	toHash,
-	verifyPassword,
-} from "./crypto.ts";
+import { randomId, verifyPassword } from "./crypto.ts";
 import type AuthService from "./index.ts";
 import {
 	LoginFailure,
@@ -131,7 +127,9 @@ export function initLogin(auth: AuthService) {
 			"body" in koa.request ? koa.request.body : undefined,
 		);
 		const validName =
-			typeof name === "string" && name.length <= 1024;
+			typeof name === "string" &&
+			name.trim() &&
+			name.length <= 1024;
 		const account = validName
 			? name.normalize("NFKC").toLowerCase()
 			: null;
@@ -148,11 +146,13 @@ export function initLogin(auth: AuthService) {
 						password.length > 4096
 					)
 						throw invalidCredentials();
-					const [user] = await ctx.database.get(
-						"user",
-						{ name },
-						["id", "password"],
-					);
+					const users = await ctx.database
+						.get("user", { name }, ["id", "password"])
+						.catch(() => {
+							throw invalidCredentials();
+						});
+					const user =
+						users.length === 1 ? users[0] : undefined;
 					const verified = await self.runPasswordHash(() =>
 						verifyPassword(password, user?.password ?? ""),
 					);
@@ -161,11 +161,13 @@ export function initLogin(auth: AuthService) {
 					await revokeCookie(koa.req);
 					return self.withUserSession(user.id, async () => {
 						// 派生密码期间可能已改密，签发前确认仍是当前密码。
-						const [current] = await ctx.database.get(
-							"user",
-							user.id,
-							["password"],
-						);
+						const [current] = await ctx.database
+							.get("user", { id: user.id, name }, [
+								"password",
+							])
+							.catch(() => {
+								throw invalidCredentials();
+							});
 						if (
 							!current ||
 							current.password !== user.password
@@ -237,7 +239,7 @@ export function initLogin(auth: AuthService) {
 		koa.status = 204;
 	});
 
-	// 平台账户登录（第一步）：校验平台账号存在后生成一次性验证码，
+	// 平台账户登录（第一步）：生成一次性验证码，
 	// 用户把验证码发给任意机器人即可完成登录/绑定（见下方中间件）。
 	// 状态在验证码过期或客户端断开时清理
 	ctx.console.addListener(
@@ -246,6 +248,9 @@ export function initLogin(auth: AuthService) {
 			const validAccount =
 				typeof platform === "string" &&
 				typeof userId === "string" &&
+				!!platform &&
+				!!userId &&
+				!platform.startsWith("sandbox:") &&
 				platform.length <= 1024 &&
 				userId.length <= 1024;
 			const account = JSON.stringify([
@@ -260,34 +265,36 @@ export function initLogin(auth: AuthService) {
 					if (!validAccount)
 						throw new LoginFailure("找不到此账户。");
 					const binding = this.auth;
-					const user = await ctx.database.getUser(
-						platform,
-						userId,
-						["id", "name"],
-					);
-					if (!user)
-						throw new LoginFailure("找不到此账户。");
+					const user =
+						binding &&
+						(await ctx.database.getUser(platform, userId, [
+							"id",
+						]));
 					if (
 						ctx.console.clients[this.id] !== this ||
 						this.auth !== binding ||
 						(binding && binding.expiredAt <= Date.now())
 					)
 						throw new LoginFailure("登录状态已失效。");
-					if (binding?.id === user.id)
+					if (binding && !user)
+						throw new LoginFailure("找不到此账户。");
+					if (user && binding?.id === user.id)
 						throw new LoginFailure("你已经绑定了此账户。");
 
-					const key = `${platform}:${userId}`;
+					const key = JSON.stringify([platform, userId]);
 					const now = Date.now();
 					const previous = states.get(key);
 					if (
 						!binding &&
-						previous?.binding &&
+						previous &&
 						previous.expiredAt > now &&
-						previous.binding.expiredAt > now &&
-						previous.client.auth === previous.binding
+						previous.client !== this &&
+						previous.client.auth === previous.binding &&
+						(!previous.binding ||
+							previous.binding.expiredAt > now)
 					)
 						throw new LoginFailure(
-							"此平台账户正在等待绑定验证。",
+							"此平台账户正在等待验证。",
 						);
 					previous?.dispose();
 
@@ -333,8 +340,6 @@ export function initLogin(auth: AuthService) {
 					expire();
 
 					return {
-						id: user.id,
-						name: user.name,
 						token,
 						expiredAt,
 						...(ticket ? { ticket } : {}),
@@ -348,7 +353,9 @@ export function initLogin(auth: AuthService) {
 	// 平台账户登录（第二步）：前置中间件捕获用户发给机器人的验证码——
 	// 客户端已登录则把该平台账号绑定到当前用户，否则为平台对应用户签发令牌
 	ctx.middleware(async (session, next) => {
-		const state = states.get(session.uid);
+		const { platform, userId: pid } = session;
+		const key = JSON.stringify([platform, pid]);
+		const state = states.get(key);
 		if (!state) return next();
 		const now = Date.now();
 		const { binding, client } = state;
@@ -361,11 +368,10 @@ export function initLogin(auth: AuthService) {
 			return next();
 		}
 
-		const { platform, userId: pid } = session;
 		if (!pid || state.token !== session.stripped.content)
 			return next();
 		// 在任何异步操作前消费验证码，避免并发验证或重放。
-		states.delete(session.uid);
+		states.delete(key);
 		if (binding) {
 			state.dispose();
 			await self.withUserSession(binding.id, async () => {
@@ -383,8 +389,13 @@ export function initLogin(auth: AuthService) {
 					await self.setAuth(client, binding);
 			});
 		} else {
-			const user = await session.observeUser(["id"]);
+			const user = await ctx.database.getUser(
+				platform,
+				pid,
+				["id"],
+			);
 			if (
+				user &&
 				client.active &&
 				!client.auth &&
 				state.expiredAt > Date.now()
@@ -417,6 +428,7 @@ export function initLogin(auth: AuthService) {
 			await self.revokeTokenHash(data.tokenHash);
 			if (this.auth === current) await self.setAuth(this);
 		},
+		{ authority: 1, requireAuth: true },
 	);
 
 	// 修改用户资料（用户名 / 密码 / 配置），密码先哈希再落库
@@ -436,7 +448,8 @@ export function initLogin(auth: AuthService) {
 			)
 				throw new Error("资料必须是普通对象。");
 			const fields = data as Record<string, unknown>;
-			const { name, password, config } = fields;
+			const { name, password, oldPassword, config } =
+				fields;
 			const update: UserUpdate = {};
 			if (
 				Object.hasOwn(fields, "name") &&
@@ -455,14 +468,18 @@ export function initLogin(auth: AuthService) {
 			) {
 				if (password.length > 4096)
 					throw new Error("密码过长。");
-				update.password = await self.runPasswordHash(() =>
-					toHash(password),
-				);
+				update.password = password;
+				if (
+					typeof oldPassword === "string" &&
+					oldPassword.length <= 4096
+				)
+					update.oldPassword = oldPassword;
 			}
 			if (!Object.keys(update).length)
 				throw new Error("没有可更新的资料字段。");
 			await self.updateUser(this, current, update);
 		},
+		{ authority: 1, requireAuth: true },
 	);
 
 	// 解绑平台账号：绑到别的用户时改指回其主账号；是自身主账号且
@@ -508,5 +525,6 @@ export function initLogin(auth: AuthService) {
 				await self.setAuth(this);
 			});
 		},
+		{ authority: 1, requireAuth: true },
 	);
 }

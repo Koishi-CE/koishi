@@ -9,7 +9,12 @@
  */
 
 import { describe, expect, it } from "bun:test";
-import { type Command, Context } from "@koishi-ce/koishi";
+import {
+	App,
+	type Command,
+	Context,
+} from "@koishi-ce/koishi";
+import mock from "@koishi-ce/plugin-mock";
 import "../../shape.ts";
 
 const app = new Context();
@@ -390,6 +395,54 @@ describe("Parser API", () => {
 			).toHaveShape({
 				args: [{ src: "/" }],
 			});
+		});
+	});
+
+	describe("Security: 原型保留键与 checkUnknown 防绕过", () => {
+		it("忽略 __proto__ / constructor / prototype 选项键且 options 为无原型字典", () => {
+			cmd = app.command("sec-opt");
+			const parsed = cmd.parse(
+				"--__proto__=polluted --constructor=x --prototype=y --no-__proto__ --no-constructor --safe=1",
+			);
+			const opts = (parsed.options ?? {}) as Record<
+				string,
+				unknown
+			>;
+			expect(Object.getPrototypeOf(opts)).toBeNull();
+			expect(Object.hasOwn(opts, "__proto__")).toBe(false);
+			expect(Object.hasOwn(opts, "constructor")).toBe(
+				false,
+			);
+			expect(Object.hasOwn(opts, "prototype")).toBe(false);
+			expect(opts["safe"]).toBe("1");
+			expect(
+				({} as Record<string, unknown>)["polluted"],
+			).toBeUndefined();
+		});
+
+		it("checkUnknown 使用 Object.hasOwn，防止 --toString 等原型属性名绕过", async () => {
+			const secApp = new App();
+			secApp.plugin(mock);
+			secApp
+				.command("sec-unknown", {
+					checkUnknown: true,
+					showWarning: true,
+				})
+				.action(() => "ok");
+			await secApp.start();
+			try {
+				const client = secApp.mock.client("101");
+				await client.shouldReply(
+					"sec-unknown --toString",
+					"存在未知选项 toString，输入帮助以查看用法。",
+				);
+				await client.shouldReply(
+					"sec-unknown --valueOf",
+					"存在未知选项 valueOf，输入帮助以查看用法。",
+				);
+			} finally {
+				await secApp.stop();
+			}
 		});
 	});
 });

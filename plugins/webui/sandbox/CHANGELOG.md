@@ -1,5 +1,22 @@
 # @koishi-ce/plugin-sandbox
 
+## 1.0.12
+
+### Patch Changes
+
+- 10a6699: 加固控制台管理接口与数据推送的权限校验，保护认证数据库和配置，限制沙盒操作，并在管理员密码或用户权限变更后吊销会话。
+- Updated dependencies [10a6699]
+  - @koishi-ce/console@1.1.4
+  - @koishi-ce/plugin-console@1.4.9
+
+## 1.0.11
+
+### Patch Changes
+
+- caaf4ef: 收紧控制台文件管理与翻译回写的鉴权及目录边界，限制沙盒静态文件服务的访问范围，并校验控制台页头注入的属性名及混合大小写标签。
+- Updated dependencies [caaf4ef]
+  - @koishi-ce/plugin-console@1.4.8
+
 ## 1.0.10
 
 ### Patch Changes

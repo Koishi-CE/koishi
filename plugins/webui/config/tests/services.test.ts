@@ -54,13 +54,24 @@ describe("@koishi-ce/plugin-config", () => {
 	);
 
 	it("挂载 packages / services / config 三个数据服务", () => {
-		expect(
-			app.get("console.services.packages"),
-		).toBeTruthy();
-		expect(
-			app.get("console.services.services"),
-		).toBeTruthy();
-		expect(app.get("console.services.config")).toBeTruthy();
+		const options = { authority: 4, requireAuth: true };
+		for (const name of [
+			"packages",
+			"services",
+			"config",
+		] as const)
+			expect(
+				app.console.services[name]?.options,
+			).toMatchObject(options);
+		for (const name of Object.keys(app.console.listeners)) {
+			if (
+				name.startsWith("manager/") ||
+				name.startsWith("config/")
+			)
+				expect(app.console.listeners[name]).toMatchObject(
+					options,
+				);
+		}
 	});
 
 	describe("ServiceProvider", () => {

@@ -64,10 +64,57 @@ describe("Permissions", () => {
 				session(withAuthority(2)),
 			),
 		).resolves.toBe(false);
-		// 未登录（无 user 记录）时同样放行
+		// 未登录（无 user 记录）时仅放行 <= 1 的普通公开等级，> 1 默认拒绝（Fail-Closed）
+		await expect(
+			app.permissions.test("authority:0", session()),
+		).resolves.toBe(true);
 		await expect(
 			app.permissions.test("authority:1", session()),
 		).resolves.toBe(true);
+		await expect(
+			app.permissions.test("authority:2", session()),
+		).resolves.toBe(false);
+		await expect(
+			app.permissions.test("authority:4", session()),
+		).resolves.toBe(false);
+		await expect(
+			app.permissions.test("authority:invalid", session()),
+		).resolves.toBe(false);
+	});
+
+	it("无数据库（缺少 session.user）时高危命令与选项 Fail-Closed", async () => {
+		const plain = app
+			.command("pub-cmd", { showWarning: true })
+			.option("danger", "-d", { authority: 2 })
+			.action(() => "ok");
+		const admin = app
+			.command("admin-cmd", {
+				authority: 2,
+				showWarning: true,
+			})
+			.action(() => "secret");
+		const gated = app
+			.command("gated-cmd", {
+				permissions: ["custom.secret"],
+				showWarning: true,
+			})
+			.action(() => "gated");
+
+		const client = app.mock.client("999");
+		try {
+			// 默认 authority:1 普通指令在无库场景正常可用
+			await client.shouldReply("pub-cmd", "ok");
+			// 传入要求 authority:2 的选项被拒绝
+			await client.shouldReply("pub-cmd -d", "权限不足。");
+			// 要求 authority:2 的管理指令被拒绝
+			await client.shouldReply("admin-cmd", "权限不足。");
+			// 显式要求自定义权限节点的指令被拒绝
+			await client.shouldReply("gated-cmd", "权限不足。");
+		} finally {
+			plain.dispose();
+			admin.dispose();
+			gated.dispose();
+		}
 	});
 
 	it("define / provide 自定义权限", async () => {

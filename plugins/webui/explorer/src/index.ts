@@ -7,18 +7,27 @@
  *
  * 以 DataService 形式向控制台客户端推送根目录的完整文件树（Entry[]），
  * 并注册 explorer/read、write、mkdir、remove、rename、refresh 六个
- * RPC 事件（均要求 authority >= 4），供浏览器端执行实际的文件操作。
+ * RPC 事件（均要求启用鉴权且 authority >= 4），供浏览器端执行文件操作。
  * 浏览器端对应实现在 ../client/（index.vue 文件树 + CodeMirror 编辑器）。
  */
 
 import {
+	lstat,
 	mkdir,
 	readdir,
 	readlink,
+	realpath,
 	rename,
 	rm,
 } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import {
+	isAbsolute,
+	join,
+	relative,
+	resolve,
+	sep,
+	win32,
+} from "node:path";
 import {
 	clientEntry,
 	DataService,
@@ -93,6 +102,13 @@ export interface Entry {
 	loading?: Promise<File>;
 }
 
+interface ResolvedPath {
+	path: string;
+	realPath: string;
+	logical: string;
+	root: string;
+}
+
 /**
  * explorer 数据服务：向客户端广播根目录的文件树。
  *
@@ -125,7 +141,8 @@ class Explorer extends DataService<Entry[]> {
 	root: string;
 
 	constructor(ctx: Context, config: Explorer.Config) {
-		super(ctx, "explorer", { authority: 4 });
+		const access = { authority: 4, requireAuth: true };
+		super(ctx, "explorer", access);
 
 		ctx.console.addEntry(clientEntry(import.meta.url));
 
@@ -134,6 +151,7 @@ class Explorer extends DataService<Entry[]> {
 		// 反斜杠路径全部匹配失败；故 windows 显式声明，不依赖该注入行为
 		this.globFilter = picomatch(config.ignored ?? [], {
 			windows: process.platform === "win32",
+			nocase: process.platform === "win32",
 		});
 		this.root = resolve(ctx.baseDir, config.root ?? "");
 
@@ -145,9 +163,10 @@ class Explorer extends DataService<Entry[]> {
 		ctx.console.addListener(
 			"explorer/read",
 			async (filename) => {
-				filename = join(this.root, filename);
+				const { realPath } =
+					await this.resolvePath(filename);
 				const buffer = Buffer.from(
-					await Bun.file(filename).arrayBuffer(),
+					await Bun.file(realPath).arrayBuffer(),
 				);
 				// 只取头部供嗅探：file-type 仅读魔数（对样本长度不敏感，
 				// 实测 4 KB 与 8 MB 均为 10–51 µs），无需扫全量
@@ -169,7 +188,7 @@ class Explorer extends DataService<Entry[]> {
 				}
 				return file;
 			},
-			{ authority: 4 },
+			access,
 		);
 
 		// 写入文件：binary 为 true 时 content 为 base64（上传场景），
@@ -177,47 +196,61 @@ class Explorer extends DataService<Entry[]> {
 		ctx.console.addListener(
 			"explorer/write",
 			async (filename, content, binary) => {
-				filename = join(this.root, filename);
+				const { realPath } = await this.resolvePath(
+					filename,
+					true,
+				);
 				if (binary) {
 					const buffer = Buffer.from(content, "base64");
-					await Bun.write(filename, buffer);
+					await Bun.write(realPath, buffer);
 				} else {
-					await Bun.write(filename, content);
+					await Bun.write(realPath, content);
 				}
 				this.refresh();
 			},
-			{ authority: 4 },
+			access,
 		);
 
 		ctx.console.addListener(
 			"explorer/mkdir",
 			async (filename) => {
-				filename = join(this.root, filename);
-				await mkdir(filename);
+				const { path } = await this.resolvePath(
+					filename,
+					true,
+				);
+				await mkdir(path);
 				this.refresh();
 			},
-			{ authority: 4 },
+			access,
 		);
 
 		ctx.console.addListener(
 			"explorer/remove",
 			async (filename) => {
-				filename = join(this.root, filename);
-				await rm(filename, { recursive: true });
+				const source = await this.resolvePath(filename);
+				await this.checkDirectoryContents(source);
+				await rm(source.path, { recursive: true });
 				this.refresh();
 			},
-			{ authority: 4 },
+			access,
 		);
 
 		ctx.console.addListener(
 			"explorer/rename",
 			async (oldValue, newValue) => {
-				oldValue = join(this.root, oldValue);
-				newValue = join(this.root, newValue);
-				await rename(oldValue, newValue);
+				const source = await this.resolvePath(oldValue);
+				const destination = await this.resolvePath(
+					newValue,
+					true,
+				);
+				await this.checkDirectoryContents(
+					source,
+					destination,
+				);
+				await rename(source.path, destination.path);
 				this.refresh();
 			},
-			{ authority: 4 },
+			access,
 		);
 
 		ctx.console.addListener(
@@ -225,8 +258,121 @@ class Explorer extends DataService<Entry[]> {
 			() => {
 				this.refresh();
 			},
-			{ authority: 4 },
+			access,
 		);
+	}
+
+	private checkIgnored(segments: string[]) {
+		let path = "";
+		for (const segment of segments) {
+			path = join(path, segment);
+			if (this.globFilter(path))
+				throw new Error("文件路径受保护。");
+		}
+	}
+
+	private checkPath(root: string, target: string) {
+		const path = relative(root, target);
+		if (
+			path === ".." ||
+			path.startsWith(`..${sep}`) ||
+			isAbsolute(path)
+		) {
+			throw new Error("文件路径超出根目录。");
+		}
+		const segments = path ? path.split(sep) : [];
+		this.checkIgnored(segments);
+		return segments;
+	}
+
+	private async resolvePath(
+		filename: string,
+		allowMissing = false,
+	): Promise<ResolvedPath> {
+		if (
+			typeof filename !== "string" ||
+			filename.includes("\0") ||
+			win32.isAbsolute(filename) ||
+			/^[a-z]:/i.test(filename)
+		) {
+			throw new Error("需要根目录内的相对文件路径。");
+		}
+		const logical = resolve(this.root, filename);
+		const segments = this.checkPath(this.root, logical);
+		if (!segments.length)
+			throw new Error("不能直接操作根目录。");
+		if (
+			process.platform === "win32" &&
+			segments.some(
+				(segment) =>
+					/[. ]$|:/.test(segment) ||
+					/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]|conin\$|conout\$) *(?:\.|$)/i.test(
+						segment,
+					),
+			)
+		) {
+			throw new Error(
+				"文件路径包含无效的 Windows 路径段。",
+			);
+		}
+
+		const root = await realpath(this.root);
+		let realPath = root;
+		let path = root;
+		for (const [index, segment] of segments.entries()) {
+			path = join(realPath, segment);
+			this.checkPath(root, path);
+			try {
+				await lstat(path);
+			} catch (error) {
+				if (
+					!allowMissing ||
+					(error as NodeJS.ErrnoException).code !== "ENOENT"
+				)
+					throw error;
+				path = join(path, ...segments.slice(index + 1));
+				this.checkPath(root, path);
+				return { path, realPath: path, logical, root };
+			}
+			// lstat 能区分悬空链接与不存在的目录项。链接即使悬空也必须通过 realpath。
+			realPath = await realpath(path);
+			this.checkPath(root, realPath);
+		}
+		// 读写可直接使用真实路径。删除和重命名保留最后一段，以操作链接本身。
+		return { path, realPath, logical, root };
+	}
+
+	private async checkDirectoryContents(
+		source: Pick<ResolvedPath, "path" | "logical" | "root">,
+		destination?: Pick<
+			ResolvedPath,
+			"path" | "logical" | "root"
+		>,
+	) {
+		if (!(await lstat(source.path)).isDirectory()) return;
+		// 递归删除和目录移动也会改动子项，逐项检查且不跟随目录链接。
+		for (const entry of await readdir(source.path, {
+			withFileTypes: true,
+		})) {
+			const child = {
+				...source,
+				path: join(source.path, entry.name),
+				logical: join(source.logical, entry.name),
+			};
+			this.checkPath(source.root, child.path);
+			this.checkPath(this.root, child.logical);
+			const target = destination && {
+				...destination,
+				path: join(destination.path, entry.name),
+				logical: join(destination.logical, entry.name),
+			};
+			if (target) {
+				this.checkPath(target.root, target.path);
+				this.checkPath(this.root, target.logical);
+			}
+			if (entry.isDirectory())
+				await this.checkDirectoryContents(child, target);
+		}
 	}
 
 	/**

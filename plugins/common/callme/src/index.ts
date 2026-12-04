@@ -25,8 +25,15 @@ declare module "@koishi-ce/koishi" {
 	interface Events {
 		"common/callme"(
 			name: string,
-			session: import("@koishi-ce/koishi").Session,
-		): string | undefined;
+			session: import("@koishi-ce/koishi").Session<
+				"id" | "name"
+			>,
+			wrapUpdate?: (
+				wrapper: (
+					update: () => Promise<void>,
+				) => Promise<void>,
+			) => void,
+		): string | undefined | Promise<string | undefined>;
 	}
 }
 
@@ -74,17 +81,23 @@ export function apply(ctx: Context) {
 			}
 
 			// 广播 common/callme 事件：任一监听者返回字符串即视为拦截
-			const result = ctx.bail(
-				"common/callme",
-				name,
-				session,
-			);
-			if (result) return result;
-
 			// 昵称重名（duplicate-entry）给出专门提示，其余异常记日志并告知失败
 			try {
-				user.name = name;
-				await user.$update();
+				let update = async () => {
+					user.name = name;
+					await user.$update();
+				};
+				const result = await ctx.serial(
+					"common/callme",
+					name,
+					session,
+					(wrapper) => {
+						const previous = update;
+						update = () => wrapper(previous);
+					},
+				);
+				if (result) return result;
+				await update();
 				return session.text(".updated", [session.username]);
 			} catch (error) {
 				if (RuntimeError.check(error, "duplicate-entry")) {

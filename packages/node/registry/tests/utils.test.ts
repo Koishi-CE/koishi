@@ -56,6 +56,22 @@ describe("Ensure", () => {
 		expect(Ensure.dict({ a: 1, b: "2", c: null })).toEqual({
 			b: "2",
 		});
+		// 返回无原型字典且跳过原型保留键
+		const input = JSON.parse(
+			'{"__proto__":"bad","constructor":"bad","prototype":"bad","ok":"yes"}',
+		) as unknown;
+		const dict = Ensure.dict(input);
+		expect(Object.getPrototypeOf(dict)).toBeNull();
+		expect(Object.hasOwn(dict ?? {}, "__proto__")).toBe(
+			false,
+		);
+		expect(Object.hasOwn(dict ?? {}, "constructor")).toBe(
+			false,
+		);
+		expect(Object.hasOwn(dict ?? {}, "prototype")).toBe(
+			false,
+		);
+		expect(dict?.["ok"]).toBe("yes");
 	});
 
 	it("dict：非对象输入返回 undefined 或回退值", () => {

@@ -78,6 +78,9 @@
 			"@koishi-ce/plugin-console": [
 				"../console/src/index.ts"
 			],
+			"@koishi-ce/plugin-dataview": [
+				"../dataview/src/index.ts"
+			],
 			"@koishi-ce/plugin-explorer": [
 				"../explorer/src/index.ts"
 			],

@@ -34,6 +34,10 @@ import {
 } from "@koishi-ce/registry";
 import { satisfies, valid } from "semver";
 import type { Dependency } from "../dependencies/types.ts";
+import {
+	assertHttpEndpoint,
+	assertValidPackageName,
+} from "../validation.ts";
 import { runBun } from "./exec.ts";
 import { findMissingDeps } from "./integrity.ts";
 import {
@@ -79,7 +83,10 @@ class Installer extends Service {
 		this.flushData = ctx.throttle(() => {
 			ctx
 				.get("console")
-				?.broadcast("market/registry", this.tempCache);
+				?.broadcast("market/registry", this.tempCache, {
+					authority: 4,
+					requireAuth: true,
+				});
 			this.tempCache = {};
 		}, 500);
 	}
@@ -90,10 +97,12 @@ class Installer extends Service {
 
 	override async start() {
 		const { endpoint, timeout } = this.config;
+		assertHttpEndpoint(endpoint, "registry.endpoint");
 		this.endpoint =
 			endpoint ??
 			getLocalRegistry(this.cwd) ??
 			NPM_OFFICIAL_REGISTRY;
+		assertHttpEndpoint(this.endpoint, "registry.endpoint");
 		const options: HTTP.Config = {};
 		if (this.endpoint) options.endpoint = this.endpoint;
 		if (timeout !== undefined) options.timeout = timeout;
@@ -272,6 +281,9 @@ class Installer extends Service {
 		deps: Dict<string | null>,
 		forced?: boolean,
 	) {
+		for (const name of Object.keys(deps)) {
+			assertValidPackageName(name);
+		}
 		const localDeps = this._getLocalDeps(deps);
 		// 备份清单原文：主安装失败时整体还原，防止半改状态残留在磁盘
 		const backup = await backupManifest(this.cwd);

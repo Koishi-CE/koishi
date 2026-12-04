@@ -68,7 +68,7 @@ export default function validate(ctx: Context) {
 			argv: Argv<"authority">,
 		): Promise<string | undefined> => {
 			const { session, options, command } = argv;
-			if (!session?.user || !command) return undefined;
+			if (!session || !command) return undefined;
 
 			const sendHint = (
 				message: string,
@@ -84,7 +84,10 @@ export default function validate(ctx: Context) {
 				command._options,
 			)) {
 				const { name } = option;
-				if (name !== undefined && name in (options ?? {})) {
+				if (
+					name !== undefined &&
+					Object.hasOwn(options ?? {}, name)
+				) {
 					permissions.push(
 						`command:${command.name}:option:${name}`,
 					);
@@ -169,7 +172,7 @@ export default function validate(ctx: Context) {
 			// 未知选项校验：传入了命令未注册的选项时报错
 			if (command.config.checkUnknown) {
 				const unknown = Object.keys(options).filter(
-					(key) => !command._options[key],
+					(key) => !Object.hasOwn(command._options, key),
 				);
 				if (unknown.length) {
 					return sendHint(

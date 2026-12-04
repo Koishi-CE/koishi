@@ -70,11 +70,27 @@ describe("I18n Service", () => {
 });
 
 describe("createMatch", () => {
-	it("空捕获组不参与匹配", () => {
+	it("空捕获组不参与匹配，非捕获字面片段按字面转义", () => {
 		const match = createMatch("a()b");
-		// "()" 被跳过，模式等价于字面量 "ab"（推断类型未剔除空名捕获组，按 object 视图断言）
-		expect(match("ab") as object).toEqual({});
+		// "()" 被跳过并按字面量转义，仅匹配字面 "a()b" 而非 "ab"
+		expect(match("a()b") as object).toEqual({});
+		expect(match("ab")).toBeUndefined();
 		expect(match("axb")).toBeUndefined();
+	});
+
+	it("正则元字符被字面转义，防止注入通配匹配", () => {
+		const dotMatch = createMatch("fruits.(name)");
+		expect(dotMatch("fruits.apple")).toEqual({
+			name: "apple",
+		});
+		// 点号必须匹配字面 "."，不能匹配任意字符
+		expect(dotMatch("fruitsXapple")).toBeUndefined();
+
+		const metaMatch = createMatch("a.*b[0]+(key)");
+		expect(metaMatch("a.*b[0]+val")).toEqual({
+			key: "val",
+		});
+		expect(metaMatch("axxxb000val")).toBeUndefined();
 	});
 
 	it("多捕获组按顺序提取", () => {

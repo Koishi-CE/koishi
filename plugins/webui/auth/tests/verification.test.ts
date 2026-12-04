@@ -42,16 +42,21 @@ async function requestChallenge(
 
 describe("@koishi-ce/plugin-auth", () => {
 	describe("平台验证码登录", () => {
-		it("账户不存在或已绑定同一账户时拒绝", async () => {
+		it("匿名请求不区分账户是否存在，已登录客户端拒绝重复绑定", async () => {
 			const client = new TestClient(service());
+			const unknown = await requestChallenge(client, "404");
+			expect(Object.keys(unknown).sort()).toEqual([
+				"expiredAt",
+				"ticket",
+				"token",
+			]);
 			expect(
 				(
-					await client.call("login/platform", [
-						"mock",
-						"404",
-					])
-				).error,
-			).toContain("找不到此账户");
+					await postAuth("platform", {
+						ticket: unknown.ticket,
+					})
+				).status,
+			).toBe(202);
 
 			const { token, ticket } =
 				await requestChallenge(client);
@@ -77,10 +82,11 @@ describe("@koishi-ce/plugin-auth", () => {
 			const initialListeners =
 				client.socket.closeListenerCount;
 			const challenge = await requestChallenge(client);
-			expect(challenge).toMatchObject({
-				id: aliceId,
-				name: "alice",
-			});
+			expect(Object.keys(challenge).sort()).toEqual([
+				"expiredAt",
+				"ticket",
+				"token",
+			]);
 			const { token: code, ticket } = challenge;
 			expect(ticket).toBeTruthy();
 			expect(
@@ -144,7 +150,7 @@ describe("@koishi-ce/plugin-auth", () => {
 						"222",
 					])
 				).error,
-			).toContain("正在等待绑定验证");
+			).toContain("正在等待验证");
 
 			const user = app.mock.client("222");
 			await user.receive(token);
@@ -224,6 +230,15 @@ describe("@koishi-ce/plugin-auth", () => {
 			expect(previous.socket.closeListenerCount).toBe(
 				previousListeners + 1,
 			);
+			expect(
+				(
+					await current.call("login/platform", [
+						"mock",
+						"111",
+					])
+				).error,
+			).toContain("正在等待验证");
+			await tick(170);
 			const { token, ticket } =
 				await requestChallenge(current);
 			expect(previous.socket.closeListenerCount).toBe(

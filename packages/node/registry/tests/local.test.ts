@@ -172,6 +172,28 @@ describe("resolvePackageJson", () => {
 			);
 		});
 	});
+
+	it("路径穿越防护：拦截非法包名、反斜杠与空字节", async () => {
+		await withDir(async (dir) => {
+			await writePkg(dir, { name: "host-pkg" });
+			await fs.mkdir(join(dir, "node_modules"), {
+				recursive: true,
+			});
+			// 试图经包名穿越到上级目录读取宿主的 package.json
+			expect(() =>
+				resolvePackageJson("@scope/../../", dir),
+			).toThrow();
+			expect(() =>
+				resolvePackageJson("foo/../../", dir),
+			).toThrow();
+			expect(() =>
+				resolvePackageJson("foo\\..\\..", dir),
+			).toThrow();
+			expect(() =>
+				resolvePackageJson("foo\0bar", dir),
+			).toThrow();
+		});
+	});
 });
 
 describe("isResidentInCache", () => {

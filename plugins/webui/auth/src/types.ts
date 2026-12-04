@@ -43,9 +43,8 @@ export interface AuthData extends UserSession {
 /** 登录方式：平台验证码 / 用户密码。 */
 export type LoginType = "platform" | "password";
 
-/** login/platform 事件的返回值：待登录用户信息 + 一次性验证码及其过期时间。 */
-export interface UserLogin
-	extends Pick<User, "id" | "name"> {
+/** login/platform 事件的返回值：一次性验证码及其过期时间。 */
+export interface UserLogin {
 	token: string;
 	expiredAt: number;
 	ticket?: string;
@@ -54,4 +53,4 @@ export interface UserLogin
 /** user/update 事件允许修改的用户字段。 */
 export type UserUpdate = Partial<
 	Pick<User, "name" | "password" | "config">
->;
+> & { oldPassword?: string };

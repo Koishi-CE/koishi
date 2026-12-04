@@ -58,7 +58,7 @@ export default function apply(ctx: Context) {
 			admin: { user: true, upsert: true },
 		})
 		.alias("auth")
-		.userFields(["authority"])
+		.userFields(["id", "authority"])
 		.action(async ({ options, session }, authority) => {
 			if (!session) return;
 			// -u 选项由下方 adminUser 动态注入,不在静态 options 类型中
@@ -139,8 +139,6 @@ function parsePlatform(
  * 差异自动落库），执行完毕后恢复原用户。返回包装了前置 / 后置逻辑的新指令。
  */
 function adminUser(command: Command) {
-	let notFound: boolean;
-
 	/**
 	 * 前置处理：按 -u 选项把 session.user 换成目标用户。
 	 * 目标不存在时用空模板创建观察者（配合 upsert 决定是报错还是建档）；
@@ -157,7 +155,6 @@ function adminUser(command: Command) {
 		const { options, session } = argv;
 		if (!session) return undefined;
 		const { app } = session;
-		notFound = false;
 
 		// 未指定目标用户时，直接作用于当前用户
 		if (!options?.user) return undefined;
@@ -182,7 +179,6 @@ function adminUser(command: Command) {
 		);
 
 		if (!data) {
-			notFound = true;
 			// user 表由内核启动时注册,运行时必然存在,缺失视为致命错误
 			const table = app.model.tables["user"];
 			if (!table)
@@ -199,6 +195,7 @@ function adminUser(command: Command) {
 				},
 				`user ${options.user}`,
 			);
+			return true;
 		} else if (
 			session.user &&
 			session.user.authority <= data.authority
@@ -208,11 +205,12 @@ function adminUser(command: Command) {
 			session.user = observe(
 				data,
 				async (diff) => {
-					await app.database.setUser(
-						platform,
-						userId,
-						diff,
-					);
+					await app.database.set("user", data.id, diff);
+					if (
+						Object.hasOwn(diff, "authority") ||
+						Object.hasOwn(diff, "permissions")
+					)
+						await app.get("auth")?.revokeUser(data.id);
 				},
 				`user ${options.user}`,
 			);
@@ -225,20 +223,24 @@ function adminUser(command: Command) {
 			authority: 3,
 			descPath: "admin.user-option",
 		})
-		.userFields(["authority"])
+		.userFields(["id", "authority"])
 		.action(async (argv, ..._args) => {
 			const { session, next } = argv;
 			if (!session) return;
 			// 该动作仅在会话中被触发,userFields 已保证 session.user 存在
 			if (!session.user) return;
 			const user = session.user;
+			const authorityBefore = user.authority;
 			const output = await setTarget(argv);
-			if (output) return output;
+			if (typeof output === "string") return output;
 			if (!session.user) return;
 			try {
 				const diffKeys = Object.keys(session.user.$diff);
 				const result = await next?.();
-				if (notFound && !command.config.admin?.upsert) {
+				if (
+					output === true &&
+					!command.config.admin?.upsert
+				) {
 					return session.text("admin.user-not-found");
 				} else if (typeof result === "string") {
 					return result;
@@ -250,12 +252,20 @@ function adminUser(command: Command) {
 				) {
 					return session.text("admin.user-unchanged");
 				} else if (
-					session.user !== user &&
-					session.user.authority >= user.authority
+					session.user.authority >= authorityBefore &&
+					(session.user !== user ||
+						session.user.authority !== authorityBefore)
 				) {
 					return session.text("internal.low-authority");
 				}
 				await session.user.$update();
+				if (
+					session.user === user &&
+					user.authority !== authorityBefore
+				)
+					await session.app
+						.get("auth")
+						?.revokeUser(user.id);
 				return session.text("admin.user-updated");
 			} finally {
 				session.user = user;

@@ -142,6 +142,7 @@ describe("@koishi-ce/plugin-auth", () => {
 				{
 					name: "renamed",
 					password: "new-pass",
+					oldPassword: "admin-pass",
 					config: { theme: "dark" },
 				},
 			]);

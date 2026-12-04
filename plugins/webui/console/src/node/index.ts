@@ -321,7 +321,10 @@ class NodeConsole extends Console {
 namespace NodeConsole {
 	/** Vite 开发服务器的文件访问控制（fs.strict / allow / deny）、域名放行（allowedHosts）与热更新 WebSocket 端口（wsPort）。 */
 	export interface Dev {
-		fs: FileSystemServeOptions;
+		// 此配置的 Schema 仅接受布尔值，与 Vite 的其余文件系统选项兼容。
+		fs: Omit<FileSystemServeOptions, "strict"> & {
+			strict?: boolean;
+		};
 		allowedHosts?: string[];
 		wsPort?: number;
 	}

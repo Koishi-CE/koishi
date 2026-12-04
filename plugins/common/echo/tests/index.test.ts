@@ -21,6 +21,13 @@ const app = new App();
 app.plugin(mock);
 app.plugin(echo);
 
+// echo 的 -e / -E / -u / -c 选项要求 authority:3，无库场景下 Fail-Closed 拒绝；
+// 为测试用户显式授予权限以验证选项逻辑
+app.permissions.provide(
+	"authority:3",
+	(_data, session) => session.userId === "123",
+);
+
 const client = app.mock.client("123");
 
 beforeAll(() => app.start());

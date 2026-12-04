@@ -20,6 +20,7 @@ import Scanner, {
 	type RemotePackage,
 } from "@koishi-ce/registry";
 import { compare, satisfies } from "semver";
+import { assertValidPackageName } from "../validation.ts";
 
 /** 归一化后的版本表：版本号 → 依赖元信息（键序即降序，首项为最新版） */
 export type VersionMap = Dict<
@@ -59,6 +60,7 @@ export async function fetchVersions(
 	http: HTTP,
 	name: string,
 ): Promise<VersionMap> {
+	assertValidPackageName(name);
 	const registry = await http.get<Registry>(`/${name}`);
 	// unpublish / 平台下架后的 packument 是 HTTP 200 的骨架响应（无
 	// versions 字段，仅剩 _id / name / time 等元键），按「无可用版本」

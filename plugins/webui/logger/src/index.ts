@@ -50,7 +50,7 @@ class LogProvider extends DataService<Logger.Record[]> {
 	private getWriter: () => FileWriter;
 
 	constructor(ctx: Context, getWriter: () => FileWriter) {
-		super(ctx, "logs", { authority: 4 });
+		super(ctx, "logs", { authority: 4, requireAuth: true });
 		this.getWriter = getWriter;
 
 		ctx.console.addEntry(clientEntry(import.meta.url));

@@ -89,10 +89,25 @@ export class SessionExecutable extends SessionLocalized {
 	 * 4. 预取频道/用户数据（群聊含 permissions、locales 等权限相关字段）；
 	 * 5. 进入指令的 i18n 作用域执行；next 为 true 时只返回结果不发送。
 	 */
+	/** 单条消息插值执行的最大递归深度与总执行预算 */
+	private static readonly MAX_INTERPOLATION_DEPTH = 5;
+	private static readonly MAX_INTERPOLATION_BUDGET = 16;
+
 	override async execute(
 		argv: string | Argv,
 		next?: true | Next,
 	) {
+		return this.executeWithBudget(argv, next, 0, {
+			remaining: SessionExecutable.MAX_INTERPOLATION_BUDGET,
+		});
+	}
+
+	private async executeWithBudget(
+		argv: string | Argv,
+		next: true | Next | undefined,
+		depth: number,
+		budget: { remaining: number },
+	): Promise<h[]> {
 		if (typeof argv === "string") argv = Argv.parse(argv);
 
 		argv.session = this;
@@ -103,7 +118,21 @@ export class SessionExecutable extends SessionLocalized {
 				for (let i = 0; i < inters.length; ++i) {
 					const inter = inters[i];
 					if (!inter) continue;
-					const execution = await this.execute(inter, true);
+					if (
+						depth >=
+							SessionExecutable.MAX_INTERPOLATION_DEPTH ||
+						budget.remaining <= 0
+					) {
+						output.push("");
+						continue;
+					}
+					budget.remaining--;
+					const execution = await this.executeWithBudget(
+						inter,
+						true,
+						depth + 1,
+						budget,
+					);
 					const transformed =
 						await this.transform(execution);
 					output.push(transformed.join(""));

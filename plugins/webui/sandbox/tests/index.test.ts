@@ -12,12 +12,15 @@ import {
 	mock as spy,
 } from "bun:test";
 import {
+	mkdirSync,
 	mkdtempSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
 	type Client,
 	Console,
@@ -47,10 +50,11 @@ class FakeConsole extends Console {
 }
 
 /** 记录下发消息的假浏览器连接（充当 RPC 监听器的 this）。 */
-function createFakeClient() {
+function createFakeClient(authority = 4) {
 	const sent: { type: string; body?: unknown }[] = [];
 	return {
 		client: {
+			auth: { authority, expiredAt: Date.now() + 60_000 },
 			sent,
 			send(payload: { type: string; body?: unknown }) {
 				sent.push(payload);
@@ -114,6 +118,115 @@ beforeAll(() => {
 	return app.start();
 });
 
+describe("sandbox 静态文件边界", () => {
+	const fileApp = new App();
+	const fixture = mkdtempSync(
+		join(tmpdir(), "sandbox-files-"),
+	);
+	const base = join(fixture, "base");
+	const outside = join(fixture, "base-other");
+	const insideFile = join(base, "asset.txt");
+	const outsideFile = join(outside, "fixture.txt");
+	let port: number;
+
+	beforeAll(async () => {
+		mkdirSync(base);
+		mkdirSync(outside);
+		writeFileSync(insideFile, "本地资源");
+		writeFileSync(outsideFile, "边界外的测试数据");
+		symlinkSync(
+			outside,
+			join(base, "external"),
+			"junction",
+		);
+		port = await getFreePort();
+		fileApp.baseDir = base;
+		fileApp.plugin(server, { host: "127.0.0.1", port });
+		fileApp.plugin(
+			FakeConsole as unknown as Plugin.Constructor<App>,
+		);
+		// 鉴权服务桩放行回环测试，鉴权缺失另有用例覆盖。
+		fileApp.provide("auth", {
+			guard:
+				() =>
+				async (
+					_koa: unknown,
+					next: () => Promise<unknown>,
+				) => {
+					await next();
+				},
+		});
+		fileApp.plugin(sandbox, {
+			fileServer: { enabled: true },
+		});
+		await fileApp.start();
+	});
+
+	afterAll(async () => {
+		await fileApp.stop();
+		rmSync(fixture, { recursive: true, force: true });
+	});
+
+	function request(url: string) {
+		return fetch(
+			`http://127.0.0.1:${port}/sandbox/file:${encodeURIComponent(url.slice(5))}`,
+		);
+	}
+
+	it("本地文件与 localhost 可读取，并带有 nosniff", async () => {
+		const url = pathToFileURL(insideFile).href;
+		for (const value of [
+			url,
+			url.replace("file://", "file://localhost"),
+		]) {
+			const response = await request(value);
+			expect(response.status).toBe(200);
+			expect(
+				response.headers.get("X-Content-Type-Options"),
+			).toBe("nosniff");
+			expect(
+				response.headers.get("Content-Type"),
+			).toContain("text/plain");
+			expect(await response.text()).toBe("本地资源");
+		}
+	});
+
+	it("拒绝外部绝对路径、父目录穿越与链接逃逸", async () => {
+		for (const url of [
+			pathToFileURL(outsideFile).href,
+			`${pathToFileURL(base).href}/../base-other/fixture.txt`,
+			pathToFileURL(join(base, "external", "fixture.txt"))
+				.href,
+		]) {
+			expect((await request(url)).status).toBe(403);
+		}
+	});
+
+	it("拒绝远程 file 主机、无主机的 UNC 路径及 Windows 其他盘符", async () => {
+		const drive = base.startsWith("Z:") ? "Y" : "Z";
+		for (const url of [
+			"file://fixture.invalid/share/sample.txt",
+			"file:////fixture.invalid/share/sample.txt",
+			`file:///${drive}:/outside.txt`,
+		]) {
+			expect((await request(url)).status).toBe(403);
+		}
+	});
+
+	it("不存在的文件和目录请求返回 404", async () => {
+		for (const filename of [
+			join(base, "missing.txt"),
+			join(insideFile, "missing.txt"),
+			base,
+		]) {
+			expect(
+				(await request(pathToFileURL(filename).href))
+					.status,
+			).toBe(404);
+		}
+	});
+});
+
 afterAll(async () => {
 	await app.stop();
 	delete (Logger.levels as Record<string, number>)[
@@ -133,8 +246,121 @@ describe("sandbox 插件", () => {
 			"sandbox/set-user",
 			"sandbox/response",
 		]) {
-			expect(app.console.listeners[event]).toBeDefined();
+			expect(app.console.listeners[event]).toMatchObject({
+				authority: 4,
+				requireAuth: true,
+			});
 		}
+	});
+
+	it("仅允许操作沙盒平台及低权限的独立沙盒账户", async () => {
+		const { client, sent } = createFakeClient();
+		const real = await app.database.createUser(
+			"mock",
+			"sandbox-boundary",
+			{ authority: 1 },
+		);
+		const admin = await app.database.createUser(
+			"sandbox:protected",
+			"admin",
+			{ authority: 4 },
+		);
+		const local = await app.database.createUser(
+			"sandbox:protected",
+			"local",
+			{ authority: 1 },
+		);
+		for (const [event, args] of [
+			[
+				"sandbox/send-message",
+				["mock", "sandbox-boundary", "#main", "测试"],
+			],
+			[
+				"sandbox/delete-message",
+				["mock", "sandbox-boundary", "#main", "消息"],
+			],
+			["sandbox/get-user", [null, "sandbox-boundary"]],
+			[
+				"sandbox/set-user",
+				["mock", "sandbox-boundary", null],
+			],
+		] as const) {
+			await expect(
+				call(event, client, ...args),
+			).rejects.toThrow("只能操作沙盒平台");
+		}
+		expect(sent).toHaveLength(0);
+		expect(
+			await app.database.get("user", real.id, [
+				"authority",
+			]),
+		).toEqual([{ authority: 1 }]);
+		for (const data of [
+			{ id: admin.id },
+			{ password: "测试" },
+			{ permissions: ["测试"] },
+			{ authority: 4 },
+			{ authority: -1 },
+			{ authority: 1.5 },
+		]) {
+			await expect(
+				call(
+					"sandbox/set-user",
+					client,
+					"sandbox:protected",
+					"local",
+					data,
+				),
+			).rejects.toThrow();
+		}
+		await expect(
+			call(
+				"sandbox/set-user",
+				client,
+				"sandbox:protected",
+				"admin",
+				null,
+			),
+		).rejects.toThrow("权限不足");
+		await expect(
+			call(
+				"sandbox/send-message",
+				client,
+				"sandbox:protected",
+				"admin",
+				"#main",
+				"测试",
+			),
+		).rejects.toThrow("权限不足");
+		expect(
+			await call(
+				"sandbox/get-user",
+				client,
+				"sandbox:protected",
+				"local",
+			),
+		).toEqual({ authority: 1 });
+		await app.database.set(
+			"binding",
+			{ platform: "sandbox:protected", pid: "local" },
+			{ aid: real.id },
+		);
+		await expect(
+			call(
+				"sandbox/set-user",
+				client,
+				"sandbox:protected",
+				"local",
+				{ authority: 2 },
+			),
+		).rejects.toThrow("权限不足");
+		expect(
+			await app.database.get(
+				"user",
+				[admin.id, local.id],
+				["authority"],
+			),
+		).toEqual([{ authority: 4 }, { authority: 1 }]);
 	});
 
 	it("send-message 回显消息并派发沙盒会话", async () => {

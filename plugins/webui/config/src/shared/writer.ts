@@ -14,9 +14,13 @@
  * 多个辅助函数（insertKey / rename / dropKey）都围绕"在保持键顺序的
  * 前提下增删改键"这一目标实现。
  */
-import { DataService } from "@koishi-ce/console";
+import {
+	type Client,
+	DataService,
+} from "@koishi-ce/console";
 import {
 	type Context,
+	getServiceContext,
 	Logger,
 	remove,
 } from "@koishi-ce/koishi";
@@ -29,8 +33,61 @@ import {
 
 // manager/* 事件的签名合并见同目录 console-events.ts（唯一权威定义）
 import type {} from "./console-events.ts";
+import {
+	isPackageName,
+	type PackageProvider,
+} from "./packages.ts";
 
 const logger = new Logger("loader");
+const unsafeKeys = new Set([
+	"__proto__",
+	"constructor",
+	"prototype",
+]);
+
+function record(
+	value: unknown,
+): Record<string, unknown> | undefined {
+	return value && typeof value === "object"
+		? (value as Record<string, unknown>)
+		: undefined;
+}
+
+function pluginName(key: string) {
+	return (key.split(":", 1)[0] ?? "").replace(/^~/, "");
+}
+
+function validateValues(
+	value: unknown,
+	previous: unknown,
+	privileged: boolean,
+) {
+	if (
+		!privileged &&
+		value !== previous &&
+		typeof value === "string" &&
+		value.includes("${{")
+	)
+		throw new Error("只有超级管理员可以修改配置表达式。");
+	for (const [key, item] of Object.entries(
+		record(value) ?? {},
+	)) {
+		if (unsafeKeys.has(key))
+			throw new Error("配置包含无效键名。");
+		const before = record(previous)?.[key];
+		if (
+			!privileged &&
+			key === "$if" &&
+			item !== before &&
+			item != null &&
+			typeof item !== "boolean"
+		)
+			throw new Error(
+				"只有超级管理员可以修改插件启用条件。",
+			);
+		validateValues(item, before, privileged);
+	}
+}
 
 /**
  * 从 plugins 配置中摘除指定的键（兼容 `~` 前缀的停用态键），返回以该键
@@ -60,17 +117,26 @@ export class ConfigWriter extends DataService<Context.Config> {
 	protected loader: Loader;
 
 	constructor(ctx: Context) {
-		super(ctx, "config", { authority: 4 });
+		super(ctx, "config", {
+			authority: 4,
+			requireAuth: true,
+		});
 		this.loader = ctx.loader;
+		const writer = this;
 
 		// 全局配置保存：整份替换 koishi 配置后触发应用全量重载
 		ctx.console.addListener(
 			"manager/app-reload",
-			(config) => {
+			async function (this: Client, config) {
+				validateValues(
+					config,
+					writer.loader.config,
+					writer.isSuperAdmin(this),
+				);
 				// 前端提交的整份应用配置（全局设置表单的产物），按声明收窄
-				return this.reloadApp(config as Context.Config);
+				return writer.reloadApp(config as Context.Config);
 			},
-			{ authority: 4 },
+			{ authority: 4, requireAuth: true },
 		);
 
 		// 其余五个事件签名各异，这里统一注册：转发到同名方法并统一错误处理
@@ -83,23 +149,178 @@ export class ConfigWriter extends DataService<Context.Config> {
 		] as const) {
 			ctx.console.addListener(
 				`manager/${key}`,
-				async (...args: unknown[]) => {
+				async function (this: Client, ...args: unknown[]) {
+					writer.checkMutation(this, key, args);
 					try {
 						// 五个方法签名各异,统一视为泛化调用目标后 apply
-						const action = this[key] as (
+						const action = writer[key] as (
 							...args: unknown[]
 						) => Promise<void>;
-						await action.apply(this, args);
+						await action.apply(writer, args);
 					} catch (error) {
 						logger.error(error);
 						throw new Error("failed");
 					}
 				},
-				{ authority: 4 },
+				{ authority: 4, requireAuth: true },
 			);
 		}
 
 		ctx.on("config", () => this.refresh());
+	}
+
+	private isSuperAdmin(client: Client) {
+		const auth = client?.auth;
+		return (
+			!!auth &&
+			auth.authority >= 5 &&
+			auth.expiredAt > Date.now()
+		);
+	}
+
+	private isAuthNode(
+		key: string,
+		value: unknown,
+		ctx?: Context,
+	): boolean {
+		const name = pluginName(key);
+		const authName =
+			/(?:^|[\\/])(?:koishi-plugin-|plugin-)?auth$/;
+		if (authName.test(name)) return true;
+		const packages = this.ctx.console.services.packages as
+			| PackageProvider
+			| undefined;
+		if (
+			packages &&
+			Object.entries(packages.pathKeys).some(
+				([pkg, path]) =>
+					path === name && authName.test(pkg),
+			)
+		)
+			return true;
+		if (
+			Object.hasOwn(
+				record(record(value)?.["admin"]) ?? {},
+				"password",
+			)
+		)
+			return true;
+		const auth = this.ctx.get("auth");
+		if (!auth || !ctx) return false;
+		const authScope = getServiceContext(auth)?.scope;
+		const fork = (ctx.scope as LoaderScope)[
+			Loader.kRecord
+		]?.[key];
+		return !!fork && fork.runtime === authScope?.runtime;
+	}
+
+	private containsAuth(
+		key: string,
+		value: unknown,
+		ctx?: Context,
+	): boolean {
+		if (this.isAuthNode(key, value, ctx)) return true;
+		if (pluginName(key) !== "group") return false;
+		const child =
+			ctx &&
+			(ctx.scope as LoaderScope)[Loader.kRecord]?.[key]
+				?.ctx;
+		return Object.entries(record(value) ?? {}).some(
+			([key, item]) =>
+				!key.startsWith("$") &&
+				this.containsAuth(key, item, child),
+		);
+	}
+
+	private checkPluginKey(
+		key: string,
+		parent: Record<string, unknown>,
+		privileged: boolean,
+	) {
+		const name = pluginName(key);
+		if (
+			!name ||
+			key.startsWith("$") ||
+			unsafeKeys.has(name)
+		)
+			throw new Error("插件配置键无效。");
+		if (
+			privileged ||
+			isPackageName(name) ||
+			Object.hasOwn(parent, key) ||
+			Object.hasOwn(parent, `~${key}`)
+		)
+			return;
+		const packages = this.ctx.console.services.packages as
+			| PackageProvider
+			| undefined;
+		if (!packages?.knownPaths.has(name))
+			throw new Error("插件路径未收录。");
+	}
+
+	private checkMutation(
+		client: Client,
+		action: string,
+		args: unknown[],
+	) {
+		const [parent, key, value] = args;
+		if (typeof parent !== "string")
+			throw new Error("插件路径无效。");
+		const privileged = this.isSuperAdmin(client);
+		if (action === "meta") {
+			const [config, target, ctx] =
+				this.resolveConfig(parent);
+			validateValues(key, config[target], privileged);
+			if (
+				!privileged &&
+				this.containsAuth(target, config[target], ctx)
+			)
+				throw new Error("只有超级管理员可以修改认证配置。");
+			return;
+		}
+		if (typeof key !== "string")
+			throw new Error("插件配置键无效。");
+		const scope = this.resolveFork(parent);
+		if (!scope) throw new Error("plugin not found");
+		this.checkPluginKey(key, scope.config, privileged);
+		const currentKey = Object.hasOwn(scope.config, key)
+			? key
+			: `~${key}`;
+		const current = scope.config[currentKey];
+		const changesConfig =
+			action === "reload" || action === "unload";
+		if (
+			!privileged &&
+			(this.containsAuth(currentKey, current, scope.ctx) ||
+				(changesConfig && this.containsAuth(key, value)))
+		)
+			throw new Error("只有超级管理员可以修改认证配置。");
+		if (!changesConfig) return;
+		validateValues(value, current, privileged);
+		if (pluginName(key) === "group") {
+			this.checkGroupKeys(
+				record(value),
+				record(current),
+				privileged,
+			);
+		}
+	}
+
+	private checkGroupKeys(
+		next: Record<string, unknown> | undefined,
+		previous: Record<string, unknown> | undefined,
+		privileged: boolean,
+	) {
+		for (const [key, value] of Object.entries(next ?? {})) {
+			if (key.startsWith("$")) continue;
+			this.checkPluginKey(key, previous ?? {}, privileged);
+			if (pluginName(key) === "group")
+				this.checkGroupKeys(
+					record(value),
+					record(previous?.[key]),
+					privileged,
+				);
+		}
 	}
 
 	/**
@@ -115,7 +336,8 @@ export class ConfigWriter extends DataService<Context.Config> {
 	 */
 	getGroup(
 		plugins: Record<string, unknown> | undefined,
-		ctx: Context,
+		ctx: Context | undefined,
+		hideAuth = false,
 	) {
 		const result = { ...plugins };
 		for (const key in plugins ?? {}) {
@@ -124,10 +346,11 @@ export class ConfigWriter extends DataService<Context.Config> {
 			const value = plugins?.[key] as
 				| Record<string, unknown>
 				| undefined;
-			const name = (key.split(":", 1)[0] ?? "").replace(
-				/^~/,
-				"",
-			);
+			const name = pluginName(key);
+			if (hideAuth && this.isAuthNode(key, value, ctx)) {
+				delete result[key];
+				continue;
+			}
 
 			if (!this.loader.isTruthyLike(value?.["$if"])) {
 				// $if-disabled 的插件不应显示在配置树中
@@ -137,25 +360,29 @@ export class ConfigWriter extends DataService<Context.Config> {
 			}
 
 			// 处理插件分组：分组本身是个子上下文，需要递归
-			const fork = (ctx.scope as LoaderScope)[
-				Loader.kRecord
-			]?.[key];
-			if (!fork) continue;
+			const fork = (
+				ctx?.scope as LoaderScope | undefined
+			)?.[Loader.kRecord]?.[key];
 			if (name === "group") {
-				result[key] = this.getGroup(value, fork.ctx);
+				result[key] = this.getGroup(
+					value,
+					fork?.ctx,
+					hideAuth,
+				);
 			}
 		}
 		return result;
 	}
 
 	/** 数据服务读取入口：返回去除敏感内部键后的整份应用配置。 */
-	override async get() {
+	override async get(_forced?: boolean, client?: Client) {
 		const result: Context.Config = {
 			...this.loader.config,
 		};
 		result.plugins = this.getGroup(
 			result.plugins,
 			this.loader.entry,
+			!!client && !this.isSuperAdmin(client),
 		);
 		return result;
 	}
@@ -191,7 +418,12 @@ export class ConfigWriter extends DataService<Context.Config> {
 		for (const main of this.ctx.registry.values()) {
 			for (const fork of main.children) {
 				// fork 的 key 由 loader 写入(ForkScope 类型上没有该属性)
-				if ((fork as LoaderScope).key === ident)
+				const ref = this.loader.getRefName(fork);
+				if (
+					(fork as LoaderScope).key === ident &&
+					ref &&
+					pluginName(ref) === "group"
+				)
 					return fork;
 			}
 		}
@@ -210,12 +442,18 @@ export class ConfigWriter extends DataService<Context.Config> {
 		ident: string,
 		config: Record<string, unknown> | undefined = this
 			.loader.config.plugins,
-	): [Record<string, unknown>, string] {
+		ctx: Context | undefined = this.loader.entry,
+	): [
+		Record<string, unknown>,
+		string,
+		Context | undefined,
+	] {
 		if (config) {
 			for (const key in config) {
+				if (key.startsWith("$")) continue;
 				const name = key.split(":", 1)[0] ?? "";
 				if (key.slice(name.length + 1) === ident)
-					return [config, key];
+					return [config, key, ctx];
 				if (name === "group" || name === "~group") {
 					try {
 						return this.resolveConfig(
@@ -223,6 +461,9 @@ export class ConfigWriter extends DataService<Context.Config> {
 							config[key] as
 								| Record<string, unknown>
 								| undefined,
+							(ctx?.scope as LoaderScope | undefined)?.[
+								Loader.kRecord
+							]?.[key]?.ctx,
 						);
 					} catch {}
 				}
@@ -244,6 +485,15 @@ export class ConfigWriter extends DataService<Context.Config> {
 		ident: string,
 		config: Record<string, unknown>,
 	) {
+		if (
+			!record(config) ||
+			Array.isArray(config) ||
+			Object.keys(config).some(
+				(key) =>
+					!key.startsWith("$") || unsafeKeys.has(key),
+			)
+		)
+			throw new Error("只允许修改以 $ 开头的元数据键。");
 		const [parent, key] = this.resolveConfig(ident);
 		const target = parent[key] as Record<string, unknown>;
 		for (const key of Object.keys(config)) {

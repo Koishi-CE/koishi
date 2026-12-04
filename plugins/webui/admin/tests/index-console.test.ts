@@ -263,10 +263,15 @@ describe("Admin RPC 监听器转发", () => {
 	it("全部 admin/* 监听器转发到服务方法", async () => {
 		const listen = (name: string) => {
 			const listener = app.console.listeners[name];
-			expect(listener).toBeDefined();
-			return listener?.callback as (
-				...args: unknown[]
-			) => Promise<unknown>;
+			expect(listener).toMatchObject({
+				authority: 4,
+				requireAuth: true,
+			});
+			return (...args: unknown[]) =>
+				listener?.callback.call(
+					{ auth: { authority: 4 } } as never,
+					...(args as never[]),
+				);
 		};
 		const gid = (await listen("admin/create-group")(
 			"RPC组",

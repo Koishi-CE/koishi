@@ -1,5 +1,21 @@
 # @koishi-ce/plugin-explorer
 
+## 1.2.7
+
+### Patch Changes
+
+- Updated dependencies [10a6699]
+  - @koishi-ce/console@1.1.4
+  - @koishi-ce/plugin-console@1.4.9
+
+## 1.2.6
+
+### Patch Changes
+
+- caaf4ef: 收紧控制台文件管理与翻译回写的鉴权及目录边界，限制沙盒静态文件服务的访问范围，并校验控制台页头注入的属性名及混合大小写标签。
+- Updated dependencies [caaf4ef]
+  - @koishi-ce/plugin-console@1.4.8
+
 ## 1.2.5
 
 ### Patch Changes

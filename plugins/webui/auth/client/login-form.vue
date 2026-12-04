@@ -7,7 +7,6 @@
     <template v-if="user">
       <h1 v-if="store.user"><span>平台账户绑定</span></h1>
       <h1 v-else><span>平台账户登录</span></h1>
-      <p class="hint">欢迎你，{{ user.name || 'Koishi 用户' }}！</p>
       <p class="hint">请用上述账号将下面的验证码发送给任意正在运行的机器人</p>
       <p class="token">{{ user.token }}</p>
       <div class="control">

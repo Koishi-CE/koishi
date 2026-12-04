@@ -13,6 +13,7 @@
  */
 
 import {
+	type Client,
 	clientEntry,
 	DataService,
 } from "@koishi-ce/console";
@@ -26,6 +27,7 @@ import {
 	makeArray,
 	omit,
 	Schema,
+	type User,
 } from "@koishi-ce/koishi";
 import { deserialize, serialize } from "./utils.ts";
 
@@ -79,6 +81,34 @@ export interface DatabaseInfo extends Driver.Stats {
 	tables: Dict<TableInfo>;
 }
 
+const authTables = new Set(["user", "token", "binding"]);
+const permissionTables = new Set(["group", "perm_track"]);
+const writes = new Set<Methods>([
+	"set",
+	"create",
+	"remove",
+	"upsert",
+]);
+
+function touchesAuthTable(
+	ctx: Context,
+	table: string,
+	seen = new Set<string>(),
+): boolean {
+	if (authTables.has(table)) return true;
+	if (seen.has(table)) return false;
+	seen.add(table);
+	const model = ctx.model.tables[table];
+	return (
+		!!model &&
+		Object.values(model.fields).some(
+			(field) =>
+				field?.relation &&
+				touchesAuthTable(ctx, field.relation.table, seen),
+		)
+	);
+}
+
 class DatabaseProvider extends DataService<DatabaseInfo> {
 	static override inject = ["console", "database"];
 
@@ -96,27 +126,53 @@ class DatabaseProvider extends DataService<DatabaseInfo> {
 	 * @param name 数据库方法名
 	 * @param refresh 调用完成后是否刷新全库概览
 	 */
-	addListener(name: Methods, refresh = false) {
+	addListener(
+		name: Exclude<Methods, "drop">,
+		refresh = false,
+	) {
+		const provider = this;
 		this.ctx.console.addListener(
 			`database/${name}`,
-			async (...args: string[]) => {
+			async function (this: Client, ...args: string[]) {
+				const { ctx } = provider;
 				// map 回调会透传 index，收敛为单参调用（deserialize 的
 				// 第二参数是 binary 复活器，透传会被误当索引）
 				const callargs = args.map((str) =>
 					deserialize(str),
 				);
+				const [table] = callargs;
+				let sensitive = false;
+				if (name !== "stats") {
+					if (
+						typeof table !== "string" ||
+						!Object.hasOwn(ctx.model.tables, table)
+					)
+						throw new Error("数据表不存在。");
+					sensitive =
+						touchesAuthTable(ctx, table) ||
+						(writes.has(name) &&
+							permissionTables.has(table));
+					if (
+						(name === "eval" || sensitive) &&
+						(await ctx.console.isUnauthorized(this, {
+							authority: 5,
+							requireAuth: true,
+						}))
+					)
+						throw new Error("权限不足。");
+				}
 				if (name === "set" || name === "remove") {
 					// Mongo 等驱动的主键是包装类型，查询条件须先经其构造器包装
-					const table = (await this.get()).tables[
+					const info = (await provider.get()).tables[
 						callargs[0] as string
 					];
-					if (table?.HookObjectId) {
+					if (info?.HookObjectId) {
 						const row = callargs[1] as Record<
 							string,
 							unknown
 						>;
-						const key = table.primary[0] as string;
-						row[key] = new table.HookObjectId(row[key]);
+						const key = info.primary[0] as string;
+						row[key] = new info.HookObjectId(row[key]);
 					}
 				}
 				// 各方法形参各异且经反序列化后类型不可知，统一按动态调用处理。
@@ -124,23 +180,84 @@ class DatabaseProvider extends DataService<DatabaseInfo> {
 				// get 首行即 this.select），取出引用裸调会丢 this 直接抛
 				// TypeError，前端表现为整表空白
 				// biome-ignore lint/plugin/no-double-cast: R4 RPC 动态分发边界：方法集有限但参数经反序列化为 unknown[]，unknown 函数视图是正确终点；switch 展开仍须逐方法断言纯噪音
-				const database = this.ctx
-					.database as unknown as Record<
+				const database = ctx.database as unknown as Record<
 					Methods,
 					(...args: unknown[]) => Promise<unknown>
 				>;
-				const result = await database[name](...callargs);
-				if (refresh) void this.refresh();
+				const revoke =
+					table === "user" && writes.has(name)
+						? ctx.get("auth")
+						: undefined;
+				const ids = new Set<number>();
+				if (revoke) {
+					if (name === "set" || name === "remove") {
+						const users = await ctx.database.get(
+							"user",
+							callargs[1] as Parameters<
+								Context["database"]["get"]
+							>[1],
+							["id"],
+						);
+						for (const { id } of users) ids.add(id);
+						callargs[1] = [...ids];
+					} else if (name === "upsert") {
+						const [, rows, keys] = callargs;
+						const index = makeArray(keys);
+						if (
+							keys !== undefined &&
+							(index.length !== 1 || index[0] !== "id")
+						)
+							throw new Error(
+								"批量更新用户只支持 id 主键。",
+							);
+						if (!Array.isArray(rows))
+							throw new Error("用户批量更新必须提交数组。");
+						for (const row of rows as Partial<User>[]) {
+							if (
+								!row ||
+								row.id === undefined ||
+								!Number.isSafeInteger(row.id)
+							)
+								throw new Error(
+									"批量更新用户必须提交有效 id。",
+								);
+							ids.add(row.id);
+						}
+					}
+				}
+				let result: unknown;
+				try {
+					result = await database[name](...callargs);
+				} finally {
+					if (revoke) {
+						if (name === "create" && result)
+							ids.add((result as User).id);
+						await Promise.all(
+							[...ids].map((id) => revoke.revokeUser(id)),
+						);
+					} else if (
+						typeof table === "string" &&
+						sensitive &&
+						writes.has(name) &&
+						!authTables.has(table)
+					) {
+						await ctx.get("auth")?.revokeAllUsers();
+					}
+				}
+				if (refresh) void provider.refresh();
 				return result === undefined
 					? undefined
 					: serialize(result);
 			},
-			{ authority: 4 },
+			{ authority: 4, requireAuth: true },
 		);
 	}
 
 	constructor(ctx: Context) {
-		super(ctx, "database", { authority: 4 });
+		super(ctx, "database", {
+			authority: 4,
+			requireAuth: true,
+		});
 
 		ctx.console.addEntry(clientEntry(import.meta.url));
 

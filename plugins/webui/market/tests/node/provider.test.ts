@@ -34,21 +34,23 @@ afterAll(stopApp);
 
 describe("market 插件", () => {
 	it("注册三个数据服务与浏览器监听器", () => {
-		expect(
-			app.get("console.services.market"),
-		).toBeDefined();
-		expect(
-			app.get("console.services.dependencies"),
-		).toBeDefined();
-		expect(
-			app.get("console.services.registry"),
-		).toBeDefined();
-		expect(
-			app.console.listeners["market/install"],
-		).toBeDefined();
-		expect(
-			app.console.listeners["market/registry"],
-		).toBeDefined();
+		const options = { authority: 4, requireAuth: true };
+		for (const name of [
+			"market",
+			"dependencies",
+			"registry",
+		] as const)
+			expect(
+				app.console.services[name]?.options,
+			).toMatchObject(options);
+		for (const name of [
+			"market/install",
+			"market/registry",
+			"market/refresh",
+		])
+			expect(app.console.listeners[name]).toMatchObject(
+				options,
+			);
 	});
 
 	it("resolveName 解析插件短名的候选全名", () => {
@@ -393,6 +395,12 @@ describe("MarketProvider 市场数据服务", () => {
 		).toBe(timestamp);
 		// 将时间戳回拨到窗口外，连接事件重新触发 start（异步监听，稍等）
 		(svc as Record<string, unknown>)["_timestamp"] = 0;
+		app.emit("console/connection", fakeClient as never);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(
+			(svc as Record<string, unknown>)["_timestamp"],
+		).toBe(0);
+		app.provide("auth", {});
 		app.emit("console/connection", fakeClient as never);
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(

@@ -14,7 +14,14 @@
  */
 
 import { createReadStream } from "node:fs";
-import { extname } from "node:path";
+import { realpath, stat } from "node:fs/promises";
+import {
+	extname,
+	isAbsolute,
+	relative,
+	resolve,
+	sep,
+} from "node:path";
 import {
 	type Client,
 	clientEntry,
@@ -27,7 +34,6 @@ import {
 	Random,
 	Schema,
 	type Universal,
-	type User,
 } from "@koishi-ce/koishi";
 import type {} from "@koishi-ce/plugin-server";
 import zhCN from "../locales/zh-CN.yml";
@@ -72,14 +78,28 @@ declare module "@koishi-ce/console" {
 			this: Client,
 			platform: string,
 			pid: string,
-		): Promise<User | undefined>;
+		): Promise<SandboxUser | undefined>;
 		"sandbox/set-user"(
 			this: Client,
 			platform: string,
 			pid: string,
-			data: Partial<User> | null,
+			data: Partial<SandboxUser> | null,
 		): Promise<void>;
 	}
+}
+
+interface SandboxUser {
+	authority: number;
+}
+
+function assertSandboxPlatform(
+	platform: unknown,
+): asserts platform is string {
+	if (
+		typeof platform !== "string" ||
+		!platform.startsWith("sandbox:")
+	)
+		throw new Error("只能操作沙盒平台。");
 }
 
 /** 沙盒消息：浏览器与 node 侧之间传递的一条聊天记录。 */
@@ -125,7 +145,10 @@ class SandboxService extends DataService<Dict<number>> {
 	static override inject = ["database"];
 
 	constructor(ctx: Context) {
-		super(ctx, "sandbox");
+		super(ctx, "sandbox", {
+			authority: 4,
+			requireAuth: true,
+		});
 	}
 
 	override async get() {
@@ -136,7 +159,11 @@ class SandboxService extends DataService<Dict<number>> {
 			})
 			.execute();
 		return Object.fromEntries(
-			data.map(({ platform, count }) => [platform, count]),
+			data
+				.filter(({ platform }) =>
+					platform.startsWith("sandbox:"),
+				)
+				.map(({ platform, count }) => [platform, count]),
 		);
 	}
 }
@@ -148,6 +175,67 @@ export function apply(ctx: Context, config: Config) {
 	ctx.console.addEntry(clientEntry(import.meta.url));
 
 	const bots: Dict<SandboxBot> = {};
+
+	const resolveUser = async (
+		client: Client,
+		platform: string,
+		pid: string,
+	) => {
+		assertSandboxPlatform(platform);
+		if (typeof pid !== "string" || !pid)
+			throw new Error("沙盒用户标识无效。");
+		const auth = client.auth;
+		if (
+			!auth ||
+			!(auth.authority >= 4) ||
+			auth.expiredAt <= Date.now()
+		)
+			throw new Error("权限不足。");
+		const database = ctx.get("database");
+		const [binding] = database
+			? await database.get("binding", { platform, pid }, [
+					"aid",
+					"bid",
+				])
+			: [];
+		const [user] =
+			database && binding
+				? await database.get("user", binding.aid, [
+						"id",
+						"authority",
+					])
+				: [];
+		if (database && binding) {
+			if (
+				!user ||
+				binding.aid !== binding.bid ||
+				!(user.authority < auth.authority)
+			)
+				throw new Error("权限不足。");
+			const bindings = await database.get(
+				"binding",
+				{
+					$or: [{ aid: user.id }, { bid: user.id }],
+				},
+				["platform", "pid", "aid", "bid"],
+			);
+			if (
+				bindings.some(
+					(binding) =>
+						binding.platform !== platform ||
+						binding.pid !== pid ||
+						binding.aid !== binding.bid,
+				)
+			)
+				throw new Error("权限不足。");
+		}
+		if (
+			client.auth !== auth ||
+			auth.expiredAt <= Date.now()
+		)
+			throw new Error("登录状态已失效。");
+		return { auth, database, user };
+	};
 
 	/**
 	 * 构造一条标准化的 Universal.Event：
@@ -195,6 +283,7 @@ export function apply(ctx: Context, config: Config) {
 			content,
 			quote,
 		) {
+			await resolveUser(this, platform, userId);
 			const bot = ensureBot(platform, this);
 			const id = Random.id();
 			this.send({
@@ -222,13 +311,14 @@ export function apply(ctx: Context, config: Config) {
 			session.content = content;
 			bot.dispatch(session);
 		},
-		{ authority: 4 },
+		{ authority: 4, requireAuth: true },
 	);
 
 	// 浏览器删除消息：以 message-deleted 事件派发，触发相关的监听插件
 	ctx.console.addListener(
 		"sandbox/delete-message",
 		async function (platform, userId, channel, messageId) {
+			await resolveUser(this, platform, userId);
 			const bot = ensureBot(platform, this);
 			const session = bot.session(
 				createEvent(userId, channel),
@@ -237,26 +327,26 @@ export function apply(ctx: Context, config: Config) {
 			session.messageId = messageId;
 			bot.dispatch(session);
 		},
-		{ authority: 4 },
+		{ authority: 4, requireAuth: true },
 	);
 
 	// 查询沙盒用户：无绑定记录时按 authority 1 现场创建
 	ctx.console.addListener(
 		"sandbox/get-user",
-		async (platform, pid) => {
-			const database = ctx.get("database");
-			if (!database) return;
-			const [binding] = await database.get(
-				"binding",
-				{ platform, pid },
-				["aid"],
+		async function (platform, pid) {
+			const { database, user } = await resolveUser(
+				this,
+				platform,
+				pid,
 			);
-			if (binding) return database.getUser(platform, pid);
-			return database.createUser(platform, pid, {
+			if (!database) return;
+			if (user) return { authority: user.authority };
+			await database.createUser(platform, pid, {
 				authority: 1,
 			});
+			return { authority: 1 };
 		},
-		{ authority: 4 },
+		{ authority: 4, requireAuth: true },
 	);
 
 	// 写入沙盒用户：data 为空对象表示"用户进入频道"（guild-member-added），
@@ -264,6 +354,70 @@ export function apply(ctx: Context, config: Config) {
 	ctx.console.addListener(
 		"sandbox/set-user",
 		async function (platform, pid, data) {
+			const { auth, database, user } = await resolveUser(
+				this,
+				platform,
+				pid,
+			);
+			if (
+				data !== null &&
+				(!data ||
+					typeof data !== "object" ||
+					Array.isArray(data) ||
+					Object.keys(data).some(
+						(key) => key !== "authority",
+					))
+			)
+				throw new Error("只允许设置沙盒用户的权限等级。");
+			const authority = data?.authority;
+			if (
+				authority !== undefined &&
+				(!Number.isSafeInteger(authority) ||
+					authority < 0 ||
+					authority >= auth.authority)
+			)
+				throw new Error(
+					"沙盒用户的权限等级必须低于当前账户。",
+				);
+			if (database) {
+				if (user && data === null) {
+					await database.withTransaction(
+						async (database) => {
+							const result = await database.remove("user", {
+								id: user.id,
+								authority: { $lt: auth.authority },
+							});
+							if (result.removed !== 1)
+								throw new Error("权限不足。");
+							await database.remove("binding", {
+								platform,
+								pid,
+								aid: user.id,
+								bid: user.id,
+							});
+						},
+					);
+					await ctx.get("auth")?.revokeUser(user.id);
+				} else if (!user && data !== null) {
+					await database.createUser(platform, pid, {
+						authority: authority ?? 1,
+					});
+				} else if (
+					user &&
+					authority !== undefined &&
+					authority !== user.authority
+				) {
+					await database.set(
+						"user",
+						{
+							id: user.id,
+							authority: { $lt: auth.authority },
+						},
+						{ authority },
+					);
+					await ctx.get("auth")?.revokeUser(user.id);
+				}
+			}
 			const bot = ensureBot(platform, this);
 			const session = bot.session(createEvent(pid, "#"));
 			if (data) {
@@ -276,32 +430,8 @@ export function apply(ctx: Context, config: Config) {
 				session.type = "guild-member-removed";
 				bot.dispatch(session);
 			}
-			const database = ctx.get("database");
-			if (!database) return;
-			const [binding] = await database.get(
-				"binding",
-				{ platform, pid },
-				["aid"],
-			);
-			if (!binding) {
-				if (!data) return;
-				await database.createUser(platform, pid, {
-					authority: 1,
-					...data,
-				});
-			} else if (!data) {
-				await database.remove("user", binding.aid);
-				await database.remove("binding", { platform, pid });
-			} else {
-				await database.upsert("user", [
-					{
-						id: binding.aid,
-						...data,
-					},
-				]);
-			}
 		},
-		{ authority: 4 },
+		{ authority: 4, requireAuth: true },
 	);
 
 	// 浏览器对 sandbox/request 的应答：转成应用级事件,由 SandboxBot.request 的事件等待方消费
@@ -310,7 +440,7 @@ export function apply(ctx: Context, config: Config) {
 		(nonce, data) => {
 			ctx.emit("sandbox/response", nonce, data);
 		},
-		{ authority: 4 },
+		{ authority: 4, requireAuth: true },
 	);
 
 	// 新连接接入时清理其名下已失联的沙盒 bot（页面刷新 / 断线重连场景）
@@ -339,8 +469,54 @@ export function apply(ctx: Context, config: Config) {
 				const { url } = koa.params;
 				// 路由参数 :url(file:.+) 必然存在，此守卫仅为收窄类型
 				if (!url) return;
-				koa.type = extname(url);
-				koa.body = createReadStream(Bun.fileURLToPath(url));
+				let filename: string;
+				try {
+					const parsed = new URL(url);
+					if (
+						parsed.protocol !== "file:" ||
+						(parsed.hostname &&
+							parsed.hostname !== "localhost") ||
+						parsed.pathname.startsWith("//")
+					) {
+						koa.status = 403;
+						return;
+					}
+					filename = Bun.fileURLToPath(parsed);
+				} catch {
+					koa.status = 403;
+					return;
+				}
+				// 文件 URL 解码后再次挡住 UNC 路径，并在访问目标文件前检查词法边界。
+				const base = resolve(ctx.baseDir);
+				if (
+					!isAbsolute(filename) ||
+					filename.startsWith(sep + sep) ||
+					filename.includes("\0") ||
+					!isInside(base, filename)
+				) {
+					koa.status = 403;
+					return;
+				}
+				try {
+					const realBase = await realpath(base);
+					const target = await realpath(resolve(filename));
+					if (!isInside(realBase, target)) {
+						koa.status = 403;
+						return;
+					}
+					if (!(await stat(target)).isFile()) {
+						koa.status = 404;
+						return;
+					}
+					koa.set("X-Content-Type-Options", "nosniff");
+					koa.type = extname(target);
+					koa.body = createReadStream(target);
+				} catch (error) {
+					const { code } = error as NodeJS.ErrnoException;
+					if (code !== "ENOENT" && code !== "ENOTDIR")
+						throw error;
+					koa.status = 404;
+				}
 			},
 		);
 	}
@@ -359,4 +535,13 @@ export function apply(ctx: Context, config: Config) {
 				type: "sandbox/clear",
 			});
 		});
+}
+
+function isInside(root: string, target: string) {
+	const path = relative(root, target);
+	return (
+		path !== ".." &&
+		!path.startsWith(`..${sep}`) &&
+		!isAbsolute(path)
+	);
 }
