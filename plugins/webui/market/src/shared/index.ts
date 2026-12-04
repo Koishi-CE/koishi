@@ -36,13 +36,17 @@ export abstract class MarketProvider extends DataService<MarketProvider.Payload>
 	protected _error: unknown;
 
 	constructor(ctx: Context) {
-		super(ctx, "market", { authority: 4 });
+		super(ctx, "market", {
+			authority: 4,
+			requireAuth: true,
+		});
 
 		ctx.console.addListener(
 			"market/refresh",
 			() => this.start(true),
 			{
 				authority: 4,
+				requireAuth: true,
 			},
 		);
 
@@ -51,8 +55,9 @@ export abstract class MarketProvider extends DataService<MarketProvider.Payload>
 			if (Date.now() - this._timestamp <= Time.hour * 12)
 				return;
 			if (
-				await this.ctx.serial("console/intercept", client, {
+				await this.ctx.console.isUnauthorized(client, {
 					authority: 4,
+					requireAuth: true,
 				})
 			)
 				return;

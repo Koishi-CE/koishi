@@ -101,7 +101,10 @@ class Analytics extends DataService<Analytics.Payload> {
 	private commands: Analytics.Command[] = [];
 
 	constructor(ctx: Context, config: Analytics.Config = {}) {
-		super(ctx, "analytics");
+		super(ctx, "analytics", {
+			authority: 4,
+			requireAuth: true,
+		});
 
 		this.config = {
 			statsInternal:

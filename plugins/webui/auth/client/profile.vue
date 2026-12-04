@@ -68,9 +68,13 @@ const schema = computed(() => {
 		name: Schema.string()
 			.description("用户名")
 			.default(shared.value.name ?? ""),
+		oldPassword: Schema.string()
+			.role("secret")
+			.description("原密码（已设置密码时修改必填）")
+			.default(""),
 		password: Schema.string()
 			.role("secret")
-			.description("密码")
+			.description("新密码")
 			.default(""),
 	}).description("基本资料");
 	return result;
@@ -93,11 +97,16 @@ async function logout() {
 /** 提交资料修改：成功后同步本地 shared 与 store 中的用户信息。 */
 async function update() {
 	const user = store.user;
-	const { name, password } = diff.value;
+	const { name, password, oldPassword } = diff.value;
 	try {
 		await send("user/update", {
 			...(name === undefined ? {} : { name }),
-			...(password ? { password } : {}),
+			...(password
+				? {
+						password,
+						...(oldPassword ? { oldPassword } : {}),
+					}
+				: {}),
 		});
 		if (store.user !== user) return;
 		message.success("修改成功！");
@@ -130,7 +139,9 @@ const menu = computed(() => [
 		icon: "check",
 		label: "应用更改",
 		disabled:
-			!diff.value || !Object.keys(diff.value).length,
+			!diff.value ||
+			(diff.value.name === undefined &&
+				!diff.value.password),
 		action: update,
 	},
 	{

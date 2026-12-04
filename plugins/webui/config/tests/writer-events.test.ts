@@ -48,6 +48,82 @@ describe("@koishi-ce/plugin-config", () => {
 	});
 
 	describe("ConfigWriter 事件", () => {
+		it("普通管理员无法读取或修改认证配置及其所在分组", async () => {
+			const config = loader.config.plugins!;
+			config["~group:protected"] = {
+				"@koishi-ce/plugin-auth:secure": {
+					admin: { password: "配置测试密码" },
+				},
+				"keep:other": { v: 1 },
+			};
+			try {
+				const visible = await writer().get(false, client);
+				expect(JSON.stringify(visible)).not.toContain(
+					"配置测试密码",
+				);
+				expect(
+					visible.plugins?.["~group:protected"],
+				).toEqual({ "keep:other": { v: 1 } });
+				for (const [event, args] of [
+					["manager/reload", ["", "group:protected", {}]],
+					["manager/unload", ["", "group:protected", {}]],
+					["manager/remove", ["", "group:protected"]],
+					[
+						"manager/teleport",
+						["", "group:protected", "g1", 0],
+					],
+					["manager/meta", ["secure", { $if: false }]],
+				] as const) {
+					await expect(
+						app.console.listeners[event]?.callback.call(
+							client,
+							...args,
+						),
+					).rejects.toThrow("超级管理员");
+				}
+				const superAdmin = {
+					...client,
+					auth: { ...client.auth!, authority: 5 },
+				};
+				expect(
+					JSON.stringify(
+						await writer().get(
+							false,
+							superAdmin as typeof client,
+						),
+					),
+				).toContain("配置测试密码");
+			} finally {
+				delete config["~group:protected"];
+			}
+		});
+
+		it("拒绝非法元数据键及未收录的模块路径", async () => {
+			const meta = app.console.listeners["manager/meta"]!;
+			for (const key of [
+				"normal",
+				"__proto__",
+				"constructor",
+				"prototype",
+			]) {
+				await expect(
+					meta.callback.call(client, "abc", { [key]: {} }),
+				).rejects.toThrow();
+			}
+			const runtime =
+				app.console.listeners["config/request-runtime"]!;
+			for (const name of [
+				"./outside",
+				"C:\\test\\plugin",
+				"file:///local/plugin",
+				"@scope/plugin/src",
+			]) {
+				await expect(
+					runtime.callback.call(client, name),
+				).rejects.toThrow("npm 包名");
+				expect(loader.importCounts[name]).toBeUndefined();
+			}
+		});
 		it("manager/meta 更新元数据键（含 null 删除）", async () => {
 			const listener =
 				app.console.listeners["manager/meta"];
@@ -240,7 +316,7 @@ describe("@koishi-ce/plugin-config", () => {
 						"",
 						0,
 					),
-				).rejects.toThrow("failed");
+				).rejects.toThrow("plugin not found");
 			},
 		);
 

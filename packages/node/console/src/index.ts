@@ -23,7 +23,6 @@ import {
 	Logger,
 	Service,
 	type Universal,
-	valueMap,
 } from "@koishi-ce/koishi";
 import { Client } from "./client.ts";
 import { Entry } from "./entry.ts";
@@ -196,30 +195,57 @@ export abstract class Console extends Service {
 	async get(
 		client: Client,
 	): Promise<EntryResponse & { _id: string }> {
+		const auth = client.auth;
+		const target = {
+			kind: "broadcast",
+			name: "entry-data",
+		} as const;
 		const hideData = await this.isUnauthorized(
 			client,
 			{},
-			{
-				kind: "broadcast",
-				name: "entry-data",
-			},
+			target,
 		);
-		return {
-			...valueMap(
-				this.entries,
-				({ files, ctx, data }, key) => {
-					const paths = hideData
-						? undefined
-						: this.ctx.get("loader")?.paths(ctx.scope);
-					return {
-						files: this.resolveEntry(files, key),
-						...(paths !== undefined ? { paths } : {}),
-						data: hideData ? undefined : data?.(client),
-					};
+		const checked = await Promise.all(
+			Object.entries(this.entries).map(
+				async ([key, entry]) => {
+					const { options } = entry;
+					const restricted =
+						options.requireAuth ||
+						options.authority !== undefined;
+					const hidden =
+						hideData ||
+						(restricted &&
+							(await this.isUnauthorized(
+								client,
+								options,
+								target,
+							)));
+					return { key, entry, hidden };
 				},
 			),
-			_id: this.id,
-		};
+		);
+		const stale =
+			client.auth !== auth ||
+			(auth && auth.expiredAt <= Date.now());
+		const entries = checked.map(
+			({ key, entry, hidden }) => {
+				const { files, ctx, data } = entry;
+				const paths =
+					hidden || stale
+						? undefined
+						: this.ctx.get("loader")?.paths(ctx.scope);
+				return [
+					key,
+					{
+						files: this.resolveEntry(files, key),
+						...(paths !== undefined ? { paths } : {}),
+						data:
+							hidden || stale ? undefined : data?.(client),
+					},
+				] as const;
+			},
+		);
+		return { ...Object.fromEntries(entries), _id: this.id };
 	}
 
 	/**
@@ -236,10 +262,15 @@ export abstract class Console extends Service {
 	 *
 	 * @param files 文件声明：字符串、字符串数组或区分 dev/prod 的选项对象
 	 * @param data 可选的初始数据工厂，按客户端惰性求值
+	 * @param options 附带数据的访问权限
 	 * @returns 入口实例，销毁其上下文即自动注销
 	 */
-	addEntry<T>(files: Entry.Files, data?: () => T) {
-		return new Entry(this.ctx, files, data);
+	addEntry<T>(
+		files: Entry.Files,
+		data?: (client: Client) => T,
+		options?: DataService.Options,
+	) {
+		return new Entry(this.ctx, files, data, options);
 	}
 
 	/**

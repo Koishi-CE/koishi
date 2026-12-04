@@ -22,7 +22,10 @@ export class ServiceProvider extends DataService<
 	Dict<number>
 > {
 	constructor(ctx: Context) {
-		super(ctx, "services");
+		super(ctx, "services", {
+			authority: 4,
+			requireAuth: true,
+		});
 		// 任何服务的注册 / 注销都会改变统计结果
 		ctx.on("internal/service", () => this.refresh());
 	}

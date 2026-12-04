@@ -183,6 +183,7 @@ describe("notifier 服务", () => {
 	});
 
 	it("message 向已连接客户端广播即时通知", async () => {
+		app.provide("auth", {});
 		const client = createClient(app.console as FakeConsole);
 		service().message("即时消息");
 		await new Promise((resolve) => setTimeout(resolve, 20));

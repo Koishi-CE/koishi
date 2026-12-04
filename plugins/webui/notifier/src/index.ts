@@ -196,6 +196,7 @@ class NotifierService extends Service {
 						notifier.toJSON(),
 					),
 				}),
+				{ authority: 4, requireAuth: true },
 			);
 
 			ctx.console.addListener(
@@ -222,7 +223,10 @@ class NotifierService extends Service {
 		data.type ||= "primary";
 		this.ctx
 			.get("console")
-			?.broadcast("notifier/message", data);
+			?.broadcast("notifier/message", data, {
+				authority: 4,
+				requireAuth: true,
+			});
 	}
 
 	/** 创建一条常驻通知（options 缺省时为空内容通知）。 */

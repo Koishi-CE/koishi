@@ -45,12 +45,16 @@ class MarketProvider extends BaseMarketProvider {
 		if (config.endpoint)
 			this.http = ctx.http.extend(config);
 		this.flushData = ctx.throttle(() => {
-			ctx.console.broadcast("market/patch", {
-				data: this.tempCache,
-				failed: this.failed.length,
-				total: this.scanner.total,
-				progress: this.scanner.progress,
-			});
+			ctx.console.broadcast(
+				"market/patch",
+				{
+					data: this.tempCache,
+					failed: this.failed.length,
+					total: this.scanner.total,
+					progress: this.scanner.progress,
+				},
+				{ authority: 4, requireAuth: true },
+			);
 			this.tempCache = {};
 		}, 500);
 	}

@@ -60,7 +60,7 @@ it("HTTP 密码失败与平台验证码请求共享来源限流", async () => {
 				"missing",
 			])
 		).error,
-	).toContain("找不到此账户");
+	).toBeUndefined();
 	expect(
 		(
 			await postAuth(
@@ -145,6 +145,7 @@ it("对同一平台账号限制验证码签发", async () => {
 			(await client.call("login/platform", ["mock", "222"]))
 				.error,
 		).toBeUndefined();
+		client.close();
 	}
 	expect(
 		(
