@@ -265,8 +265,8 @@ describe("Admin RPC 监听器转发", () => {
 			const listener = app.console.listeners[name];
 			expect(listener).toMatchObject({
 				authority: 4,
-				requireAuth: true,
 			});
+			expect(listener?.requireAuth).toBeUndefined();
 			return (...args: unknown[]) =>
 				listener?.callback.call(
 					{ auth: { authority: 4 } } as never,

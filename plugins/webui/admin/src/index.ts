@@ -179,7 +179,7 @@ export class Admin extends Service {
 						this.tracks.map((track) => [track.id, track]),
 					),
 				}),
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -187,7 +187,7 @@ export class Admin extends Service {
 				(name) => {
 					return this.createTrack(name);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -195,7 +195,7 @@ export class Admin extends Service {
 				(id, name) => {
 					return this.renameTrack(id, name);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -203,7 +203,7 @@ export class Admin extends Service {
 				(id) => {
 					return this.deleteTrack(id);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -211,7 +211,7 @@ export class Admin extends Service {
 				(id, permissions) => {
 					return this.updateTrack(id, permissions);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -219,7 +219,7 @@ export class Admin extends Service {
 				(name) => {
 					return this.createGroup(name);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -227,7 +227,7 @@ export class Admin extends Service {
 				(id, name) => {
 					return this.renameGroup(id, name);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -235,7 +235,7 @@ export class Admin extends Service {
 				(id) => {
 					return this.deleteGroup(id);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -243,7 +243,7 @@ export class Admin extends Service {
 				(id, permissions) => {
 					return this.updateGroup(id, permissions);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -253,10 +253,12 @@ export class Admin extends Service {
 						gid,
 						platform,
 						aid,
-						this.auth?.authority ?? 0,
+						ctx.get("auth")
+							? (this.auth?.authority ?? 0)
+							: undefined,
 					);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 
 			ctx.console.addListener(
@@ -266,10 +268,12 @@ export class Admin extends Service {
 						gid,
 						platform,
 						aid,
-						this.auth?.authority ?? 0,
+						ctx.get("auth")
+							? (this.auth?.authority ?? 0)
+							: undefined,
 					);
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 		});
 	}

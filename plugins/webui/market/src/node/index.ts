@@ -278,7 +278,7 @@ export function apply(ctx: Context, config: Config) {
 				ctx.get("console")?.refresh("packages");
 				return code;
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 
 		ctx.console.addListener(
@@ -299,7 +299,7 @@ export function apply(ctx: Context, config: Config) {
 					meta.map((meta, index) => [names[index], meta]),
 				);
 			},
-			{ authority: 4, requireAuth: true },
+			{ authority: 4 },
 		);
 	});
 }

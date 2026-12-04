@@ -59,7 +59,7 @@ class MarketProvider extends BaseMarketProvider {
 					total: this.scanner.total,
 					progress: this.scanner.progress,
 				},
-				{ authority: 4, requireAuth: true },
+				{ authority: 4 },
 			);
 			this.tempCache = {};
 		}, 500);

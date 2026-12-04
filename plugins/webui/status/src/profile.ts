@@ -151,7 +151,6 @@ class ProfileProvider extends DataService<ProfileProvider.Payload> {
 	) {
 		super(ctx, "status", {
 			authority: 1,
-			requireAuth: true,
 		});
 
 		this.config = config;

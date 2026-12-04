@@ -103,7 +103,6 @@ class Analytics extends DataService<Analytics.Payload> {
 	constructor(ctx: Context, config: Analytics.Config = {}) {
 		super(ctx, "analytics", {
 			authority: 4,
-			requireAuth: true,
 		});
 
 		this.config = {

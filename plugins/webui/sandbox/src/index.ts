@@ -147,7 +147,6 @@ class SandboxService extends DataService<Dict<number>> {
 	constructor(ctx: Context) {
 		super(ctx, "sandbox", {
 			authority: 4,
-			requireAuth: true,
 		});
 	}
 
@@ -184,13 +183,16 @@ export function apply(ctx: Context, config: Config) {
 		assertSandboxPlatform(platform);
 		if (typeof pid !== "string" || !pid)
 			throw new Error("沙盒用户标识无效。");
+		const hasAuth = !!ctx.get("auth");
 		const auth = client.auth;
-		if (
-			!auth ||
-			!(auth.authority >= 4) ||
-			auth.expiredAt <= Date.now()
-		)
-			throw new Error("权限不足。");
+		if (hasAuth) {
+			if (
+				!auth ||
+				!(auth.authority >= 4) ||
+				auth.expiredAt <= Date.now()
+			)
+				throw new Error("权限不足。");
+		}
 		const database = ctx.get("database");
 		const [binding] = database
 			? await database.get("binding", { platform, pid }, [
@@ -209,7 +211,7 @@ export function apply(ctx: Context, config: Config) {
 			if (
 				!user ||
 				binding.aid !== binding.bid ||
-				!(user.authority < auth.authority)
+				(auth && !(user.authority < auth.authority))
 			)
 				throw new Error("权限不足。");
 			const bindings = await database.get(
@@ -230,8 +232,8 @@ export function apply(ctx: Context, config: Config) {
 				throw new Error("权限不足。");
 		}
 		if (
-			client.auth !== auth ||
-			auth.expiredAt <= Date.now()
+			auth &&
+			(client.auth !== auth || auth.expiredAt <= Date.now())
 		)
 			throw new Error("登录状态已失效。");
 		return { auth, database, user };
@@ -311,7 +313,7 @@ export function apply(ctx: Context, config: Config) {
 			session.content = content;
 			bot.dispatch(session);
 		},
-		{ authority: 4, requireAuth: true },
+		{ authority: 4 },
 	);
 
 	// 浏览器删除消息：以 message-deleted 事件派发，触发相关的监听插件
@@ -327,7 +329,7 @@ export function apply(ctx: Context, config: Config) {
 			session.messageId = messageId;
 			bot.dispatch(session);
 		},
-		{ authority: 4, requireAuth: true },
+		{ authority: 4 },
 	);
 
 	// 查询沙盒用户：无绑定记录时按 authority 1 现场创建
@@ -346,7 +348,7 @@ export function apply(ctx: Context, config: Config) {
 			});
 			return { authority: 1 };
 		},
-		{ authority: 4, requireAuth: true },
+		{ authority: 4 },
 	);
 
 	// 写入沙盒用户：data 为空对象表示"用户进入频道"（guild-member-added），
@@ -374,7 +376,7 @@ export function apply(ctx: Context, config: Config) {
 				authority !== undefined &&
 				(!Number.isSafeInteger(authority) ||
 					authority < 0 ||
-					authority >= auth.authority)
+					(auth && authority >= auth.authority))
 			)
 				throw new Error(
 					"沙盒用户的权限等级必须低于当前账户。",
@@ -383,10 +385,15 @@ export function apply(ctx: Context, config: Config) {
 				if (user && data === null) {
 					await database.withTransaction(
 						async (database) => {
-							const result = await database.remove("user", {
-								id: user.id,
-								authority: { $lt: auth.authority },
-							});
+							const result = await database.remove(
+								"user",
+								auth
+									? {
+											id: user.id,
+											authority: { $lt: auth.authority },
+										}
+									: { id: user.id },
+							);
 							if (result.removed !== 1)
 								throw new Error("权限不足。");
 							await database.remove("binding", {
@@ -409,10 +416,12 @@ export function apply(ctx: Context, config: Config) {
 				) {
 					await database.set(
 						"user",
-						{
-							id: user.id,
-							authority: { $lt: auth.authority },
-						},
+						auth
+							? {
+									id: user.id,
+									authority: { $lt: auth.authority },
+								}
+							: { id: user.id },
 						{ authority },
 					);
 					await ctx.get("auth")?.revokeUser(user.id);
@@ -431,7 +440,7 @@ export function apply(ctx: Context, config: Config) {
 				bot.dispatch(session);
 			}
 		},
-		{ authority: 4, requireAuth: true },
+		{ authority: 4 },
 	);
 
 	// 浏览器对 sandbox/request 的应答：转成应用级事件,由 SandboxBot.request 的事件等待方消费
@@ -440,7 +449,7 @@ export function apply(ctx: Context, config: Config) {
 		(nonce, data) => {
 			ctx.emit("sandbox/response", nonce, data);
 		},
-		{ authority: 4, requireAuth: true },
+		{ authority: 4 },
 	);
 
 	// 新连接接入时清理其名下已失联的沙盒 bot（页面刷新 / 断线重连场景）
@@ -461,8 +470,7 @@ export function apply(ctx: Context, config: Config) {
 			"/sandbox/:url(file:.+)",
 			(koa, next) => {
 				const auth = ctx.get("auth");
-				if (!auth)
-					return koa.throw(503, "控制台鉴权服务尚未就绪。");
+				if (!auth) return next();
 				return auth.guard()(koa, next);
 			},
 			async (koa) => {

@@ -51,10 +51,13 @@ const service = () =>
 
 const client = app.mock.client("123", "321");
 
-it("分析数据只向通过鉴权的管理员开放", () => {
+it("分析数据声明管理员权限 4（未启用 auth 时按传统语义放行）", () => {
 	expect(
 		app.console.services.analytics?.options,
-	).toMatchObject({ authority: 4, requireAuth: true });
+	).toMatchObject({ authority: 4 });
+	expect(
+		app.console.services.analytics?.options.requireAuth,
+	).toBeUndefined();
 });
 
 beforeAll(async () => {

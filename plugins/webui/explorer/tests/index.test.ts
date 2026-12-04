@@ -236,7 +236,7 @@ describe("explorer RPC 文件边界", () => {
 		await writeFile(join(root, "sub", ".env"), "测试数据");
 	});
 
-	it("文件树和全部六个监听器均要求鉴权服务和权限 4", async () => {
+	it("文件树和全部六个监听器均声明权限 4，未启用 auth 时按传统语义放行", async () => {
 		const options = [
 			service()?.options,
 			...[
@@ -251,14 +251,14 @@ describe("explorer RPC 文件边界", () => {
 		for (const option of options) {
 			expect(option).toMatchObject({
 				authority: 4,
-				requireAuth: true,
 			});
+			expect(option?.requireAuth).toBeUndefined();
 			expect(
 				await app.console.isUnauthorized(
 					{} as Client,
 					option ?? {},
 				),
-			).toBe(true);
+			).toBe(false);
 		}
 	});
 

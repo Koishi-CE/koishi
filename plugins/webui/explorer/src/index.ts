@@ -141,7 +141,7 @@ class Explorer extends DataService<Entry[]> {
 	root: string;
 
 	constructor(ctx: Context, config: Explorer.Config) {
-		const access = { authority: 4, requireAuth: true };
+		const access = { authority: 4 };
 		super(ctx, "explorer", access);
 
 		ctx.console.addEntry(clientEntry(import.meta.url));

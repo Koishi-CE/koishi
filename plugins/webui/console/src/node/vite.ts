@@ -87,8 +87,7 @@ export async function createDevServer(
 		"/vite(.*)",
 		(koa, next) => {
 			const auth = ctx.get("auth");
-			if (!auth)
-				return koa.throw(503, "控制台鉴权服务尚未就绪。");
+			if (!auth) return next();
 			return auth.guard()(koa, next);
 		},
 		(ctx) =>

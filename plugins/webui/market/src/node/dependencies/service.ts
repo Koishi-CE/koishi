@@ -47,7 +47,6 @@ export class DependencyService extends DataService<
 	constructor(ctx: Context) {
 		super(ctx, "dependencies", {
 			authority: 4,
-			requireAuth: true,
 		});
 	}
 
