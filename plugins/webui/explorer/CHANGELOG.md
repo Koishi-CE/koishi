@@ -1,5 +1,13 @@
 # @koishi-ce/plugin-explorer
 
+## 1.2.7
+
+### Patch Changes
+
+- Updated dependencies [10a6699]
+  - @koishi-ce/console@1.1.4
+  - @koishi-ce/plugin-console@1.4.9
+
 ## 1.2.6
 
 ### Patch Changes

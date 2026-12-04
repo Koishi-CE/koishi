@@ -1,5 +1,13 @@
 # @koishi-ce/plugin-console
 
+## 1.4.9
+
+### Patch Changes
+
+- Updated dependencies [10a6699]
+  - @koishi-ce/console@1.1.4
+  - @koishi-ce/client@1.4.5
+
 ## 1.4.8
 
 ### Patch Changes
