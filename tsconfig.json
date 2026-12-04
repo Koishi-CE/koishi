@@ -48,6 +48,7 @@
 		"plugins/common/inspect/src",
 		"plugins/common/inspect/tests",
 		"plugins/common/assets-local/src",
+		"plugins/common/assets-local/tests",
 		"plugins/common/rate-limit/src",
 		"plugins/common/rate-limit/tests",
 		"plugins/infra/hmr/src",
