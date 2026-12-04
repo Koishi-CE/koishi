@@ -50,6 +50,7 @@
 	},
 	"devDependencies": {
 		"@koishi-ce/koishi": "workspace:*",
+		"@koishi-ce/plugin-http": "workspace:*",
 		"@koishi-ce/plugin-server": "workspace:*"
 	},
 	"dependencies": {
