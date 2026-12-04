@@ -1,5 +1,5 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"vcs": {
 		"enabled": true,
 		"clientKind": "git",
@@ -70,7 +70,10 @@
 	],
 	"overrides": [
 		{
-			"includes": ["**/tests/**", "**/*.{spec,test}.*"],
+			"includes": [
+				"**/tests/**",
+				"**/*.{spec,test}.*"
+			],
 			"linter": {
 				"rules": {
 					"suspicious": {
@@ -84,7 +87,9 @@
 			}
 		},
 		{
-			"includes": ["**/*.vue"],
+			"includes": [
+				"**/*.vue"
+			],
 			"linter": {
 				"rules": {
 					"correctness": {
@@ -100,7 +105,9 @@
 			}
 		},
 		{
-			"includes": ["apps/*/src/template/**"],
+			"includes": [
+				"apps/*/src/template/**"
+			],
 			"formatter": {
 				"enabled": false
 			},
@@ -109,7 +116,9 @@
 			}
 		},
 		{
-			"includes": ["**/assets/icons/**"],
+			"includes": [
+				"**/assets/icons/**"
+			],
 			"formatter": {
 				"enabled": false
 			},
@@ -118,7 +127,9 @@
 			}
 		},
 		{
-			"includes": ["**/package.json"],
+			"includes": [
+				"**/package.json"
+			],
 			"formatter": {
 				"enabled": false
 			}
