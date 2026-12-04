@@ -6,22 +6,11 @@
  * 字符串工具：模板插值与正则转义。
  *
  * interpolate 是 Koishi 配置文件中 `${{ expr }}` / `{{ expr }}`
- * 表达式求值的底层实现，基于 Function 构造器 + with 作用域求值；
+ * 表达式求值的底层实现，基于无代码执行的轻量表达式求值器（见 expr.ts）；
  * escapeRegExp 用于把任意字符串安全嵌入正则表达式字面量。
  */
 
-// eslint-disable-next-line no-new-func
-const evaluate = new Function(
-	"context",
-	"expr",
-	`
-  try {
-    with (context) {
-      return eval(expr)
-    }
-  } catch {}
-`,
-) as (context: object, expr: string) => unknown;
+import { evaluateExpression } from "./expr.ts";
 
 /**
  * 对模板字符串中的 `{{ expr }}` 占位符求值并替换。
@@ -67,10 +56,12 @@ export function interpolate(
 			index === 0 &&
 			close + end.length === template.length
 		) {
-			return evaluate(context, content);
+			return evaluateExpression(context, content);
 		}
 		result += template.slice(from, index);
-		result += String(evaluate(context, content) ?? "");
+		result += String(
+			evaluateExpression(context, content) ?? "",
+		);
 		from = close + end.length;
 		index = template.indexOf(start, from);
 	}

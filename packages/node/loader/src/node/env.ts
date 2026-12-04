@@ -60,12 +60,19 @@ function unquote(raw: string, quote: string): string {
 		.replace(/\\\\/g, "\\");
 }
 
+/** 禁止写入的原型保留键 */
+const FORBIDDEN_ENV_KEYS = new Set([
+	"__proto__",
+	"constructor",
+	"prototype",
+]);
+
 /**
  * 解析 dotenv 格式的 env 文件文本为键值表。
  * 无法识别的行（缺失分隔符等）静默跳过。
  */
 export function parseEnv(source: string): Dict<string> {
-	const result: Dict<string> = {};
+	const result: Dict<string> = Object.create(null);
 	const lines = source.split(/\r?\n/);
 	for (let index = 0; index < lines.length; index++) {
 		let line = (lines[index] ?? "").trim();
@@ -77,6 +84,7 @@ export function parseEnv(source: string): Dict<string> {
 		);
 		if (!assignment) continue;
 		const [, key = "", rest = ""] = assignment;
+		if (FORBIDDEN_ENV_KEYS.has(key)) continue;
 		const quote = rest[0];
 		if (quote === '"' || quote === "'") {
 			// 带引号的值可能跨行（如证书），持续读入直到引号闭合
@@ -102,7 +110,7 @@ export function parseEnv(source: string): Dict<string> {
 export async function parseEnvFiles(
 	filenames: readonly string[],
 ) {
-	const parsed: Dict<string> = {};
+	const parsed: Dict<string> = Object.create(null);
 	for (const filename of filenames) {
 		try {
 			Object.assign(

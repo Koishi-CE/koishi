@@ -113,7 +113,17 @@ export class Tokenizer {
 	 * 遇到插值起始符则递归解析子 argv 记入 inters，并从其后继续；
 	 * 单引号 token 不求值插值，返回前用 revert 恢复原文。
 	 */
-	parseToken(source: string, stopReg = "$"): Token {
+	/** 最大插值嵌套深度（防深层 $(...) 导致栈溢出） */
+	static readonly MAX_INTERPOLATION_DEPTH = 5;
+	/** 单条消息最大插值数量（防大量 $(...) 导致解析 DoS） */
+	static readonly MAX_INTERPOLATION_COUNT = 16;
+
+	parseToken(
+		source: string,
+		stopReg = "$",
+		depth = 0,
+		state: { count: number } = { count: 0 },
+	): Token {
 		const parent: Token = {
 			content: "",
 			quoted: false,
@@ -142,6 +152,18 @@ export class Tokenizer {
 				source.slice(0, capture.index),
 			);
 			if (capture[0] in this.bracs) {
+				if (
+					depth >= Tokenizer.MAX_INTERPOLATION_DEPTH ||
+					state.count >= Tokenizer.MAX_INTERPOLATION_COUNT
+				) {
+					// 超出插值深度或次数上限：按普通字面文本保留并停止递归
+					content += capture[0];
+					source = source.slice(
+						capture.index + capture[0].length,
+					);
+					continue;
+				}
+				state.count++;
 				// 命中插值起始符：递归解析子 argv，剩余原文以解析结果为准
 				source = source
 					.slice(capture.index + capture[0].length)
@@ -153,6 +175,8 @@ export class Tokenizer {
 						source,
 						brac?.terminator ?? "",
 						false,
+						depth + 1,
+						state,
 					);
 				source = argv.rest ?? "";
 				parent.inters.push({
@@ -206,7 +230,9 @@ export class Tokenizer {
 					: whitespace.escape(el.toString());
 			})
 			.join("");
-		return this.parseTokens(source, terminator, true);
+		return this.parseTokens(source, terminator, true, 0, {
+			count: 0,
+		});
 	}
 
 	/**
@@ -226,6 +252,8 @@ export class Tokenizer {
 		source: string,
 		terminator: string,
 		root: boolean,
+		depth: number,
+		state: { count: number },
 	): Argv {
 		const tokens: Token[] = [];
 		let rest = source,
@@ -236,7 +264,12 @@ export class Tokenizer {
 			rest &&
 			!(terminator && rest.startsWith(terminator))
 		) {
-			const token = this.parseToken(rest, stopReg);
+			const token = this.parseToken(
+				rest,
+				stopReg,
+				depth,
+				state,
+			);
 			tokens.push(token);
 			rest = token.rest ?? "";
 			term = token.terminator;

@@ -27,8 +27,38 @@ import {
 	dirname,
 	isAbsolute,
 	join,
+	relative,
 	resolve,
 } from "node:path";
+
+/** 严格 npm 包名正则：支持可选 @scope/，禁止路径穿越、反斜杠与空字节 */
+const NPM_PACKAGE_NAME_RE =
+	/^(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*\/)?[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
+
+function isValidPackageName(name: string): boolean {
+	if (
+		!name ||
+		name.includes("\0") ||
+		name.includes("\\") ||
+		name.includes("..")
+	) {
+		return false;
+	}
+	return NPM_PACKAGE_NAME_RE.test(name);
+}
+
+/** 校验目标路径是否严格位于基准目录内（防止 ../ 或跨盘符逃逸） */
+function isWithinDir(
+	parentDir: string,
+	targetPath: string,
+): boolean {
+	const parent = resolve(parentDir);
+	const target = resolve(targetPath);
+	const rel = relative(parent, target);
+	return (
+		rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)
+	);
+}
 
 /** 候选前缀：本组织优先，其次上游官方组织，最后社区前缀 */
 const prefixes = [
@@ -125,8 +155,10 @@ function resolveEntry(
 			targets.push(manifest.module);
 	}
 	for (const target of targets) {
+		if (target.includes("\0")) continue;
 		for (const ext of entryExtensions) {
-			const filename = join(pkgDir, target + ext);
+			const filename = resolve(pkgDir, target + ext);
+			if (!isWithinDir(pkgDir, filename)) continue;
 			if (existsSync(filename)) return filename;
 		}
 	}
@@ -157,9 +189,14 @@ function fsResolvePackage(
 	spec: string,
 	baseDir: string,
 ): string | undefined {
+	if (!isValidPackageName(spec)) return undefined;
 	let dir = resolve(baseDir);
 	for (;;) {
-		const pkgDir = join(dir, "node_modules", spec);
+		const nodeModulesDir = resolve(dir, "node_modules");
+		const pkgDir = resolve(nodeModulesDir, spec);
+		if (!isWithinDir(nodeModulesDir, pkgDir)) {
+			return undefined;
+		}
 		const manifestPath = join(pkgDir, "package.json");
 		if (existsSync(manifestPath)) {
 			try {
@@ -184,18 +221,34 @@ export function pluginCandidates(
 	name: string,
 	baseDir: string,
 ): string[] {
+	if (!name || name.includes("\0")) {
+		throw new Error(`cannot resolve plugin "${name}"`);
+	}
+
 	// 绝对路径
 	if (isAbsolute(name)) {
 		return [name];
 	}
 
-	// 相对路径：相对插件目录（baseDir）解析
-	if (name.startsWith("./") || name.startsWith("../")) {
-		return [resolve(baseDir, name)];
+	// 相对路径：相对插件目录（baseDir）解析，禁止逃逸出 baseDir
+	if (
+		name.startsWith("./") ||
+		name.startsWith("../") ||
+		name.startsWith(".\\") ||
+		name.startsWith("..\\")
+	) {
+		const resolved = resolve(baseDir, name);
+		if (!isWithinDir(baseDir, resolved)) {
+			throw new Error(`cannot resolve plugin "${name}"`);
+		}
+		return [resolved];
 	}
 
 	// 已带约定前缀的完整包名
 	if (prefixes.some((prefix) => name.startsWith(prefix))) {
+		if (!isValidPackageName(name)) {
+			throw new Error(`cannot resolve plugin "${name}"`);
+		}
 		return [name];
 	}
 
@@ -206,16 +259,25 @@ export function pluginCandidates(
 			throw new Error(`cannot resolve plugin "${name}"`);
 		const scope = name.slice(0, index + 1);
 		const inner = name.slice(index + 1);
-		return [
+		const candidate =
 			scope +
-				(inner.startsWith("koishi-plugin-")
-					? inner
-					: `koishi-plugin-${inner}`),
-		];
+			(inner.startsWith("koishi-plugin-")
+				? inner
+				: `koishi-plugin-${inner}`);
+		if (!isValidPackageName(candidate)) {
+			throw new Error(`cannot resolve plugin "${name}"`);
+		}
+		return [candidate];
 	}
 
 	// 裸短名：官方组织优先
-	return prefixes.map((prefix) => prefix + name);
+	const candidates = prefixes.map(
+		(prefix) => prefix + name,
+	);
+	if (!candidates.every(isValidPackageName)) {
+		throw new Error(`cannot resolve plugin "${name}"`);
+	}
+	return candidates;
 }
 
 /**

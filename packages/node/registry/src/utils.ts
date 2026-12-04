@@ -34,6 +34,13 @@ const ensureArray: Ensure<string[]> = (
 	);
 };
 
+/** 禁止写入字典的原型保留键 */
+const FORBIDDEN_DICT_KEYS = new Set([
+	"__proto__",
+	"constructor",
+	"prototype",
+]);
+
 /** 清洗为字符串字典：丢弃值不是 string 的键，类型不符时取回退值 */
 const ensureDict: Ensure<Dict<string>> = (
 	value: unknown,
@@ -43,10 +50,15 @@ const ensureDict: Ensure<Dict<string>> = (
 		return fallback as Dict<string>;
 	return Object.entries(value).reduce<Dict<string>>(
 		(dict, [key, value]) => {
-			if (typeof value === "string") dict[key] = value;
+			if (
+				typeof value === "string" &&
+				!FORBIDDEN_DICT_KEYS.has(key)
+			) {
+				dict[key] = value;
+			}
 			return dict;
 		},
-		{},
+		Object.create(null) as Dict<string>,
 	);
 };
 

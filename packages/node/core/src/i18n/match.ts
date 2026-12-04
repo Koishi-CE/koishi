@@ -10,6 +10,7 @@
  * - 权限系统：权限名模板的匹配与参数捕获（见 permission.ts）；
  * - 指令纠错：遍历全部文案路径，找出与用户输入相近的条目（findMatches）。
  */
+import { escapeRegExp } from "@koishi-ce/utils";
 import type { I18n } from "./index.ts";
 
 /** 模糊比对选项。 */
@@ -56,11 +57,11 @@ export function createMatch<P extends string>(
 			continue;
 		}
 		groups.push(pattern.slice(index + 1, close));
-		source += `${pattern.slice(from, index)}(.+)`;
+		source += `${escapeRegExp(pattern.slice(from, index))}(.+)`;
 		from = close + 1;
 		index = pattern.indexOf("(", from);
 	}
-	source += pattern.slice(from);
+	source += escapeRegExp(pattern.slice(from));
 	const regexp = new RegExp(`^${source}$`);
 	return (string: string) => {
 		const capture = regexp.exec(string);

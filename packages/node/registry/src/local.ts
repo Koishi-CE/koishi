@@ -19,6 +19,7 @@ import {
 	dirname,
 	isAbsolute,
 	join,
+	relative,
 	resolve,
 	sep,
 } from "node:path";
@@ -63,10 +64,44 @@ export function getPluginShortname(name: string) {
  * 不经过解析缓存），落空即抛错；本仓运行时为 Bun + node_modules 布局，
  * PnP 等无 node_modules 的形态不在支持面，无需解析 API 兜底。
  */
+/** 严格 npm 包名正则：支持可选 @scope/，禁止路径穿越、反斜杠与空字节 */
+const NPM_PACKAGE_NAME_RE =
+	/^(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*\/)?[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
+
+function isValidPackageName(name: string): boolean {
+	if (
+		!name ||
+		name.includes("\0") ||
+		name.includes("\\") ||
+		name.includes("..")
+	) {
+		return false;
+	}
+	return NPM_PACKAGE_NAME_RE.test(name);
+}
+
+/** 校验目标路径是否严格位于基准目录内 */
+function isWithinDir(
+	parentDir: string,
+	targetPath: string,
+): boolean {
+	const parent = resolve(parentDir);
+	const target = resolve(targetPath);
+	const rel = relative(parent, target);
+	return (
+		rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)
+	);
+}
+
 export function resolvePackageJson(
 	name: string,
 	from = process.cwd(),
 ): string {
+	if (!name || name.includes("\0")) {
+		throw new Error(
+			`Cannot resolve '${name}/package.json'`,
+		);
+	}
 	// name 可能是宿主项目的目录路径（market 构造期读宿主清单的用法：
 	// loadManifest(cwd)），直接按路径解析其 package.json
 	if (
@@ -80,14 +115,21 @@ export function resolvePackageJson(
 			`Cannot resolve '${name}/package.json'`,
 		);
 	}
+	if (!isValidPackageName(name)) {
+		throw new Error(
+			`Cannot resolve '${name}/package.json'`,
+		);
+	}
 	let dir = resolve(from);
 	for (;;) {
-		const candidate = join(
-			dir,
-			"node_modules",
-			name,
-			"package.json",
-		);
+		const nodeModulesDir = resolve(dir, "node_modules");
+		const pkgDir = resolve(nodeModulesDir, name);
+		if (!isWithinDir(nodeModulesDir, pkgDir)) {
+			throw new Error(
+				`Cannot resolve '${name}/package.json'`,
+			);
+		}
+		const candidate = join(pkgDir, "package.json");
 		if (existsSync(candidate)) return candidate;
 		const parent = dirname(dir);
 		if (parent === dir) break;

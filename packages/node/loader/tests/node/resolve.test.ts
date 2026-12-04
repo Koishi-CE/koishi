@@ -315,4 +315,71 @@ describe("resolvePlugin 纯 fs 兜底（Bun 父目录快照缓存）", () => {
 			).toThrow('cannot resolve plugin "broken-entry"');
 		});
 	});
+
+	it("路径穿越防护：拦截逃逸 baseDir 的相对路径、非法包名与越界 main/exports", async () => {
+		expect(() =>
+			pluginCandidates("../outside", "/base/dir"),
+		).toThrow('cannot resolve plugin "../outside"');
+		expect(() =>
+			pluginCandidates("./a/../../outside", "/base/dir"),
+		).toThrow('cannot resolve plugin "./a/../../outside"');
+		expect(() =>
+			pluginCandidates("foo/../../evil", "/base/dir"),
+		).toThrow('cannot resolve plugin "foo/../../evil"');
+		expect(() =>
+			pluginCandidates("@scope/../../evil", "/base/dir"),
+		).toThrow('cannot resolve plugin "@scope/../../evil"');
+		expect(() =>
+			pluginCandidates("foo\0bar", "/base/dir"),
+		).toThrow();
+
+		await withDir(async (dir) => {
+			await fs.mkdir(join(dir, "node_modules"), {
+				recursive: true,
+			});
+			// 在包目录外部放一个目标文件，恶意 package.json 试图通过 ../ 逃逸读取
+			await Bun.write(
+				join(dir, "secret.js"),
+				"module.exports = 'escaped'",
+			);
+			expect(() =>
+				resolvePlugin("evil-main", dir),
+			).toThrow();
+
+			await writePlugin(
+				join(
+					dir,
+					"node_modules",
+					"koishi-plugin-evil-main",
+				),
+				{
+					name: "koishi-plugin-evil-main",
+					main: "../../secret.js",
+				},
+				{},
+			);
+			expect(() => resolvePlugin("evil-main", dir)).toThrow(
+				'cannot resolve plugin "evil-main"',
+			);
+
+			expect(() =>
+				resolvePlugin("evil-exports", dir),
+			).toThrow();
+			await writePlugin(
+				join(
+					dir,
+					"node_modules",
+					"koishi-plugin-evil-exports",
+				),
+				{
+					name: "koishi-plugin-evil-exports",
+					exports: "../../secret.js",
+				},
+				{},
+			);
+			expect(() =>
+				resolvePlugin("evil-exports", dir),
+			).toThrow('cannot resolve plugin "evil-exports"');
+		});
+	});
 });
