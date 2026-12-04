@@ -12,11 +12,11 @@ import type { App, Plugin } from "@koishi-ce/koishi";
 import admin from "@koishi-ce/plugin-admin";
 import * as callme from "@koishi-ce/plugin-callme";
 import commands from "@koishi-ce/plugin-commands";
-import notifier from "@koishi-ce/plugin-notifier";
 import DatabaseProvider, {
 	deserialize,
 	serialize,
-} from "../../dataview/src/index.ts";
+} from "@koishi-ce/plugin-dataview";
+import notifier from "@koishi-ce/plugin-notifier";
 import {
 	aliceId,
 	app,
