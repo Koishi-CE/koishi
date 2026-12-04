@@ -20,7 +20,7 @@ import {
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { App } from "@koishi-ce/koishi";
+import { App, Logger } from "@koishi-ce/koishi";
 import memory from "@koishi-ce/plugin-database-memory";
 import { SQLiteDriver } from "../src/index.ts";
 
@@ -99,8 +99,16 @@ function getDriver(): TestDriver {
 	return drivers[0]!;
 }
 
-beforeAll(() => app.start());
-afterAll(() => app.stop());
+beforeAll(() => {
+	(Logger.levels as Record<string, number>)["sqlite"] = 1;
+	return app.start();
+});
+afterAll(async () => {
+	await app.stop();
+	delete (Logger.levels as Record<string, number>)[
+		"sqlite"
+	];
+});
 
 describe("SQLite CRUD", () => {
 	it("user 表 create/get/set/remove 全链路", async () => {

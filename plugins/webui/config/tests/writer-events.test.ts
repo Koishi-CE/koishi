@@ -98,32 +98,38 @@ describe("@koishi-ce/plugin-config", () => {
 			}
 		});
 
-		it("拒绝非法元数据键及未收录的模块路径", async () => {
-			const meta = app.console.listeners["manager/meta"]!;
-			for (const key of [
-				"normal",
-				"__proto__",
-				"constructor",
-				"prototype",
-			]) {
-				await expect(
-					meta.callback.call(client, "abc", { [key]: {} }),
-				).rejects.toThrow();
-			}
-			const runtime =
-				app.console.listeners["config/request-runtime"]!;
-			for (const name of [
-				"./outside",
-				"C:\\test\\plugin",
-				"file:///local/plugin",
-				"@scope/plugin/src",
-			]) {
-				await expect(
-					runtime.callback.call(client, name),
-				).rejects.toThrow("npm 包名");
-				expect(loader.importCounts[name]).toBeUndefined();
-			}
-		});
+		itQuiet(
+			["loader"],
+			"拒绝非法元数据键及未收录的模块路径",
+			async () => {
+				const meta = app.console.listeners["manager/meta"]!;
+				for (const key of [
+					"normal",
+					"__proto__",
+					"constructor",
+					"prototype",
+				]) {
+					await expect(
+						meta.callback.call(client, "abc", {
+							[key]: {},
+						}),
+					).rejects.toThrow();
+				}
+				const runtime =
+					app.console.listeners["config/request-runtime"]!;
+				for (const name of [
+					"./outside",
+					"C:\\test\\plugin",
+					"file:///local/plugin",
+					"@scope/plugin/src",
+				]) {
+					await expect(
+						runtime.callback.call(client, name),
+					).rejects.toThrow("npm 包名");
+					expect(loader.importCounts[name]).toBeUndefined();
+				}
+			},
+		);
 		it("manager/meta 更新元数据键（含 null 删除）", async () => {
 			const listener =
 				app.console.listeners["manager/meta"];

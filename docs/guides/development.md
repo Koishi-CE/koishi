@@ -50,10 +50,12 @@ bun run check:console-wiring    # console 类型源头共享的接线对账（�
 bun run fallow                  # 死代码与依赖审计（bunx 直跑 fallow：不占 devDependencies、脚本内 pin 精确版；配置见根 .fallowrc.jsonc）
 bun run typecheck               # TS7 类型检查（node 侧 + client 侧两条 bunx tsc 串行）
 bun run build                   # 根 tsdown：全部 node 侧包 → 各包 lib/（ESM-only）
-bun test                        # 全量自有用例（覆盖全部 node 侧包与 tooling 回归，秒级；文件与用例数以实跑输出为准）
-bun run test                    # 同上的脚本形态：带 --isolate（每文件独立 global），CI 与提交前一律走这个
-bun run test:ci                 # CI 形态：--isolate --parallel=4 + lcov 覆盖率（4 个 worker 进程动态派发，本机实测 43.9s → 19.3s）
-bun test packages/node/core     # 定向跑某包测试
+bun run build:quiet             # 同上，静默模式（--logLevel error，仅输出错误）
+bun run build:console:quiet     # 宿主控制台前端静默构建（仅输出错误）
+bun run test                    # 全量自有用例：带 --isolate --dots（低噪音，CI 与提交前一律走这个）
+bun run test:verbose            # 同上，逐条输出每个通过用例
+bun run test:ci                 # CI 形态：--isolate --dots --parallel=4 + lcov 覆盖率（4 个 worker 进程动态派发，本机实测 43.9s → 19.3s）
+bun test packages/node/core --dots # 定向跑某包测试（低噪音）
 bun test --coverage             # 覆盖率（src 源码口径）
 bun run sandbox [目录]          # 外部沙盒实例：链接模式（详见第 10 节；--pack 为打包模式）
 ```
@@ -61,8 +63,8 @@ bun run sandbox [目录]          # 外部沙盒实例：链接模式（详见�
 前端产物（vite，编程式构建，无配置文件）：
 
 ```bash
-bun packages/web/builder/src/bin.ts build               # 宿主控制台前端 → plugins/webui/console/dist
-bun packages/web/builder/src/bin.ts build plugins/webui/status   # 单个 webui 插件的前端
+bun packages/web/builder/src/bin.ts build [--quiet]             # 宿主控制台前端 → plugins/webui/console/dist
+bun packages/web/builder/src/bin.ts build plugins/webui/status [--quiet]  # 单个 webui 插件的前端
 ```
 
 独立构建与发布：

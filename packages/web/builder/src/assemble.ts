@@ -92,6 +92,9 @@ async function build(
 ) {
 	const { rollupOptions = {} } = config.build || {};
 	return (await vite.build({
+		...(config.logLevel
+			? { logLevel: config.logLevel }
+			: {}),
 		root,
 		// 透传 publicDir：vite 仅接受相对 root 的路径，而静态资产可放
 		// root（src/）外。其余构建不传此字段，维持 vite 默认的 root/public
@@ -171,10 +174,16 @@ async function build(
 	})) as BuildResult;
 }
 
-export default async function () {
+export default async function (
+	outerConfig: vite.UserConfig = {},
+) {
 	assertRepoLayout();
+	const sharedConfig: vite.UserConfig = outerConfig.logLevel
+		? { logLevel: outerConfig.logLevel }
+		: {};
 	// 第一步：构建控制台主应用（入口为 app 包的 src/index.html，产物 index.js）
 	const { output } = await build(locateApp(), {
+		...sharedConfig,
 		// favicon 等静态资产在包根 assets/（root 外），经 publicDir 原样
 		// 拷入 dist 根，index.html 以 /logo.png 引用
 		publicDir: "../assets",
@@ -201,6 +210,7 @@ export default async function () {
 			),
 		),
 		build(`${findModulePath("vue-router")}/dist`, {
+			...sharedConfig,
 			build: {
 				outDir: dist,
 				emptyOutDir: false,
@@ -213,6 +223,7 @@ export default async function () {
 			},
 		}),
 		build(findModulePath("@vueuse/core"), {
+			...sharedConfig,
 			build: {
 				outDir: dist,
 				emptyOutDir: false,
@@ -233,6 +244,7 @@ export default async function () {
 	await build(
 		`${cwd}/packages/web/client/src`,
 		{
+			...sharedConfig,
 			build: {
 				outDir: dist,
 				emptyOutDir: false,

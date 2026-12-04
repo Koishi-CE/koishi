@@ -37,14 +37,19 @@ bun run lint                    # biome check .（格式 + lint 唯一权威）
 bun run typecheck               # TS7 类型检查 = 两条 bunx tsc（node 侧 + client 侧大一统串行）
 bun run fallow                  # 死代码与依赖审计（bunx 直跑 fallow：不占 devDependencies、脚本内 pin 精确版；豁免与规则见 .fallowrc.jsonc）
 bun run build                   # 根 tsdown：全部 node 侧包 → lib/（ESM-only）
-bun test                        # 全量自有用例（134 个测试文件 / 1093 用例，2026-10-06 实测，覆盖全部 node 侧包）
-bun run test                    # 同上的脚本形态：bun test --isolate（每文件独立 global，隔离跨文件 mock.module）
+bun run build:quiet             # 同上，静默模式（仅错误输出，AI 日常开发优先用）
+bun run build:console:quiet     # 宿主控制台前端静默构建（仅错误输出）
+bun test <包或文件> --dots      # 定向单包/单文件精确测试（推荐日常开发使用）
+bun run test                    # 全量自有用例：bun test --isolate --dots（低噪音，保留汇总与失败堆栈）
+bun run test:verbose            # 全量自有用例逐条输出：bun test --isolate
 bunx turbo run //#build //#build:console //#check:lint //#check:tooling //#check:types //#test:ci   # CI 门禁口径（turbo 缓存 + 并行；任务图见根 turbo.jsonc，机制见 docs/guides/development.md §4）
 bun test --coverage             # 覆盖率（src 源码口径，All files 当前约 97% 行，以实跑输出为准）
 bun run sandbox                 # 外部沙盒实例生成（链接模式默认，--pack 为打包模式；详见 docs/guides/development.md §10）
-bun packages/web/builder/src/bin.ts build            # 宿主控制台前端 → plugins/webui/console/dist
-bun packages/web/builder/src/bin.ts build <插件目录>  # 单个 webui 插件的前端
+bun packages/web/builder/src/bin.ts build [--quiet]            # 宿主控制台前端 → plugins/webui/console/dist
+bun packages/web/builder/src/bin.ts build <插件目录> [--quiet]  # 单个 webui 插件的前端
 ```
+
+- **AI 验证与降噪约定**：日常开发优先「单包/单文件精确验证 + 静默命令」（`bun run build:quiet`、`bun run build:console:quiet`、`bun test <包或文件> --dots`、`bun run test`），避免无故全量刷屏；`bun run check` 已包含 `lint`、`typecheck` 与 `check:tooling`，执行过 `check` 后不要重复再跑 `lint` 或 `typecheck`。
 
 - `apps/koishi-create` 有自己的 tsdown.config.ts，进目录 `bun run build`；发布链见 `docs/process/release.md`。
 - **类型检查现状**：全仓 TS7 下 0 错误。最低纪律：改哪个包，保证该包所在 project 不新增错误。
