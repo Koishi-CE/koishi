@@ -918,6 +918,12 @@ describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 								tag: "meta",
 								attrs: {
 									name: "x",
+									"data-valid": "保留",
+									"xml:lang": "zh-CN",
+									"invalid space": "忽略",
+									"invalid=sign": "忽略",
+									'invalid"quote': "忽略",
+									"invalid>angle": "忽略",
 									content: '"><script>alert(1)</script>',
 								},
 							},
@@ -933,6 +939,15 @@ describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 							{
 								tag: "style",
 								content: 'a::after{content:"</style>"}',
+							},
+							{
+								tag: "ScRiPt",
+								content:
+									'var sample = 1 < 2 && "</SCRIPT>";',
+							},
+							{
+								tag: "StYlE",
+								content: 'b::after{content:"a&b</STYLE>"}',
 							},
 							{
 								tag: "img src=x onerror=alert(1)",
@@ -972,6 +987,20 @@ describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 				);
 			});
 
+			it("跳过非法属性名，保留合法属性名和值", async () => {
+				const html = await fetchHtml();
+				expect(html).toContain('data-valid="保留"');
+				expect(html).toContain('xml:lang="zh-CN"');
+				for (const key of [
+					"invalid space",
+					"invalid=sign",
+					'invalid"quote',
+					"invalid>angle",
+				]) {
+					expect(html).not.toContain(key);
+				}
+			});
+
 			it("文本类标签的 content 按实体转义", async () => {
 				const html = await fetchHtml();
 				expect(html).toContain(
@@ -985,6 +1014,16 @@ describe("@koishi-ce/plugin-console（NodeConsole）", () => {
 				// 管理员的代码功能不被破坏
 				expect(html).toContain('var s = "<\\/script>"');
 				expect(html).toContain('content:"<\\/style>"');
+			});
+
+			it("混合大小写 script 和 style 保留代码并转义闭合序列", async () => {
+				const html = await fetchHtml();
+				expect(html).toContain(
+					'<ScRiPt>var sample = 1 < 2 && "<\\/script>";</ScRiPt>',
+				);
+				expect(html).toContain(
+					'<StYlE>b::after{content:"a&b<\\/style>"}</StYlE>',
+				);
 			});
 
 			it("非法 tag 名整条跳过，不注入产物 HTML", async () => {

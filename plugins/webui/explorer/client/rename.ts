@@ -92,13 +92,17 @@ export function useRename(deps: RenameDeps) {
 			files[filename] = entry;
 			delete files[current];
 			if (name) {
-				void send("explorer/rename", current, filename);
+				void send(
+					"explorer/rename",
+					current.slice(1),
+					filename.slice(1),
+				);
 				deps.active.value = filename;
 			} else if (entry.type === "file") {
-				void send("explorer/write", filename, "");
+				void send("explorer/write", filename.slice(1), "");
 				deps.active.value = filename;
 			} else {
-				void send("explorer/mkdir", filename);
+				void send("explorer/mkdir", filename.slice(1));
 			}
 			entry.filename = filename;
 		}
