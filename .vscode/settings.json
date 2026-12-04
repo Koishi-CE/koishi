@@ -60,6 +60,8 @@
 		"**/.turbo": true,
 		"**/node_modules": true,
 		"**/LICENSES": true,
+		"**/lib": true,
+		"**/dist": true,
 	},
 	"explorer.fileNesting.enabled": true,
 	"explorer.fileNesting.expand": false,
