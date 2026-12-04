@@ -124,6 +124,16 @@ describe("Scanner.isPlugin", () => {
 			false,
 		);
 		expect(Scanner.isPlugin("koishi-plugin-")).toBe(false);
+		// 非锚定前缀或多级路径必须被拒绝
+		expect(Scanner.isPlugin("evil/koishi-plugin-foo")).toBe(
+			false,
+		);
+		expect(Scanner.isPlugin("@a/b/koishi-plugin-foo")).toBe(
+			false,
+		);
+		expect(Scanner.isPlugin("../koishi-plugin-foo")).toBe(
+			false,
+		);
 	});
 });
 

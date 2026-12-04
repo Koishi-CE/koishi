@@ -11,6 +11,8 @@
  *   （实例注册仅对本实例可见，不影响全局默认 tokenizer）。
  */
 import { describe, expect, it } from "bun:test";
+import { App } from "@koishi-ce/koishi";
+import mock from "@koishi-ce/plugin-mock";
 import "../../shape.ts";
 import { Argv } from "../../../src/command/parser/argv.ts";
 import {
@@ -131,6 +133,130 @@ describe("Tokenizer Interpolation", () => {
 			});
 			// 插值之后紧跟的元素不被插值子层的解析拆碎
 			expect(tokens[3]).toHaveShape({ content: IMG });
+		});
+	});
+
+	describe("插值深度与执行次数上限（防解析与执行 DoS）", () => {
+		it("超过最大嵌套深度（5 层）的 $(...) 停止递归且不栈溢出", () => {
+			// 构造 20 层嵌套：$(echo $(echo ... ok ...))
+			const depth = 20;
+			const input = `${"$(echo ".repeat(depth)}ok${")".repeat(depth)}`;
+			const argv = Argv.parse(input);
+			let level = 0;
+			let cur: Argv | undefined = argv;
+			while (cur?.tokens) {
+				const next: Argv | undefined = cur.tokens.find(
+					(t) => t.inters.length > 0,
+				)?.inters[0];
+				if (!next) break;
+				level++;
+				cur = next;
+			}
+			expect(level).toBe(Tokenizer.MAX_INTERPOLATION_DEPTH);
+		});
+
+		it("单条消息超过最大插值数量（16 个）时截断后续插值解析", () => {
+			const input = Array.from(
+				{ length: 30 },
+				(_, i) => `$(echo ${i})`,
+			).join(" ");
+			const argv = Argv.parse(input);
+			const totalInters = (argv.tokens ?? []).reduce(
+				(sum, token) => sum + token.inters.length,
+				0,
+			);
+			expect(totalInters).toBe(
+				Tokenizer.MAX_INTERPOLATION_COUNT,
+			);
+		});
+
+		it("session.execute 对手工构造的超深与超量插值树施加深度和预算上限", async () => {
+			const app = new App();
+			app.plugin(mock);
+			let execCount = 0;
+			app.command("ping [msg]").action((_argv, msg) => {
+				execCount++;
+				return msg ?? "pong";
+			});
+			await app.start();
+			try {
+				const bot = app.bots[0];
+				if (!bot) throw new Error("mock bot missing");
+				const session = bot.session({
+					type: "message",
+					user: { id: "100" },
+					channel: { id: "c1", type: 0 },
+				});
+				// 构造 25 个并列插值节点，绕过 Tokenizer 直接传入 execute
+				const manyArgv: Argv = {
+					tokens: [
+						{
+							content: "ping",
+							quoted: false,
+							terminator: " ",
+							inters: [],
+						},
+						{
+							content: "",
+							quoted: false,
+							terminator: "",
+							inters: Array.from({ length: 25 }, () => ({
+								tokens: [
+									{
+										content: "ping",
+										quoted: false,
+										terminator: "",
+										inters: [],
+									},
+								],
+								pos: 0,
+								initiator: "$(",
+							})),
+						},
+					],
+				};
+				await session.execute(manyArgv);
+				// 外层 1 次 + 最多 16 次插值执行
+				expect(execCount).toBe(17);
+
+				// 构造 10 层深手工嵌套插值树
+				execCount = 0;
+				let nested: Argv = {
+					tokens: [
+						{
+							content: "ping",
+							quoted: false,
+							terminator: "",
+							inters: [],
+						},
+					],
+				};
+				for (let i = 0; i < 10; i++) {
+					nested = {
+						tokens: [
+							{
+								content: "ping",
+								quoted: false,
+								terminator: " ",
+								inters: [],
+							},
+							{
+								content: "",
+								quoted: false,
+								terminator: "",
+								inters: [
+									{ ...nested, pos: 0, initiator: "$(" },
+								],
+							},
+						],
+					};
+				}
+				await session.execute(nested);
+				// 顶层 1 次 + 最多 5 层嵌套
+				expect(execCount).toBe(6);
+			} finally {
+				await app.stop();
+			}
 		});
 	});
 });

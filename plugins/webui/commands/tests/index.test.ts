@@ -25,6 +25,13 @@ const app = new App();
 app.plugin(help);
 app.plugin(mock);
 
+// command 管理指令要求高权限，无库场景下 Fail-Closed 拒绝；
+// 为测试用户显式授予权限以验证指令管理逻辑
+app.permissions.provide(
+	"authority:(value)",
+	(_data, session) => session.userId === "123",
+);
+
 const client = app.mock.client("123");
 
 beforeAll(() => app.start());

@@ -97,6 +97,13 @@ function resolveOptionValue(
 	return shiftOptionValue(argv, option?.type);
 }
 
+/** 禁止作为选项键写入的原型保留名 */
+const FORBIDDEN_OPTION_KEYS = new Set([
+	"__proto__",
+	"constructor",
+	"prototype",
+]);
+
 /**
  * 逐个处理连写名：最后一个名字拿到值，前面的名字取空串（boolean 化）。
  */
@@ -110,11 +117,14 @@ function assignOptions(
 	for (let j = 0; j < names.length; j++) {
 		const name = names[j];
 		if (!name) continue;
-		const optDecl = cmd._namedOptions[name];
+		const optDecl = Object.hasOwn(cmd._namedOptions, name)
+			? cmd._namedOptions[name]
+			: undefined;
 		const key = optDecl
 			? (optDecl.name ?? "")
 			: camelCase(name);
-		if (optDecl && name in optDecl.values) {
+		if (!key || FORBIDDEN_OPTION_KEYS.has(key)) continue;
+		if (optDecl && Object.hasOwn(optDecl.values, name)) {
 			options[key] = optDecl.values[name];
 		} else {
 			const source = j + 1 < names.length ? "" : param;
@@ -137,7 +147,7 @@ function applyFallback(
 	for (const { name, fallback } of Object.values(
 		cmd._options,
 	)) {
-		if (!name) continue;
+		if (!name || FORBIDDEN_OPTION_KEYS.has(name)) continue;
 		if (fallback !== undefined && !(name in options)) {
 			options[name] = fallback;
 		}
@@ -154,8 +164,18 @@ export function parseCommand(
 		argv = Argv.parse(argv, terminator);
 	}
 	// 复制一份避免污染调用方传入的 argv（alias 注入的预设值也一并带过来）
+	// 使用无原型字典并过滤原型保留键，防止原型污染与 checkUnknown 绕过
 	const args = [...(argv.args || [])];
-	const options: Dict<unknown> = { ...argv.options };
+	const options: Dict<unknown> = Object.create(null);
+	if (argv.options) {
+		for (const [key, value] of Object.entries(
+			argv.options,
+		)) {
+			if (!FORBIDDEN_OPTION_KEYS.has(key)) {
+				options[key] = value;
+			}
+		}
+	}
 
 	if (!argv.source && argv.tokens) {
 		argv.source = `${cmd.name} ${Argv.stringify(argv)}`;
@@ -204,6 +224,7 @@ export function parseCommand(
 		// 符号选项（如 "#1" 的 "#"）：未被引号包裹且命中符号表
 		if (
 			!quoted &&
+			Object.hasOwn(cmd._symbolicOptions, content) &&
 			(option = cmd._symbolicOptions[content])
 		) {
 			names = [camelCase(option.name ?? "")];
@@ -233,9 +254,10 @@ export function parseCommand(
 			names = syntax.names;
 			// 严格选项模式：未注册的写法不当作选项，
 			// 而是回退为普通参数（贪婪类型则整体吞掉剩余输入）
+			const firstName = syntax.names[0] ?? "";
 			if (
 				cmd.config.strictOptions &&
-				!cmd._namedOptions[syntax.names[0] ?? ""]
+				!Object.hasOwn(cmd._namedOptions, firstName)
 			) {
 				if (
 					cmd.ctx.$commander.resolveDomain(argDecl.type)
@@ -266,14 +288,19 @@ export function parseCommand(
 			if (
 				syntax.dashes > 1 &&
 				syntax.name.startsWith("no-") &&
-				!cmd._namedOptions[syntax.name]
+				!Object.hasOwn(cmd._namedOptions, syntax.name)
 			) {
-				options[camelCase(syntax.name.slice(3))] = false;
+				const negKey = camelCase(syntax.name.slice(3));
+				if (negKey && !FORBIDDEN_OPTION_KEYS.has(negKey)) {
+					options[negKey] = false;
+				}
 				continue;
 			}
 			param = syntax.param;
-			option =
-				cmd._namedOptions[names[names.length - 1] ?? ""];
+			const lastName = names[names.length - 1] ?? "";
+			option = Object.hasOwn(cmd._namedOptions, lastName)
+				? cmd._namedOptions[lastName]
+				: undefined;
 		}
 
 		// 选项取值：本 token 未带 "=" 赋值时尝试从下一个 token 取值

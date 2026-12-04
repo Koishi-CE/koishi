@@ -189,7 +189,9 @@ export default class Scanner {
 			name,
 		);
 		const community =
-			/(^|\/)koishi-plugin-[0-9a-z-]+$/.test(name);
+			/^(?:@[0-9a-z-]+\/)?koishi-plugin-[0-9a-z-]+$/.test(
+				name,
+			);
 		return official || community;
 	}
 

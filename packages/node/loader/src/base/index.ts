@@ -358,7 +358,16 @@ export abstract class Loader {
 	 */
 	isTruthyLike(expr: unknown) {
 		if (isNullable(expr)) return true;
-		return !!this.interpolate(`\${{ ${String(expr)} }}`);
+		if (
+			typeof expr === "boolean" ||
+			typeof expr === "number"
+		) {
+			return Boolean(expr);
+		}
+		const text = String(expr);
+		// 防止表达式通过闭合定界符 `}}` 逃逸为非空拼接字符串绕过真值判定
+		if (text.includes("}}")) return false;
+		return !!this.interpolate(`\${{ ${text} }}`);
 	}
 
 	/** 记录一条插件生命周期日志（apply / unload / reload） */

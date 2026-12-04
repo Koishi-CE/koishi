@@ -271,9 +271,20 @@ describe("Loader.interpolate / isTruthyLike", () => {
 			expect(
 				loader.isTruthyLike("env.LDR_PRESENT_VAR"),
 			).toBe(true);
+			expect(
+				loader.isTruthyLike("env.LDR_PRESENT_VAR === '1'"),
+			).toBe(true);
+			expect(
+				loader.isTruthyLike("env.LDR_PRESENT_VAR === '2'"),
+			).toBe(false);
 		} finally {
 			delete process.env["LDR_PRESENT_VAR"];
 		}
+		// 拦截定界符注入与 RCE 逃逸
+		expect(loader.isTruthyLike("false }} injected")).toBe(
+			false,
+		);
+		expect(loader.isTruthyLike("process.env")).toBe(false);
 	});
 });
 
