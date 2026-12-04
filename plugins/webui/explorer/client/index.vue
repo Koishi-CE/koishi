@@ -79,7 +79,7 @@
     <template #footer>
       <span class="dialog-footer">
         <el-button @click="removing = null">{{ t('explorer.view.cancel') }}</el-button>
-        <el-button type="primary" @click="send('explorer/remove', removing ?? ''), removing = null">
+        <el-button type="primary" @click="send('explorer/remove', removing?.slice(1) ?? ''), removing = null">
           {{ t('explorer.view.confirm') }}
         </el-button>
       </span>
@@ -178,7 +178,11 @@ ctx.action("explorer.save", {
 		if (!entry || typeof entry.newValue !== "string")
 			return;
 		const content = entry.newValue;
-		await send("explorer/write", active.value, content);
+		await send(
+			"explorer/write",
+			active.value.slice(1),
+			content,
+		);
 		entry.oldValue = content;
 	},
 });
@@ -414,7 +418,10 @@ watch(
 		)
 			return;
 		if (typeof entry.oldValue !== "string") {
-			entry.loading = send("explorer/read", entry.filename);
+			entry.loading = send(
+				"explorer/read",
+				entry.filename.slice(1),
+			);
 			const { base64, mime } = await entry.loading;
 			// 读取完成，移除加载标记（loading 声明为可选属性，
 			// exactOptionalPropertyTypes 下只能 delete 而非赋 undefined）
@@ -480,7 +487,10 @@ onActivated(() => scrollActiveTree(root));
 
 /** 读取文件内容并触发浏览器下载（Blob + 临时 a 标签）。 */
 async function downloadFile(filename: string) {
-	const { base64 } = await send("explorer/read", filename);
+	const { base64 } = await send(
+		"explorer/read",
+		filename.slice(1),
+	);
 	const blob = new Blob([Binary.fromBase64(base64)]);
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement("a");

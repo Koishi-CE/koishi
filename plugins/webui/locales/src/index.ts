@@ -12,8 +12,19 @@
  * - i18n 数据变化时防抖刷新 console entry，供前端展示全部翻译。
  */
 
-import { mkdir, readdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import {
+	lstat,
+	mkdir,
+	readdir,
+	realpath,
+} from "node:fs/promises";
+import {
+	dirname,
+	isAbsolute,
+	relative,
+	resolve,
+	sep,
+} from "node:path";
 import type { DataService } from "@koishi-ce/console";
 import { clientEntry } from "@koishi-ce/console";
 import {
@@ -98,18 +109,63 @@ export async function apply(ctx: Context, config: Config) {
 				// resolve 收到 undefined 而抛错，这里选择直接跳过写盘）
 				const primary = roots[0];
 				if (primary === undefined) return;
-				for (const locale in data) {
+				const locales = Object.keys(data);
+				for (const locale of locales) {
+					if (
+						!/^[a-zA-Z0-9_-]+$/.test(locale) ||
+						Object.hasOwn(Object.prototype, locale) ||
+						locale === "prototype" ||
+						(process.platform === "win32" &&
+							/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(
+								locale,
+							))
+					) {
+						throw new Error("语言标识无效。");
+					}
+				}
+				const folder = await realpath(
+					resolve(ctx.baseDir, primary),
+				);
+				const pending: {
+					locale: string;
+					store: I18n.Store;
+					target: string;
+				}[] = [];
+				for (const locale of locales) {
 					const store = data[locale];
 					if (!store) continue;
-					ctx.i18n.define(`$${locale}`, store);
-					const content = Bun.YAML.stringify(store);
-					await Bun.write(
-						resolve(ctx.baseDir, primary, `${locale}.yml`),
-						content,
+					const filename = resolve(folder, `${locale}.yml`);
+					if (dirname(filename) !== folder)
+						throw new Error("翻译文件超出配置目录。");
+					const existing = await lstat(filename).catch(
+						(error: NodeJS.ErrnoException) => {
+							if (error.code !== "ENOENT") throw error;
+							return null;
+						},
 					);
+					const target = existing
+						? await realpath(filename)
+						: filename;
+					const path = relative(folder, target);
+					if (
+						!path ||
+						path === ".." ||
+						path.startsWith(`..${sep}`) ||
+						isAbsolute(path)
+					) {
+						throw new Error("翻译文件超出配置目录。");
+					}
+					pending.push({ locale, store, target });
+				}
+				for (const { locale, store, target } of pending) {
+					await Bun.write(
+						target,
+						Bun.YAML.stringify(store),
+					);
+					ctx.i18n.define(`$${locale}`, store);
 				}
 			},
-			{ authority: 4 },
+			{ authority: 4, requireAuth: true },
 		);
 
 		// i18n 任意变化(含本插件的 define)都延迟刷新 entry。与客户端发送侧

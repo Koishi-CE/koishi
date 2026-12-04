@@ -12,12 +12,15 @@ import {
 	mock as spy,
 } from "bun:test";
 import {
+	mkdirSync,
 	mkdtempSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import {
 	type Client,
 	Console,
@@ -112,6 +115,115 @@ beforeAll(() => {
 	// server listening/closing 是生命周期 info，收敛为仅错误级
 	(Logger.levels as Record<string, number>)["server"] = 1;
 	return app.start();
+});
+
+describe("sandbox 静态文件边界", () => {
+	const fileApp = new App();
+	const fixture = mkdtempSync(
+		join(tmpdir(), "sandbox-files-"),
+	);
+	const base = join(fixture, "base");
+	const outside = join(fixture, "base-other");
+	const insideFile = join(base, "asset.txt");
+	const outsideFile = join(outside, "fixture.txt");
+	let port: number;
+
+	beforeAll(async () => {
+		mkdirSync(base);
+		mkdirSync(outside);
+		writeFileSync(insideFile, "本地资源");
+		writeFileSync(outsideFile, "边界外的测试数据");
+		symlinkSync(
+			outside,
+			join(base, "external"),
+			"junction",
+		);
+		port = await getFreePort();
+		fileApp.baseDir = base;
+		fileApp.plugin(server, { host: "127.0.0.1", port });
+		fileApp.plugin(
+			FakeConsole as unknown as Plugin.Constructor<App>,
+		);
+		// 鉴权服务桩放行回环测试，鉴权缺失另有用例覆盖。
+		fileApp.provide("auth", {
+			guard:
+				() =>
+				async (
+					_koa: unknown,
+					next: () => Promise<unknown>,
+				) => {
+					await next();
+				},
+		});
+		fileApp.plugin(sandbox, {
+			fileServer: { enabled: true },
+		});
+		await fileApp.start();
+	});
+
+	afterAll(async () => {
+		await fileApp.stop();
+		rmSync(fixture, { recursive: true, force: true });
+	});
+
+	function request(url: string) {
+		return fetch(
+			`http://127.0.0.1:${port}/sandbox/file:${encodeURIComponent(url.slice(5))}`,
+		);
+	}
+
+	it("本地文件与 localhost 可读取，并带有 nosniff", async () => {
+		const url = pathToFileURL(insideFile).href;
+		for (const value of [
+			url,
+			url.replace("file://", "file://localhost"),
+		]) {
+			const response = await request(value);
+			expect(response.status).toBe(200);
+			expect(
+				response.headers.get("X-Content-Type-Options"),
+			).toBe("nosniff");
+			expect(
+				response.headers.get("Content-Type"),
+			).toContain("text/plain");
+			expect(await response.text()).toBe("本地资源");
+		}
+	});
+
+	it("拒绝外部绝对路径、父目录穿越与链接逃逸", async () => {
+		for (const url of [
+			pathToFileURL(outsideFile).href,
+			`${pathToFileURL(base).href}/../base-other/fixture.txt`,
+			pathToFileURL(join(base, "external", "fixture.txt"))
+				.href,
+		]) {
+			expect((await request(url)).status).toBe(403);
+		}
+	});
+
+	it("拒绝远程 file 主机、无主机的 UNC 路径及 Windows 其他盘符", async () => {
+		const drive = base.startsWith("Z:") ? "Y" : "Z";
+		for (const url of [
+			"file://fixture.invalid/share/sample.txt",
+			"file:////fixture.invalid/share/sample.txt",
+			`file:///${drive}:/outside.txt`,
+		]) {
+			expect((await request(url)).status).toBe(403);
+		}
+	});
+
+	it("不存在的文件和目录请求返回 404", async () => {
+		for (const filename of [
+			join(base, "missing.txt"),
+			join(insideFile, "missing.txt"),
+			base,
+		]) {
+			expect(
+				(await request(pathToFileURL(filename).href))
+					.status,
+			).toBe(404);
+		}
+	});
 });
 
 afterAll(async () => {

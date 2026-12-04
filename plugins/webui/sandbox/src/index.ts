@@ -14,7 +14,14 @@
  */
 
 import { createReadStream } from "node:fs";
-import { extname } from "node:path";
+import { realpath, stat } from "node:fs/promises";
+import {
+	extname,
+	isAbsolute,
+	relative,
+	resolve,
+	sep,
+} from "node:path";
 import {
 	type Client,
 	clientEntry,
@@ -339,8 +346,54 @@ export function apply(ctx: Context, config: Config) {
 				const { url } = koa.params;
 				// 路由参数 :url(file:.+) 必然存在，此守卫仅为收窄类型
 				if (!url) return;
-				koa.type = extname(url);
-				koa.body = createReadStream(Bun.fileURLToPath(url));
+				let filename: string;
+				try {
+					const parsed = new URL(url);
+					if (
+						parsed.protocol !== "file:" ||
+						(parsed.hostname &&
+							parsed.hostname !== "localhost") ||
+						parsed.pathname.startsWith("//")
+					) {
+						koa.status = 403;
+						return;
+					}
+					filename = Bun.fileURLToPath(parsed);
+				} catch {
+					koa.status = 403;
+					return;
+				}
+				// 文件 URL 解码后再次挡住 UNC 路径，并在访问目标文件前检查词法边界。
+				const base = resolve(ctx.baseDir);
+				if (
+					!isAbsolute(filename) ||
+					filename.startsWith(sep + sep) ||
+					filename.includes("\0") ||
+					!isInside(base, filename)
+				) {
+					koa.status = 403;
+					return;
+				}
+				try {
+					const realBase = await realpath(base);
+					const target = await realpath(resolve(filename));
+					if (!isInside(realBase, target)) {
+						koa.status = 403;
+						return;
+					}
+					if (!(await stat(target)).isFile()) {
+						koa.status = 404;
+						return;
+					}
+					koa.set("X-Content-Type-Options", "nosniff");
+					koa.type = extname(target);
+					koa.body = createReadStream(target);
+				} catch (error) {
+					const { code } = error as NodeJS.ErrnoException;
+					if (code !== "ENOENT" && code !== "ENOTDIR")
+						throw error;
+					koa.status = 404;
+				}
 			},
 		);
 	}
@@ -359,4 +412,13 @@ export function apply(ctx: Context, config: Config) {
 				type: "sandbox/clear",
 			});
 		});
+}
+
+function isInside(root: string, target: string) {
+	const path = relative(root, target);
+	return (
+		path !== ".." &&
+		!path.startsWith(`..${sep}`) &&
+		!isAbsolute(path)
+	);
 }

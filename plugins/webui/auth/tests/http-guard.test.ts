@@ -18,19 +18,24 @@ import {
 	stopApp,
 } from "./helpers.ts";
 
+const dir = await mkdtemp(
+	join(tmpdir(), "koishi-auth-guard-"),
+);
+
 beforeAll(async () => {
 	await startApp();
+	app.baseDir = dir;
 	app.plugin(sandbox, { fileServer: { enabled: true } });
 	app.server.get("/auth-test", app.auth.guard(1), (koa) => {
 		koa.body = "已鉴权";
 	});
 });
-afterAll(stopApp);
+afterAll(async () => {
+	await stopApp();
+	await rm(dir, { recursive: true, force: true });
+});
 
 it("HTTP guard 为沙盒文件校验 Cookie、过期时间、权限和吊销状态", async () => {
-	const dir = await mkdtemp(
-		join(tmpdir(), "koishi-auth-guard-"),
-	);
 	const file = join(dir, "test.txt");
 	await writeFile(file, "受保护的测试文件");
 	const read = (path: string, cookie = "") =>
@@ -73,6 +78,5 @@ it("HTTP guard 为沙盒文件校验 Cookie、过期时间、权限和吊销状�
 	} finally {
 		bob.close();
 		admin.close();
-		await rm(dir, { recursive: true, force: true });
 	}
 });

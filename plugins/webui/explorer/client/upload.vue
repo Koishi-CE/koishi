@@ -37,7 +37,9 @@ function handleDataTransfer(
 	event: Event,
 	transfer: DataTransfer,
 ) {
-	const prefix = uploading.value;
+	const directory = uploading.value;
+	if (!directory) return;
+	const prefix = directory.slice(1);
 	// DataTransferItemList 未声明迭代器，经 ArrayLike 形态拷成数组再遍历
 	for (const item of Array.from(transfer.items)) {
 		if (item.kind !== "file") continue;

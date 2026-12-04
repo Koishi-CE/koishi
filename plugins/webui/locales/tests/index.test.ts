@@ -21,7 +21,10 @@ import {
 } from "bun:test";
 import {
 	mkdir,
+	mkdtemp,
 	readFile,
+	rm,
+	symlink,
 	writeFile,
 } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
@@ -111,15 +114,16 @@ class TestConsole extends Console {
 	}
 }
 
+const fixture = await mkdtemp(
+	join(tmpdir(), "koishi-locales-"),
+);
+
 /** 建立带初始文件的临时根目录 */
 async function makeRoot(
 	name: string,
 	files: Record<string, string>,
 ) {
-	const dir = join(
-		tmpdir(),
-		`koishi-locales-${name}-${Date.now()}`,
-	);
+	const dir = join(fixture, name);
 	await mkdir(dir, { recursive: true });
 	for (const [filename, content] of Object.entries(files)) {
 		await writeFile(join(dir, filename), content, "utf8");
@@ -168,6 +172,7 @@ afterAll(async () => {
 	}
 	await tick();
 	await app.stop();
+	await rm(fixture, { recursive: true, force: true });
 });
 
 /** i18n 存储视图（点路径扁平字典） */
@@ -237,6 +242,98 @@ describe("@koishi-ce/plugin-locales", () => {
 		);
 		expect(content).toContain("hi: 嘿");
 		expect(store()["$zh-CN"]?.["greeting.hi"]).toBe("嘿");
+	});
+
+	it("l10n 要求鉴权服务和权限 4", async () => {
+		const listener = app.console.listeners["l10n"];
+		expect(listener).toMatchObject({
+			authority: 4,
+			requireAuth: true,
+		});
+		expect(
+			await app.console.isUnauthorized(
+				client,
+				listener ?? {},
+			),
+		).toBe(true);
+	});
+
+	it("拒绝非法语言键，整批校验后才更新翻译", async () => {
+		const listener = app.console.listeners["l10n"];
+		const contents = await readFile(
+			join(root1, "zh-CN.yml"),
+			"utf8",
+		);
+		for (const key of [
+			"../outside",
+			"..",
+			"under/nested",
+			"under\\nested",
+			"/fixture",
+			"C:\\fixture",
+			"\\\\fixture.invalid\\share\\sample",
+			"with space",
+			"with\0nul",
+			"__proto__",
+			"constructor",
+			"prototype",
+			"toString",
+		]) {
+			await expect(
+				Promise.resolve(
+					listener?.callback.call(
+						client as never,
+						{
+							"zh-CN": { value: "本轮应拒绝" },
+							[key]: { value: "无效语言键" },
+						} as never,
+					),
+				),
+			).rejects.toThrow("语言标识无效");
+		}
+		expect(
+			await readFile(join(root1, "zh-CN.yml"), "utf8"),
+		).toBe(contents);
+		expect(store()["$zh-CN"]?.["value"]).toBeUndefined();
+	});
+
+	it("l10n 仅处理数据的自有语言键", async () => {
+		const data = Object.assign(
+			Object.create({
+				"inherited-Locale": { value: "继承项" },
+			}) as object,
+			{
+				valid_Locale: { value: "自有项" },
+			},
+		);
+		await app.console.listeners["l10n"]?.callback.call(
+			client as never,
+			data as never,
+		);
+		expect(store()["$inherited-Locale"]).toBeUndefined();
+		expect(store()["$valid_Locale"]?.["value"]).toBe(
+			"自有项",
+		);
+	});
+
+	it("l10n 拒绝指向配置目录外的翻译路径", async () => {
+		const link = join(root1, "linked.yml");
+		await symlink(root2, link, "junction");
+		try {
+			await expect(
+				Promise.resolve(
+					app.console.listeners["l10n"]?.callback.call(
+						client as never,
+						{
+							linked: { value: "测试数据" },
+						} as never,
+					),
+				),
+			).rejects.toThrow("翻译文件超出配置目录");
+			expect(store()["$linked"]).toBeUndefined();
+		} finally {
+			await rm(link, { recursive: true, force: true });
+		}
 	});
 
 	it("l10n 变化经防抖刷新 entry（entry-data 推送）", async () => {
