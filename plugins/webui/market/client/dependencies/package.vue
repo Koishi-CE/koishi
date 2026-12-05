@@ -45,9 +45,17 @@
 
       <div v-if="item.kind === 'unconfigured' && !fetching" class="dep-card-actions">
         <div class="dep-card-buttons">
-          <el-button class="dep-add-config" size="small" type="primary" plain @click="addConfig">
-            {{ t("dependencies.card.addConfig") }}
+          <el-button size="small" @click="configure">
+            {{ t("dependencies.card.configure") }}
           </el-button>
+          <button
+            v-if="dep && change?.type !== 'remove'"
+            type="button"
+            class="dep-icon-btn danger"
+            :title="t('dependencies.card.uninstall')"
+            :aria-label="t('dependencies.card.uninstall')"
+            @click="uninstall"
+          ><k-icon name="delete" /></button>
         </div>
       </div>
 
@@ -307,13 +315,8 @@ const hasConfig = computed(
 	() => !!ctx.configWriter?.get(props.item.name)?.length,
 );
 
-/** 跳转到既有配置页(ensure 对已有配置是定位跳转,无副作用)。 */
+/** 跳转到配置页(ensure 对已有配置是定位跳转，对未配置插件会创建配置并跳转)。 */
 function configure() {
-	ctx.configWriter?.ensure(props.item.name);
-}
-
-/** 添加配置(unconfigured 卡):ensure 会创建一份配置并跳转,副作用经文案暴露。 */
-function addConfig() {
 	ctx.configWriter?.ensure(props.item.name);
 }
 

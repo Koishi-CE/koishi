@@ -477,18 +477,6 @@
   .el-button svg {
     margin-right: 0.25rem;
   }
-
-  .dep-add-config {
-    border-color: var(--k-color-primary);
-    background-color: var(--k-color-primary-fade);
-    color: var(--k-color-primary);
-
-    &:hover,
-    &:focus-visible {
-      background-color: var(--k-color-primary);
-      color: var(--el-color-white);
-    }
-  }
 }
 
 .dep-version-select,

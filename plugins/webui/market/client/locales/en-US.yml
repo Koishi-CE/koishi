@@ -48,7 +48,6 @@ dependencies:
     currentMark: Current
     configure: Configure
     uninstall: Uninstall
-    addConfig: Add config
   apply:
     count: "{count} pending change(s)"
     description: Updates package.json and runs the installer
