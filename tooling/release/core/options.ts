@@ -1,20 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-// CLI 旗标解析层：旗标在入口解析一次，之后以 Options 对象在步骤函数间传递。
+// CLI 旗标解析层。
 import { parseArgs } from "node:util";
 
-/** 仓库根（tooling/shared/workspace.ts 按本目录位置解析）。 */
 export { ROOT } from "../../shared/workspace.ts";
 
 /** CLI 旗标集。 */
 export interface Options {
 	dryRun: boolean;
-	push: boolean;
-	allowDirty: boolean;
-	skipBuild: boolean;
-	skipTest: boolean;
-	/** --commit：version 环消费 changeset 后提交版本变化（CI 拆分 job 用）。 */
+	/** --commit：version 环消费 changeset 后提交版本变化。 */
 	commit: boolean;
 	/** --only：仅发布名单内的包（逗号分隔包名；补发 / 重发场景）。 */
 	only: string[];
@@ -29,10 +24,6 @@ export function parseOptions(
 			args: [...args],
 			options: {
 				"dry-run": { type: "boolean" },
-				push: { type: "boolean" },
-				"allow-dirty": { type: "boolean" },
-				"skip-build": { type: "boolean" },
-				"skip-test": { type: "boolean" },
 				commit: { type: "boolean" },
 				only: { type: "string" },
 			},
@@ -40,10 +31,6 @@ export function parseOptions(
 		});
 		return {
 			dryRun: values["dry-run"] === true,
-			push: values.push === true,
-			allowDirty: values["allow-dirty"] === true,
-			skipBuild: values["skip-build"] === true,
-			skipTest: values["skip-test"] === true,
 			commit: values.commit === true,
 			only: (values.only ?? "")
 				.split(",")

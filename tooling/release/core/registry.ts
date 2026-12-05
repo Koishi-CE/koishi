@@ -1,29 +1,14 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-import { captureNpm, runPool } from "../../shared/exec.ts";
-// npm registry / npm CLI 查询层。RELEASE_REGISTRY 环境变量可切换查询源
-// （tarball 发布始终走 npm CLI 当前配置，与本查询源解耦）；registry 直连在
-// 部分网络环境不稳定：15s 超时 + 3 次退避重试，404 视为首发（空集）。
+// npm registry 查询层（RELEASE_REGISTRY 可切换查询源；15s 超时 + 3 次退避重试）。
+import { runPool } from "../../shared/exec.ts";
 import type { PkgInfo } from "./workspace.ts";
 
 /** registry 查询源（可用 RELEASE_REGISTRY 环境变量覆盖）。 */
 export const REGISTRY =
 	process.env["RELEASE_REGISTRY"] ??
 	"https://registry.npmjs.org";
-
-/**
- * OIDC 可信发布环境（job 显式声明 `permissions: id-token: write` 时 GitHub
- * 才注入 ACTIONS_ID_TOKEN_REQUEST_URL）。该模式没有 npm 登录态：publish 时
- * npm 用 id_token 换包级短时 token，`npm whoami` / `npm owner ls` 必然失败，
- * 依赖登录态的预检必须跳过。
- */
-export function isOidcTrustedPublishing(): boolean {
-	return (
-		(process.env["ACTIONS_ID_TOKEN_REQUEST_URL"] ?? "") !==
-		""
-	);
-}
 
 /** 查询单包全部已发布版本；404 → 空集（首发），其余失败重试 3 次后抛错。 */
 async function fetchPublishedVersions(
@@ -97,44 +82,4 @@ export async function probeRegistry(): Promise<boolean> {
 	} catch {
 		return false;
 	}
-}
-
-/** npm 当前登录名（未登录 / 查询失败 → null）。 */
-export function npmWhoami(cwd: string): string | null {
-	return captureNpm(["whoami"], cwd) || null;
-}
-
-/** 查询包 owner 用户名列表（查询失败视为空集）。 */
-export function npmOwners(
-	cwd: string,
-	name: string,
-): string[] {
-	const raw = captureNpm(
-		["owner", "ls", "--json", name],
-		cwd,
-	);
-	if (raw === null || raw === "") return [];
-	if (raw.startsWith("[")) {
-		try {
-			const list = JSON.parse(raw) as { name?: unknown }[];
-			return Array.isArray(list)
-				? list
-						.map((item) =>
-							typeof item.name === "string"
-								? item.name
-								: "",
-						)
-						.filter(Boolean)
-				: [];
-		} catch {
-			return [];
-		}
-	}
-	// npm 11 的 owner ls 忽略 --json 输出人读格式（user <email>），按行取首段
-	return raw
-		.split("\n")
-		.map((line) => line.trim().split(/\s+/)[0] ?? "")
-		.filter(
-			(owner) => owner !== "" && !owner.startsWith("<"),
-		);
 }

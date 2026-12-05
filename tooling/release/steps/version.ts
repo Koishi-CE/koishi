@@ -247,51 +247,18 @@ export async function commitVersionBumps(
 	return code;
 }
 
-/** version 子命令：消费 changeset，可选提交与推送。 */
+/** version 子命令：消费 changeset，可选提交。 */
 export async function cmdVersion(
 	options: Options,
 ): Promise<number> {
-	// 护栏前置：若放在 runVersion 之后，非 main 分支上执行 `version --commit`
-	// 会先把 changeset 白白消费掉、把工作区改脏，然后才拒绝——那不是「拒绝」，
-	// 是「半途改完再报错」。
-	if (!options.dryRun && (options.commit || options.push)) {
-		const branch = capture(
-			"git",
-			["rev-parse", "--abbrev-ref", "HEAD"],
-			ROOT,
-		)?.trim();
-		if (branch !== "main") {
-			process.stderr.write(
-				`[version] ❌ --commit / --push 只能在 main 上执行（当前分支 ${branch ?? "未知"}）\n`,
-			);
-			return 1;
-		}
-	}
 	const version = await runVersion(options);
 	if (version.code !== 0) return version.code;
 	if (
-		options.dryRun ||
-		(!options.commit && !options.push)
+		!options.dryRun &&
+		options.commit &&
+		version.consumed
 	) {
-		return 0;
-	}
-	if (options.commit && version.consumed) {
-		const commitCode = await commitVersionBumps(
-			version.bumpedDirs,
-		);
-		if (commitCode !== 0) return commitCode;
-	}
-	if (options.push) {
-		const code = await run(
-			"git",
-			["push", "origin", "main"],
-			ROOT,
-		);
-		if (code !== 0) {
-			console.log("[version] ❌ push main 失败");
-			return code;
-		}
-		console.log("[version] 📤 已推送 main");
+		return await commitVersionBumps(version.bumpedDirs);
 	}
 	return 0;
 }

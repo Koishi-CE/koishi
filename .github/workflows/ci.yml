@@ -1,58 +1,9 @@
-# CI 门禁流水线
-#
-# 三个并行 job：
-# - gate   主门禁：turbo 任务图——build 与宿主前端并行起步；check 四组
-#          （静态两组不依赖构建、类型两组等构建）与 test 并行（test 也要 lib）
-#          （test 附带 lcov 覆盖率产出，随后经 codecov-action 上传，驱动
-#            Codecov 在 PR 上的覆盖率评论与 status check；未配 CODECOV_TOKEN
-#            secret 时公开仓自动降级 tokenless 上传，fork PR 出不了评论属预期）
-#          （Dependabot PR 的 workflow 按 fork 处理：secrets 不可用、
-#            GITHUB_TOKEN 只读，覆盖率上传同样降级；gate 内另有仅对
-#            Dependabot PR 生效的锁文件格式守门 step，动机与上游缺陷见
-#            .github/dependabot.yml 头部注释）
-#          （依赖关系写在根 turbo.jsonc 的 dependsOn 里，理由与旧版手写顺序
-#            相同：build 前置于两组类型检查——tsconfig.web.json 的部分 paths
-#            指向各包 lib/index.d.ts 产物，全新环境无 lib 时 web 侧 tsc 直接
-#            TS2307（已实测）；build 前置于 test——测试文件自身加载各包 src，
-#            但跨 workspace 的裸包名导入经 exports 落到 lib，无 lib 时 CI 上报
-#            Cannot find module（run 37446712058 实证，5 个用例）；宿主控制台
-#            前端前置于 test——console 的静态资源用例读 dist 真实产物；静态两组
-#            不读 lib/dist，与构建同刻起跑。test 走 //#test:ci（= bun test
-#            --isolate --parallel=4 …：缺 --isolate 会让跨文件 mock.module
-#            互相串扰；缺 --parallel 则 134 个测试文件只占 1 核、在 4 vCPU
-#            runner 上串行跑），它与 check 四组并行、仍等构建产物）
-#          （turbo 的收益全在缓存：内容寻址 + 远程缓存让 merge_group 那一遍直接
-#            复用 pull_request 那一遍的产物——两者内容逐字相同（实测最近 5 个
-#            已合并 PR 的合并提交与 PR head tree 全等），命中即整轮跳过 build /
-#            check / test，队列等待从 ~2 分钟降到 ~20 秒。未配 TURBO_TOKEN 时
-#            自动降级为纯本地缓存，语义与不加 turbo 完全等价，只是快不了）
-# - client 前端构建：turbo 跑 //#build:console + 16 个插件的 build:client（包级
-#          任务，vite 编程式构建、无配置文件，产物 dist/ 按包缓存；并发压到 4
-#          与 4 vCPU runner 匹配）。**不跑 //#build**：前端构建全程只经 src 别名，
-#          不读 lib（实测见 job 内注释），省下一次约 40s 的重复根构建。前端构建是
-#          .vue 的实际类型门禁（compiler-sfc 含 defineProps 类型解析），tsc 侧
-#          .vue 只是不透明 Component。
-# - fallow  死代码与依赖审计（turbo 任务 //#fallow；bunx 直跑，不进
-#          devDependencies；版本在根 package.json 的 fallow 脚本内 pin 精确版，
-#          避免门禁口径随上游发布漂移；本地手动入口 bun run fallow）。豁免与规则见
-#          根目录 .fallowrc.jsonc：
-#          循环依赖与 re-export 环为 error（全仓循环已于 2026-09 断环收官
-#          清零，升为 error 防回归），反射式 API（unused-class-members /
-#          component props）与 duplicate-exports 与 knip 时代口径一致地关闭。
-#
-# Bun 版本不在此处硬编码：oven-sh/setup-bun 自动读根 package.json 的
-# packageManager（bun@1.4.2），升级只改根字段即可。
+# CI 门禁流水线（三个并行 job：gate / client / fallow）
+# - merge_group 不可省：主分支 merge queue 要求在队列临时 ref 上报检查结果
+# - Bun 版本由 setup-bun 自动读取根 package.json 的 packageManager 字段
 
 name: CI
 
-# 触发面：merge_group 不可省。主分支 ruleset「保护主分支」（id 24072025）启用了
-# merge queue，且 gate / client / fallow 是必需状态检查。GitHub 对必需检查只认
-# 「在队列建的 gh-readonly-queue/<base>/pr-* 临时 ref 上跑出来的」那一次，
-# pull_request 那次不算数：缺 merge_group 时队列永远等不到检查上报，超时（该
-# ruleset 的 status check timeout，12 分钟）后把 PR 从队列里剔除，等于合并必然
-# 失败。官方原文：「You must update your CI configuration to trigger and report on
-# merge group events when requiring a merge queue.」
-# 见 https://docs.github.com/zh/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue
 on:
   push:
     branches: [main]
@@ -60,10 +11,6 @@ on:
   merge_group:
   workflow_dispatch:
 
-# 同一分支 / PR 的旧跑自动取消，不占额度。merge_group 的 ref 逐 entry 独立
-# （gh-readonly-queue/... 带该 entry 的 sha），因此不会跨 entry 误取消；同一 ref
-# 被重新请求检查时取消旧跑也无害——新跑约 2 分钟，远低于队列 12 分钟的超时。
-# 故此处不对 merge_group 做例外（该例外是「ruleset workflow」的要求，非本形态）。
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
