@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | [checks/](./checks/) | `bun run check:*`（已并入 `bun run check`） | 门禁检查脚本：词典 / vue 类型基线 / 包纪律 / console 接线 |
 | [shared/](./shared/) | 被其余子目录导入 | 仓库根与包发现 / catalog 解析 / 进程执行公共底层 |
-| [release/](./release/) | `bun run release <命令>` | 发布一条龙：status / version / build / test / notes / publish / pipeline |
+| [release/](./release/) | `bun run release <命令>` | 发布链：status / version / build / test / notes / publish |
 | [sandbox/](./sandbox/) | `bun run sandbox` | 在工作区之外生成真实可运行的 koishi-ce 沙盒实例 |
 
 ## checks/ — 门禁检查脚本
@@ -34,20 +34,20 @@
 
 另有一份非脚本的 [no-double-cast.grit](./checks/no-double-cast.grit)：双重断言（`as unknown as` / `as any as`）闸门，以 Biome GritQL 插件形态随 `bun run lint`（`biome check .`）执行——全量硬拦、无基线，确属务实妥协的用行内 `// biome-ignore lint/plugin/no-double-cast: <理由>` 豁免；测试文件、vendor 与 vendored 包由根 biome.json 的插件级 `includes` 负向 glob 豁免。
 
-## release/ — 发布一条龙
+## release/ — 发布工具链
 
-版本由 changesets 管理，本工具编排发布链：
+版本由 changesets 管理，本工具编排发布链原子步骤：
 
 ```bash
 bun run release status             # 概览：pending changeset、本地版本 vs registry、发布序
-bun run release version            # 消费 .changeset/ 条目（changeset version + 刷新 lockfile）
+bun run release version            # 消费 .changeset/ 条目（含控制台联动升版 + 刷新 lockfile）
 bun run release build              # 根 tsdown + 宿主控制台总装 + 各 webui 插件前端 dist
+bun run release test               # 自有用例子集（bun test --isolate）
 bun run release notes              # 生成里程碑 Release 正文骨架（写 stdout，进度走 stderr）
-bun run release publish            # registry 比对 → 所有权预检 → 拓扑序逐包 npm publish
-bun run release pipeline           # 一条龙：preflight → version → 提交 → build → test → publish（--push 再推 main）
+bun run release publish            # registry 比对 → 拓扑序 bun pm pack + npm publish
 ```
 
-常用旗标：`--dry-run` 只打印计划；`--only <包名>` 补发漏发 / 重发坏版本；`--allow-dirty`、`--skip-build`、`--skip-test` 跳过对应检查。任何一步失败立即中断并保留现场，重跑幂等。
+常用旗标：`--dry-run` 只打印计划；`--only <包名>` 补发漏发 / 重发坏版本；`--commit` 提交版本变更。任何一步失败立即中断并保留现场，重跑幂等。
 
 铁律：**一切发布走本发布链，禁止手动 `npm publish`**（发布链在发包前把 `workspace:*` / `catalog:` 改写为真实版本并终局断言无残留，手动发布绕开这道防线会把本地协议带上 npm，下游 install 全炸）。流程与约定详见 [发布流程](../docs/process/release.md)；发布链的版本提交是全仓唯一允许直推 `main` 的路径（其余改动走 PR，见 [开发手册](../docs/guides/development.md) §2）。
 
