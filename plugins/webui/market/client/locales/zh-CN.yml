@@ -48,7 +48,6 @@ dependencies:
     currentMark: 当前
     configure: 配置
     uninstall: 卸载
-    addConfig: 添加配置
   apply:
     count: 待应用 {count} 项变更
     description: 应用时写入 package.json 并安装
