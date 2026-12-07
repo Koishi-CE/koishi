@@ -67,7 +67,7 @@ jobs:
 
       - if: steps.mode.outputs.action == 'version-pr'
         name: 创建或更新 Version Packages PR
-        uses: changesets/action@v1
+        uses: changesets/action@v2
         with:
           version: bun run release version
           commit: "chore(release): 消费 changeset，升版本并更新 CHANGELOG"
