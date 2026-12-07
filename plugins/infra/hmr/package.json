@@ -51,7 +51,7 @@
 		"@koishi-ce/koishi": "workspace:*"
 	},
 	"dependencies": {
-		"@babel/code-frame": "^8.0.0",
+		"@babel/code-frame": "^8.1.5",
 		"@koishi-ce/loader": "workspace:*",
 		"@parcel/watcher": "^2.6.0"
 	},

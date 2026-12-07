@@ -49,7 +49,7 @@
         "@koishi-ce/client": "workspace:*",
         "@koishi-ce/components": "workspace:*",
         "@koishi-ce/console-app": "workspace:*",
-        "@vitejs/plugin-vue": "^6.0.11",
+        "@vitejs/plugin-vue": "^6.1.1",
         "@vueuse/core": "catalog:web",
         "sass-embedded": "^1.108.2",
         "typescript": "^5.0.0",
