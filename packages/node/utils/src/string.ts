@@ -27,45 +27,34 @@ import { evaluateExpression } from "./expr.ts";
  * @param end 占位符结束定界符（默认 `}}`）
  */
 export function interpolate(
-	template: string,
-	context: object,
-	start = "{{",
-	end = "}}",
+    template: string,
+    context: object,
+    start = "{{",
+    end = "}}",
 ): unknown {
-	let result = "";
-	let from = 0;
-	let index = template.indexOf(start);
-	while (index >= 0) {
-		const close = template.indexOf(
-			end,
-			index + start.length,
-		);
-		// 无闭合定界符：剩余部分原样保留
-		if (close < 0) break;
-		const content = template.slice(
-			index + start.length,
-			close,
-		);
-		if (!content) {
-			// 空内容不构成占位符（原 `+?` 量词要求至少一个字符），从下一字符继续找
-			index = template.indexOf(start, index + 1);
-			continue;
-		}
-		// 整串就是单个占位符：保留求值结果的原始类型
-		if (
-			index === 0 &&
-			close + end.length === template.length
-		) {
-			return evaluateExpression(context, content);
-		}
-		result += template.slice(from, index);
-		result += String(
-			evaluateExpression(context, content) ?? "",
-		);
-		from = close + end.length;
-		index = template.indexOf(start, from);
-	}
-	return result + template.slice(from);
+    let result = "";
+    let from = 0;
+    let index = template.indexOf(start);
+    while (index >= 0) {
+        const close = template.indexOf(end, index + start.length);
+        // 无闭合定界符：剩余部分原样保留
+        if (close < 0) break;
+        const content = template.slice(index + start.length, close);
+        if (!content) {
+            // 空内容不构成占位符（原 `+?` 量词要求至少一个字符），从下一字符继续找
+            index = template.indexOf(start, index + 1);
+            continue;
+        }
+        // 整串就是单个占位符：保留求值结果的原始类型
+        if (index === 0 && close + end.length === template.length) {
+            return evaluateExpression(context, content);
+        }
+        result += template.slice(from, index);
+        result += String(evaluateExpression(context, content) ?? "");
+        from = close + end.length;
+        index = template.indexOf(start, from);
+    }
+    return result + template.slice(from);
 }
 
 /**
@@ -73,7 +62,5 @@ export function interpolate(
  * 连字符转义为 \x2d 以避免被误解析为字符类范围（即便脱离 [...] 上下文）。
  */
 export function escapeRegExp(source: string) {
-	return source
-		.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&")
-		.replace(/-/g, "\\x2d");
+    return source.replace(/[|\\{}()[\]^$+*?.]/g, "\\$&").replace(/-/g, "\\x2d");
 }

@@ -17,6 +17,6 @@
  */
 export * from "schemastery-vue";
 export {
-	default,
-	default as SchemaBase,
+    default,
+    default as SchemaBase,
 } from "schemastery-vue";

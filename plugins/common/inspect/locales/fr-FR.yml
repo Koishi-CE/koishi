@@ -2,20 +2,20 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  inspect:
-    description: Afficher les détails des utilisateurs, canaux ou messages
-    usage: |-
-      inspect @user
-      inspect #channel
-      inspect
-    messages:
-      invalid: Impossible d'analyser les arguments.
-      user: "Identifiant de l'utilisateur : {id}"
-      channel: 'Identifiant du canal : {id}'
-      message: |-
-        Nom de la plateforme : {platform}
-        Identifiant du message : {messageId}
-        Identifiant du canal : {channelId}
-        Identifiant du groupe : {guildId}
-        Identifiant de l'utilisateur : {userId}
-        Identifiant propre : {selfId}
+    inspect:
+        description: Afficher les détails des utilisateurs, canaux ou messages
+        usage: |-
+            inspect @user
+            inspect #channel
+            inspect
+        messages:
+            invalid: Impossible d'analyser les arguments.
+            user: "Identifiant de l'utilisateur : {id}"
+            channel: "Identifiant du canal : {id}"
+            message: |-
+                Nom de la plateforme : {platform}
+                Identifiant du message : {messageId}
+                Identifiant du canal : {channelId}
+                Identifiant du groupe : {guildId}
+                Identifiant de l'utilisateur : {userId}
+                Identifiant propre : {selfId}

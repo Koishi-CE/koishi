@@ -23,28 +23,28 @@ import { runCommand } from "./run.ts";
 
 /** 列出 external/ 下含 package.json 的项目目录（按目录名排序，输出稳定）。 */
 function listProjects(): string[] {
-	const externalDir = join(cwd, "external");
-	return readdirSync(externalDir, { withFileTypes: true })
-		.filter((entry) => entry.isDirectory())
-		.map((entry) => join(externalDir, entry.name))
-		.filter((dir) => existsSync(join(dir, "package.json")))
-		.sort();
+    const externalDir = join(cwd, "external");
+    return readdirSync(externalDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(externalDir, entry.name))
+        .filter((dir) => existsSync(join(dir, "package.json")))
+        .sort();
 }
 
 /** 项目是否有 pending changeset（.changeset/*.md，README.md 除外）。 */
 function hasPendingChangesets(projectDir: string): boolean {
-	const changesetDir = join(projectDir, ".changeset");
-	let entries: string[];
-	try {
-		entries = readdirSync(changesetDir);
-	} catch {
-		return false; // 无 .changeset 目录 → 该项目未接入或无条目
-	}
-	return entries.some(
-		(name) =>
-			name.toLowerCase() !== "readme.md" &&
-			name.toLowerCase().endsWith(".md"),
-	);
+    const changesetDir = join(projectDir, ".changeset");
+    let entries: string[];
+    try {
+        entries = readdirSync(changesetDir);
+    } catch {
+        return false; // 无 .changeset 目录 → 该项目未接入或无条目
+    }
+    return entries.some(
+        (name) =>
+            name.toLowerCase() !== "readme.md" &&
+            name.toLowerCase().endsWith(".md"),
+    );
 }
 
 /**
@@ -55,68 +55,63 @@ function hasPendingChangesets(projectDir: string): boolean {
  * Bun 工作区（无 .cmd）也能命中；两级候选均为 .cmd/.exe 皆缺时交 PATH 兜底。
  */
 function resolveChangesetBin(projectDir: string): string {
-	const isWin = process.platform === "win32";
-	const exts = isWin ? [".cmd", ".exe"] : [""];
-	const bases = [
-		join(projectDir, "node_modules", ".bin"),
-		join(cwd, "node_modules", ".bin"),
-	];
-	for (const base of bases) {
-		for (const ext of exts) {
-			const candidate = join(base, `changeset${ext}`);
-			try {
-				if (statSync(candidate).isFile()) {
-					return candidate;
-				}
-			} catch {
-				// 候选不存在，继续下一个
-			}
-		}
-	}
-	// 都没找到 → 交给 PATH 兜底（错误信息由 spawn 输出）
-	return "changeset";
+    const isWin = process.platform === "win32";
+    const exts = isWin ? [".cmd", ".exe"] : [""];
+    const bases = [
+        join(projectDir, "node_modules", ".bin"),
+        join(cwd, "node_modules", ".bin"),
+    ];
+    for (const base of bases) {
+        for (const ext of exts) {
+            const candidate = join(base, `changeset${ext}`);
+            try {
+                if (statSync(candidate).isFile()) {
+                    return candidate;
+                }
+            } catch {
+                // 候选不存在，继续下一个
+            }
+        }
+    }
+    // 都没找到 → 交给 PATH 兜底（错误信息由 spawn 输出）
+    return "changeset";
 }
 
 /** 主流程：遍历 → 有 pending 才执行 → 失败即中断。返回退出码。 */
 export default function runVersion(): number {
-	let projects: string[];
-	try {
-		projects = listProjects();
-	} catch {
-		console.log(
-			"[version] 当前目录下无 external/，请在宿主工作区根执行",
-		);
-		return 1;
-	}
-	if (projects.length === 0) {
-		console.log("[version] external/ 下未发现任何项目");
-		return 0;
-	}
-	let consumed = 0;
-	for (const projectDir of projects) {
-		const projectName =
-			projectDir.split(/[\\/]/).pop() ?? projectDir;
-		if (!hasPendingChangesets(projectDir)) {
-			console.log(
-				`[version] ⏭  ${projectName}：无 pending changeset，跳过`,
-			);
-			continue;
-		}
-		console.log(
-			`[version] 📦 ${projectName}：执行 changeset version ...`,
-		);
-		const bin = resolveChangesetBin(projectDir);
-		const code = runCommand(projectDir, bin, ["version"]);
-		if (code !== 0) {
-			console.log(
-				`[version] ❌ ${projectName} changeset version 失败（退出码 ${code}），已中断`,
-			);
-			return code;
-		}
-		consumed += 1;
-	}
-	console.log(
-		`[version] 完成：${consumed}/${projects.length} 个项目消费了 changeset`,
-	);
-	return 0;
+    let projects: string[];
+    try {
+        projects = listProjects();
+    } catch {
+        console.log("[version] 当前目录下无 external/，请在宿主工作区根执行");
+        return 1;
+    }
+    if (projects.length === 0) {
+        console.log("[version] external/ 下未发现任何项目");
+        return 0;
+    }
+    let consumed = 0;
+    for (const projectDir of projects) {
+        const projectName = projectDir.split(/[\\/]/).pop() ?? projectDir;
+        if (!hasPendingChangesets(projectDir)) {
+            console.log(
+                `[version] ⏭  ${projectName}：无 pending changeset，跳过`,
+            );
+            continue;
+        }
+        console.log(`[version] 📦 ${projectName}：执行 changeset version ...`);
+        const bin = resolveChangesetBin(projectDir);
+        const code = runCommand(projectDir, bin, ["version"]);
+        if (code !== 0) {
+            console.log(
+                `[version] ❌ ${projectName} changeset version 失败（退出码 ${code}），已中断`,
+            );
+            return code;
+        }
+        consumed += 1;
+    }
+    console.log(
+        `[version] 完成：${consumed}/${projects.length} 个项目消费了 changeset`,
+    );
+    return 0;
 }

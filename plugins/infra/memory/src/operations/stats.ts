@@ -7,12 +7,12 @@ import { mapValues } from "cosmokit";
 import type { MemoryDriver } from "../index.ts";
 
 export function stats(driver: MemoryDriver) {
-	return {
-		tables: mapValues(driver._store, (rows, name) => ({
-			name,
-			count: rows.length,
-			size: 0,
-		})),
-		size: 0,
-	};
+    return {
+        tables: mapValues(driver._store, (rows, name) => ({
+            name,
+            count: rows.length,
+            size: 0,
+        })),
+        size: 0,
+    };
 }

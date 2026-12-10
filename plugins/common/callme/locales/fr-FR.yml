@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  callme:
-    description: Modifier votre surnom
-    messages:
-      current: "Entendu, {0} !"
-      unnamed: Vous ne vous êtes pas encore choisi de surnom~
-      unchanged: Le surnom n'a pas changé.
-      empty: Le surnom ne peut pas être vide.
-      invalid: Le surnom ne doit contenir que du texte brut.
-      duplicate: Ce surnom est déjà utilisé par un autre utilisateur.
-      updated: "Très bien, {0}, ravi de faire votre connaissance !"
-      failed: Échec de la modification du surnom.
+    callme:
+        description: Modifier votre surnom
+        messages:
+            current: "Entendu, {0} !"
+            unnamed: Vous ne vous êtes pas encore choisi de surnom~
+            unchanged: Le surnom n'a pas changé.
+            empty: Le surnom ne peut pas être vide.
+            invalid: Le surnom ne doit contenir que du texte brut.
+            duplicate: Ce surnom est déjà utilisé par un autre utilisateur.
+            updated: "Très bien, {0}, ravi de faire votre connaissance !"
+            failed: Échec de la modification du surnom.

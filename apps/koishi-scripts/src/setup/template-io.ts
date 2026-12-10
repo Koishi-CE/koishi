@@ -18,28 +18,21 @@ import { join } from "node:path";
  *   ../src/template 即发布包内随 files 携带的模板源（files 含 src）。
  */
 function locateTemplateDir(): string {
-	const base = import.meta.dir;
-	for (const dir of [
-		join(base, "../template"),
-		join(base, "../src/template"),
-	]) {
-		if (existsSync(dir)) return dir;
-	}
-	throw new Error(
-		"koishi-scripts 内置模板目录缺失（src/template）",
-	);
+    const base = import.meta.dir;
+    for (const dir of [
+        join(base, "../template"),
+        join(base, "../src/template"),
+    ]) {
+        if (existsSync(dir)) return dir;
+    }
+    throw new Error("koishi-scripts 内置模板目录缺失（src/template）");
 }
 
 const templateDir = locateTemplateDir();
 
 /** 读取模板文件原文（相对模板目录的多段路径）。 */
-export function readTemplate(
-	...segments: string[]
-): string {
-	return readFileSync(
-		join(templateDir, ...segments),
-		"utf8",
-	);
+export function readTemplate(...segments: string[]): string {
+    return readFileSync(join(templateDir, ...segments), "utf8");
 }
 
 /**
@@ -47,16 +40,12 @@ export function readTemplate(
  * （写盘后的测试会断言产物不含 @@ 残留）。
  */
 export function renderTemplate(
-	source: string,
-	tokens: Record<string, string>,
+    source: string,
+    tokens: Record<string, string>,
 ): string {
-	return source.replace(
-		/@@([A-Z_]+)@@/g,
-		(raw, key: string) =>
-			Object.hasOwn(tokens, key)
-				? (tokens[key] ?? raw)
-				: raw,
-	);
+    return source.replace(/@@([A-Z_]+)@@/g, (raw, key: string) =>
+        Object.hasOwn(tokens, key) ? (tokens[key] ?? raw) : raw,
+    );
 }
 
 /**
@@ -65,7 +54,5 @@ export function renderTemplate(
  * （CodeQL incomplete-multi-character-sanitization）。
  */
 export function licenseHolder(author: string): string {
-	return (
-		(author.split("<")[0] ?? "").trim() || "（作者名）"
-	);
+    return (author.split("<")[0] ?? "").trim() || "（作者名）";
 }

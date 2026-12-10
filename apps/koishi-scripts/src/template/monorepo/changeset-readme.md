@@ -9,8 +9,8 @@
 
 ```md
 ---
-"@@PKG_NAME@@": patch
----
+
+## "@@PKG_NAME@@": patch
 
 fix: 简体中文说明改动内容
 ```

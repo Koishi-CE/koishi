@@ -23,7 +23,7 @@ import ViewerToolbar from "./toolbar.vue";
 import { useImageTransform } from "./use-transform";
 
 const props = defineProps<{
-	src?: string;
+    src?: string;
 }>();
 
 // 缩放 / 旋转的变换控制器（与全屏查看器共用同一套实现）；
@@ -41,7 +41,7 @@ watch(img, moveToCenter);
 
 // 容器尺寸变化（如窗口缩放）时重新居中
 useResizeObserver(container, () => {
-	moveToCenter(img.value);
+    moveToCenter(img.value);
 });
 
 /**
@@ -50,21 +50,21 @@ useResizeObserver(container, () => {
  * 避免与用户缩放 / 旋转的 transform 相互干扰）。
  */
 function moveToCenter(el: HTMLImageElement | null) {
-	if (!el || !container.value) return;
-	const { naturalHeight, naturalWidth } = el;
-	const maxHeight = container.value.clientHeight;
-	const maxWidth = container.value.clientWidth;
-	const scale = Math.min(
-		1,
-		maxHeight / naturalHeight,
-		maxWidth / naturalWidth,
-	);
-	const width = naturalWidth * scale;
-	const height = naturalHeight * scale;
-	el.style.width = `${width}px`;
-	el.style.height = `${height}px`;
-	el.style.left = `${(maxWidth - width) / 2}px`;
-	el.style.top = `${(maxHeight - height) / 2}px`;
+    if (!el || !container.value) return;
+    const { naturalHeight, naturalWidth } = el;
+    const maxHeight = container.value.clientHeight;
+    const maxWidth = container.value.clientWidth;
+    const scale = Math.min(
+        1,
+        maxHeight / naturalHeight,
+        maxWidth / naturalWidth,
+    );
+    const width = naturalWidth * scale;
+    const height = naturalHeight * scale;
+    el.style.width = `${width}px`;
+    el.style.height = `${height}px`;
+    el.style.left = `${(maxWidth - width) / 2}px`;
+    el.style.top = `${(maxHeight - height) / 2}px`;
 }
 </script>
 

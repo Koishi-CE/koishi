@@ -7,105 +7,97 @@
 // 的理由与不开启的选项以 tsconfig.base.json 的注释为准（本侧实测 false 时爆
 // 63 条第三方 d.ts 错误，@vueuse/core、@satorijs/core 等，本仓代码零条）。
 {
-	"$schema": "https://json.schemastore.org/tsconfig",
-	"files": [
-		"packages/web/client/global.d.ts",
-		"packages/web/client/console-services.d.ts"
-	],
-	"compilerOptions": {
-		"target": "ES2025",
-		"module": "esnext",
-		"moduleResolution": "bundler",
-		"moduleDetection": "force",
-		"lib": ["ES2025", "DOM", "DOM.Iterable"],
-		"jsx": "preserve",
-		"noEmit": true,
-		"strict": true,
-		"strictBindCallApply": true,
-		"noUncheckedIndexedAccess": true,
-		"noPropertyAccessFromIndexSignature": true,
-		"exactOptionalPropertyTypes": true,
-		"noUnusedLocals": true,
-		"noUnusedParameters": true,
-		"noImplicitReturns": true,
-		"noFallthroughCasesInSwitch": true,
-		"noImplicitOverride": true,
-		"allowUnreachableCode": false,
-		"allowUnusedLabels": false,
-		"verbatimModuleSyntax": true,
-		"isolatedModules": true,
-		"esModuleInterop": true,
-		"skipLibCheck": true,
-		"forceConsistentCasingInFileNames": true,
-		"allowImportingTsExtensions": true,
-		"erasableSyntaxOnly": true,
-		// 对不存在的副作用导入报 TS2882（TS7 project 模式探针实证生效，零误报）
-		"noUncheckedSideEffectImports": true,
-		// 报错展示 DX 项，不影响检查结果
-		"noErrorTruncation": true,
-		// 浏览器纯净：不载 node/bun 类型；web 侧 *.test.ts 因此不进本程序
-		// （由 bun test 运行时覆盖，见 tsconfig.web.json 的 exclude 说明）
-		"types": [],
-		"paths": {
-			"schemastery-vue/client": [
-				"./packages/web/components/src/form/schemastery-client.ts"
-			],
-			// client 包无 lib 产物（源码形态被宿主与 app 以包名引用，见
-			// tsconfig.web.json 同款映射），node_modules 解析必死，须显式指源码
-			"@koishi-ce/client": [
-				"./packages/web/client/src/index.ts"
-			],
-			"@koishi-ce/plugin-config/client": [
-				"./plugins/webui/config/client/index.ts"
-			],
-			"@koishi-ce/plugin-config": [
-				"./plugins/webui/config/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-market": [
-				"./plugins/webui/market/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-console": [
-				"./plugins/webui/console/lib/index.d.ts"
-			],
-			"@koishi-ce/console": [
-				"./packages/node/console/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-admin": [
-				"./plugins/webui/admin/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-analytics": [
-				"./plugins/webui/analytics/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-auth": [
-				"./plugins/webui/auth/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-commands": [
-				"./plugins/webui/commands/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-dataview": [
-				"./plugins/webui/dataview/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-explorer": [
-				"./plugins/webui/explorer/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-insight": [
-				"./plugins/webui/insight/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-locales": [
-				"./plugins/webui/locales/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-logger": [
-				"./plugins/webui/logger/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-notifier": [
-				"./plugins/webui/notifier/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-sandbox": [
-				"./plugins/webui/sandbox/lib/index.d.ts"
-			],
-			"@koishi-ce/plugin-status": [
-				"./plugins/webui/status/lib/index.d.ts"
-			]
-		}
-	}
+    "$schema": "https://json.schemastore.org/tsconfig",
+    "files": [
+        "packages/web/client/global.d.ts",
+        "packages/web/client/console-services.d.ts"
+    ],
+    "compilerOptions": {
+        "target": "ES2025",
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "moduleDetection": "force",
+        "lib": ["ES2025", "DOM", "DOM.Iterable"],
+        "jsx": "preserve",
+        "noEmit": true,
+        "strict": true,
+        "strictBindCallApply": true,
+        "noUncheckedIndexedAccess": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "exactOptionalPropertyTypes": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noImplicitOverride": true,
+        "allowUnreachableCode": false,
+        "allowUnusedLabels": false,
+        "verbatimModuleSyntax": true,
+        "isolatedModules": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "allowImportingTsExtensions": true,
+        "erasableSyntaxOnly": true,
+        // 对不存在的副作用导入报 TS2882（TS7 project 模式探针实证生效，零误报）
+        "noUncheckedSideEffectImports": true,
+        // 报错展示 DX 项，不影响检查结果
+        "noErrorTruncation": true,
+        // 浏览器纯净：不载 node/bun 类型；web 侧 *.test.ts 因此不进本程序
+        // （由 bun test 运行时覆盖，见 tsconfig.web.json 的 exclude 说明）
+        "types": [],
+        "paths": {
+            "schemastery-vue/client": [
+                "./packages/web/components/src/form/schemastery-client.ts"
+            ],
+            // client 包无 lib 产物（源码形态被宿主与 app 以包名引用，见
+            // tsconfig.web.json 同款映射），node_modules 解析必死，须显式指源码
+            "@koishi-ce/client": ["./packages/web/client/src/index.ts"],
+            "@koishi-ce/plugin-config/client": [
+                "./plugins/webui/config/client/index.ts"
+            ],
+            "@koishi-ce/plugin-config": [
+                "./plugins/webui/config/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-market": [
+                "./plugins/webui/market/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-console": [
+                "./plugins/webui/console/lib/index.d.ts"
+            ],
+            "@koishi-ce/console": ["./packages/node/console/lib/index.d.ts"],
+            "@koishi-ce/plugin-admin": ["./plugins/webui/admin/lib/index.d.ts"],
+            "@koishi-ce/plugin-analytics": [
+                "./plugins/webui/analytics/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-auth": ["./plugins/webui/auth/lib/index.d.ts"],
+            "@koishi-ce/plugin-commands": [
+                "./plugins/webui/commands/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-dataview": [
+                "./plugins/webui/dataview/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-explorer": [
+                "./plugins/webui/explorer/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-insight": [
+                "./plugins/webui/insight/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-locales": [
+                "./plugins/webui/locales/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-logger": [
+                "./plugins/webui/logger/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-notifier": [
+                "./plugins/webui/notifier/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-sandbox": [
+                "./plugins/webui/sandbox/lib/index.d.ts"
+            ],
+            "@koishi-ce/plugin-status": [
+                "./plugins/webui/status/lib/index.d.ts"
+            ]
+        }
+    }
 }

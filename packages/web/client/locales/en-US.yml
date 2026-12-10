@@ -3,36 +3,36 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 pages:
-  home: Welcome
-  settings: User Settings
+    home: Welcome
+    settings: User Settings
 home:
-  connecting: Connecting to the Koishi server...
+    connecting: Connecting to the Koishi server...
 settings:
-  general: General Settings
-  appearance: Appearance
-  status: Status Bar Settings
+    general: General Settings
+    appearance: Appearance
+    status: Status Bar Settings
 loading:
-  page: Loading page components
-  data: Loading data...
+    page: Loading page components
+    data: Loading data...
 blank:
-  hint: If you are seeing this page, the console plugin has loaded successfully, but no console extensions are installed yet.
+    hint: If you are seeing this page, the console plugin has loaded successfully, but no console extensions are installed yet.
 menu:
-  resetActivity: Reset Activity Bar
+    resetActivity: Reset Activity Bar
 overlay:
-  zoomOut: Zoom out
-  zoomIn: Zoom in
-  reset: Reset
-  rotateLeft: Rotate counterclockwise
-  rotateRight: Rotate clockwise
+    zoomOut: Zoom out
+    zoomIn: Zoom in
+    reset: Reset
+    rotateLeft: Rotate counterclockwise
+    rotateRight: Rotate clockwise
 schema:
-  settings:
-    $description: General Settings
-    locale: Language settings.
-  theme:
-    $description: Theme Settings
-    mode: Theme preference.
-    mode-auto: Follow system
-    mode-dark: Dark
-    mode-light: Light
-    dark: Dark theme.
-    light: Light theme.
+    settings:
+        $description: General Settings
+        locale: Language settings.
+    theme:
+        $description: Theme Settings
+        mode: Theme preference.
+        mode-auto: Follow system
+        mode-dark: Dark
+        mode-light: Light
+        dark: Dark theme.
+        light: Light theme.

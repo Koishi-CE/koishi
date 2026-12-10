@@ -50,40 +50,35 @@ const ctx = useContext();
 
 // el-tree 的数据源：由 internal.settings 中各分组的首个条目标题生成
 interface Tree {
-	id: string;
-	label: string;
-	children?: Tree[];
+    id: string;
+    label: string;
+    children?: Tree[];
 }
 
 const data = computed(() =>
-	Object.entries(ctx.internal.settings).map<Tree>(
-		([id, list]) => ({
-			id,
-			// 分组按约定至少含一个条目；空分组的标题回退为空串
-			label: toValue(list[0]?.title) ?? "",
-		}),
-	),
+    Object.entries(ctx.internal.settings).map<Tree>(([id, list]) => ({
+        id,
+        // 分组按约定至少含一个条目；空分组的标题回退为空串
+        label: toValue(list[0]?.title) ?? "",
+    })),
 );
 
 function handleClick(tree: Tree) {
-	// 仅叶子节点（无 children）可切换分组
-	if (tree.children) return;
-	path.value = tree.id;
+    // 仅叶子节点（无 children）可切换分组
+    if (tree.children) return;
+    path.value = tree.id;
 }
 
 // 当前分组与路由参数双向同步；无效分组名回退为空串
 const path = computed({
-	get() {
-		const name = route.params["name"]?.toString();
-		return name !== undefined &&
-			name in ctx.internal.settings
-			? name
-			: "";
-	},
-	set(value) {
-		if (!(value in ctx.internal.settings)) value = "";
-		void router.replace(`/settings/${value}`);
-	},
+    get() {
+        const name = route.params["name"]?.toString();
+        return name !== undefined && name in ctx.internal.settings ? name : "";
+    },
+    set(value) {
+        if (!(value in ctx.internal.settings)) value = "";
+        void router.replace(`/settings/${value}`);
+    },
 });
 </script>
 

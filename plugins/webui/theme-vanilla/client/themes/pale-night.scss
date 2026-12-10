@@ -2,23 +2,24 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-@use './mixins.scss' as *;
+@use "./mixins.scss" as *;
 
-:root, .theme-root {
-  &[theme=pale-night-dark] {
-    --bg1: #252839;
-    --bg2: #2A2D3E;
-    --bg3: #31364A;
+:root,
+.theme-root {
+    &[theme="pale-night-dark"] {
+        --bg1: #252839;
+        --bg2: #2A2D3E;
+        --bg3: #31364A;
 
-    --k-card-bg: var(--bg2);
-    --k-main-bg: var(--bg2);
-    --k-side-bg: var(--bg1);
-    --k-page-bg: var(--bg1);
-    --k-hover-bg: #212534;
-    --k-activity-bg: var(--bg1);
+        --k-card-bg: var(--bg2);
+        --k-main-bg: var(--bg2);
+        --k-side-bg: var(--bg1);
+        --k-page-bg: var(--bg1);
+        --k-hover-bg: #212534;
+        --k-activity-bg: var(--bg1);
 
-    --k-color-divisor: #2F3243;
+        --k-color-divisor: #2F3243;
 
-    @include apply-color(primary, #7D57C2);
-  }
+        @include apply-color(primary, #7d57c2);
+    }
 }

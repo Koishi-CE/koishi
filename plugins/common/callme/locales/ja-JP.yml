@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  callme:
-    description: 自分の呼び名を変更する
-    messages:
-      current: わかったよ、{0}！
-      unnamed: まだ自分の呼び名を設定していないよ〜
-      unchanged: 呼び名は変更されていません。
-      empty: 呼び名は空にできません。
-      invalid: 呼び名にはプレーンテキスト以外の内容を含めることはできません。
-      duplicate: 他のユーザーと同じ呼び名は使用できません。
-      updated: わかった、{0}、これからよろしく！
-      failed: 呼び名の変更に失敗しました。
+    callme:
+        description: 自分の呼び名を変更する
+        messages:
+            current: わかったよ、{0}！
+            unnamed: まだ自分の呼び名を設定していないよ〜
+            unchanged: 呼び名は変更されていません。
+            empty: 呼び名は空にできません。
+            invalid: 呼び名にはプレーンテキスト以外の内容を含めることはできません。
+            duplicate: 他のユーザーと同じ呼び名は使用できません。
+            updated: わかった、{0}、これからよろしく！
+            failed: 呼び名の変更に失敗しました。

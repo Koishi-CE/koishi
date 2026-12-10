@@ -40,15 +40,15 @@ import { getStatus } from "./utils";
 // 这里按 utils.ts 的镜像值（OFFLINE=0 … RECONNECT=4）直接以数字
 // 字面量作键，键集合与枚举成员一一对应以防遗漏
 const statusNames: Record<Universal.Status, string> = {
-	[1]: "运行中",
-	[0]: "离线",
-	[2]: "正在连接",
-	[4]: "正在重连",
-	[3]: "正在断开",
+    [1]: "运行中",
+    [0]: "离线",
+    [2]: "正在连接",
+    [4]: "正在重连",
+    [3]: "正在断开",
 };
 
 defineProps<{
-	data: ProfileProvider.BotData;
+    data: ProfileProvider.BotData;
 }>();
 </script>
 

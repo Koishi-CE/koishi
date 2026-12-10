@@ -10,11 +10,11 @@ Koishi 的 HTTP 与 WebSocket 客户端基础服务，提供 `ctx.http`。本包
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `baseURL` | string | - | 请求的基础地址（旧名 `endpoint` 已废弃） |
-| `headers` | object | - | 默认请求头 |
-| `timeout` | number | - | 默认超时（毫秒） |
+| 字段      | 类型   | 默认值 | 说明                                     |
+| --------- | ------ | ------ | ---------------------------------------- |
+| `baseURL` | string | -      | 请求的基础地址（旧名 `endpoint` 已废弃） |
+| `headers` | object | -      | 默认请求头                               |
+| `timeout` | number | -      | 默认超时（毫秒）                         |
 
 单次请求可额外指定 `method` / `params` / `data` / `keepAlive` / `redirect` / `responseType` / `validateStatus` 等。
 
@@ -26,13 +26,15 @@ bun add @koishi-ce/plugin-http
 
 ```yaml
 plugins:
-  http:
-    timeout: 10000
+    http:
+        timeout: 10000
 ```
 
 ```ts
 export async function apply(ctx) {
-  const data = await ctx.http.get("https://example.com/api", { params: { q: 1 } });
+    const data = await ctx.http.get("https://example.com/api", {
+        params: { q: 1 },
+    });
 }
 ```
 
@@ -54,11 +56,11 @@ The HTTP and WebSocket client service for Koishi, providing `ctx.http`. This pac
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `baseURL` | string | - | Base URL for requests (the old name `endpoint` is deprecated) |
-| `headers` | object | - | Default request headers |
-| `timeout` | number | - | Default timeout in milliseconds |
+| Field     | Type   | Default | Description                                                   |
+| --------- | ------ | ------- | ------------------------------------------------------------- |
+| `baseURL` | string | -       | Base URL for requests (the old name `endpoint` is deprecated) |
+| `headers` | object | -       | Default request headers                                       |
+| `timeout` | number | -       | Default timeout in milliseconds                               |
 
 Per-request options include `method` / `params` / `data` / `keepAlive` / `redirect` / `responseType` / `validateStatus`.
 
@@ -70,13 +72,15 @@ bun add @koishi-ce/plugin-http
 
 ```yaml
 plugins:
-  http:
-    timeout: 10000
+    http:
+        timeout: 10000
 ```
 
 ```ts
 export async function apply(ctx) {
-  const data = await ctx.http.get("https://example.com/api", { params: { q: 1 } });
+    const data = await ctx.http.get("https://example.com/api", {
+        params: { q: 1 },
+    });
 }
 ```
 

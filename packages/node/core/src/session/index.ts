@@ -27,35 +27,33 @@ export { SessionObservable } from "./observe.ts";
 export * from "./types.ts";
 
 /** Koishi 会话最终类：继承全部能力层，构造时完成服务方法注册。 */
-class KoishiSession<
-	C extends Context,
-> extends SessionInteractive {
-	constructor(ctx: C) {
-		super();
-		// 将实例方法注册为 ctx 上的服务（session.xxx），
-		// 插件内可通过依赖注入以 this.session.send 等方式调用
-		ctx.mixin(this, {
-			resolve: "session.resolve",
-			stripped: "session.stripped",
-			username: "session.username",
-			send: "session.send",
-			cancelQueued: "session.cancelQueued",
-			sendQueued: "session.sendQueued",
-			getChannel: "session.getChannel",
-			observeChannel: "session.observeChannel",
-			getUser: "session.getUser",
-			observeUser: "session.observeUser",
-			withScope: "session.withScope",
-			resolveScope: "session.resolveScope",
-			text: "session.text",
-			i18n: "session.i18n",
-			collect: "session.collect",
-			execute: "session.execute",
-			middleware: "session.middleware",
-			prompt: "session.prompt",
-			suggest: "session.suggest",
-		});
-	}
+class KoishiSession<C extends Context> extends SessionInteractive {
+    constructor(ctx: C) {
+        super();
+        // 将实例方法注册为 ctx 上的服务（session.xxx），
+        // 插件内可通过依赖注入以 this.session.send 等方式调用
+        ctx.mixin(this, {
+            resolve: "session.resolve",
+            stripped: "session.stripped",
+            username: "session.username",
+            send: "session.send",
+            cancelQueued: "session.cancelQueued",
+            sendQueued: "session.sendQueued",
+            getChannel: "session.getChannel",
+            observeChannel: "session.observeChannel",
+            getUser: "session.getUser",
+            observeUser: "session.observeUser",
+            withScope: "session.withScope",
+            resolveScope: "session.resolveScope",
+            text: "session.text",
+            i18n: "session.i18n",
+            collect: "session.collect",
+            execute: "session.execute",
+            middleware: "session.middleware",
+            prompt: "session.prompt",
+            suggest: "session.suggest",
+        });
+    }
 }
 
 export default KoishiSession;

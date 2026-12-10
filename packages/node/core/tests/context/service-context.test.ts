@@ -11,50 +11,45 @@
  */
 import { describe, expect, it } from "bun:test";
 import {
-	Context,
-	getServiceContext,
-	Service,
+    Context,
+    getServiceContext,
+    Service,
 } from "../../src/context/index.ts";
 
 describe("getServiceContext", () => {
-	it("Service 子类实例反查到提供者上下文", () => {
-		const app = new Context({});
-		// Service 的提供者是其构造所在的 fork 上下文；注意不能以
-		// proxy 的 instance.ctx 比对——那是 traceable 的调用者视角语义
-		let captured!: Context;
-		class FakeService extends Service {
-			constructor(ctx: Context) {
-				super(ctx, "probe.svc-like", true);
-				captured = ctx;
-			}
-		}
-		app.plugin(FakeService);
-		const instance = app.get("probe.svc-like");
-		expect(instance).toBeInstanceOf(FakeService);
-		expect(
-			getServiceContext(instance as object)?.scope.uid,
-		).toBe(captured.scope.uid);
-	});
+    it("Service 子类实例反查到提供者上下文", () => {
+        const app = new Context({});
+        // Service 的提供者是其构造所在的 fork 上下文；注意不能以
+        // proxy 的 instance.ctx 比对——那是 traceable 的调用者视角语义
+        let captured!: Context;
+        class FakeService extends Service {
+            constructor(ctx: Context) {
+                super(ctx, "probe.svc-like", true);
+                captured = ctx;
+            }
+        }
+        app.plugin(FakeService);
+        const instance = app.get("probe.svc-like");
+        expect(instance).toBeInstanceOf(FakeService);
+        expect(getServiceContext(instance as object)?.scope.uid).toBe(
+            captured.scope.uid,
+        );
+    });
 
-	it("provide() 注册的普通对象同样反查到（descriptor 落空走属性访问）", () => {
-		const app = new Context({});
-		const marker = { hello: 1 };
-		app.provide("probe.plain", marker);
-		const instance = app.get("probe.plain");
-		// 前置确认：此形态没有自有 ctx 属性（正是历史上 descriptor
-		// 单独查询漏报 loader / watcher 的根源）
-		expect(
-			Reflect.getOwnPropertyDescriptor(
-				instance,
-				Context.current,
-			),
-		).toBeUndefined();
-		expect(getServiceContext(instance as object)).toBe(
-			app.root,
-		);
-	});
+    it("provide() 注册的普通对象同样反查到（descriptor 落空走属性访问）", () => {
+        const app = new Context({});
+        const marker = { hello: 1 };
+        app.provide("probe.plain", marker);
+        const instance = app.get("probe.plain");
+        // 前置确认：此形态没有自有 ctx 属性（正是历史上 descriptor
+        // 单独查询漏报 loader / watcher 的根源）
+        expect(
+            Reflect.getOwnPropertyDescriptor(instance, Context.current),
+        ).toBeUndefined();
+        expect(getServiceContext(instance as object)).toBe(app.root);
+    });
 
-	it("无归属标记的裸对象返回 undefined", () => {
-		expect(getServiceContext({})).toBeUndefined();
-	});
+    it("无归属标记的裸对象返回 undefined", () => {
+        expect(getServiceContext({})).toBeUndefined();
+    });
 });

@@ -6,9 +6,9 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `inspect` | 1 | 查看用户、频道或消息的详细信息 |
+| 指令      | 权限 | 说明                           |
+| --------- | ---- | ------------------------------ |
+| `inspect` | 1    | 查看用户、频道或消息的详细信息 |
 
 - `inspect @user`：输出所 @ 的用户 ID。
 - `inspect #channel`：输出所 # 的频道 ID。
@@ -28,7 +28,7 @@ bun add @koishi-ce/plugin-inspect
 
 ```yaml
 plugins:
-  inspect: {}
+    inspect: {}
 ```
 
 ## 备注
@@ -48,9 +48,9 @@ A message inspection plugin, ported from `plugins/common/inspect` of the upstrea
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `inspect` | 1 | Inspect detailed information about a user, channel or message |
+| Command   | Authority | Description                                                   |
+| --------- | --------- | ------------------------------------------------------------- |
+| `inspect` | 1         | Inspect detailed information about a user, channel or message |
 
 - `inspect @user`: print the ID of the mentioned user.
 - `inspect #channel`: print the ID of the referenced channel.
@@ -70,7 +70,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  inspect: {}
+    inspect: {}
 ```
 
 ## Notes

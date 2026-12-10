@@ -23,19 +23,19 @@ import ProfileProvider from "./profile.ts";
 export type Activity = Record<number, number>;
 
 declare module "@koishi-ce/koishi" {
-	interface Channel {
-		name: string;
-		activity: Activity;
-	}
+    interface Channel {
+        name: string;
+        activity: Activity;
+    }
 }
 
 declare module "@koishi-ce/console" {
-	namespace Console {
-		interface Services {
-			envinfo: EnvInfoProvider;
-			status: ProfileProvider;
-		}
-	}
+    namespace Console {
+        interface Services {
+            envinfo: EnvInfoProvider;
+            status: ProfileProvider;
+        }
+    }
 }
 
 export * from "./envinfo.ts";
@@ -46,12 +46,12 @@ export const name = "status";
 export const inject = ["console"];
 
 export interface Config
-	extends ProfileProvider.Config,
-		EnvInfoProvider.Config {}
+    extends ProfileProvider.Config,
+        EnvInfoProvider.Config {}
 
 export const Config: Schema<Config> = Schema.intersect([
-	EnvInfoProvider.Config,
-	ProfileProvider.Config,
+    EnvInfoProvider.Config,
+    ProfileProvider.Config,
 ]);
 
 /**
@@ -62,11 +62,11 @@ export const Config: Schema<Config> = Schema.intersect([
  * @param config 插件配置（两个子服务配置的交集合并）
  */
 export function apply(ctx: Context, config: Config) {
-	ctx.console.addEntry({
-		dev: resolve(import.meta.dir, "../client/index.ts"),
-		prod: resolve(import.meta.dir, "../dist"),
-	});
+    ctx.console.addEntry({
+        dev: resolve(import.meta.dir, "../client/index.ts"),
+        prod: resolve(import.meta.dir, "../dist"),
+    });
 
-	ctx.plugin(EnvInfoProvider, config);
-	ctx.plugin(ProfileProvider, config);
+    ctx.plugin(EnvInfoProvider, config);
+    ctx.plugin(ProfileProvider, config);
 }

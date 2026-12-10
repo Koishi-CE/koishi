@@ -43,7 +43,7 @@ import { computed } from "vue";
 import { constants, type Link } from "./utils";
 
 const props = defineProps<{
-	link: Link;
+    link: Link;
 }>();
 
 defineEmits(["mouseenter", "mouseleave"]);
@@ -53,36 +53,26 @@ defineEmits(["mouseenter", "mouseleave"]);
  * 缩进 arrowOffset），x1/y1 与 x2/y2 为向两侧张开 arrowAngle 的两翼端点。
  */
 const arrow = computed(() => {
-	const { source, target } = props.link;
-	// 模拟首次 tick 前坐标尚未写入(undefined),按 0 兜底避免算出 NaN
-	const sourceX = source.x ?? 0;
-	const sourceY = source.y ?? 0;
-	const targetX = target.x ?? 0;
-	const targetY = target.y ?? 0;
-	const dx = targetX - sourceX;
-	const dy = targetY - sourceY;
-	const theta = Math.atan2(dy, dx);
-	const x0 =
-		targetX - constants.arrowOffset * Math.cos(theta);
-	const y0 =
-		targetY - constants.arrowOffset * Math.sin(theta);
-	const x1 =
-		x0 -
-		constants.arrowLength *
-			Math.cos(theta - constants.arrowAngle);
-	const y1 =
-		y0 -
-		constants.arrowLength *
-			Math.sin(theta - constants.arrowAngle);
-	const x2 =
-		x0 -
-		constants.arrowLength *
-			Math.cos(theta + constants.arrowAngle);
-	const y2 =
-		y0 -
-		constants.arrowLength *
-			Math.sin(theta + constants.arrowAngle);
-	return { x0, y0, x1, y1, x2, y2 };
+    const { source, target } = props.link;
+    // 模拟首次 tick 前坐标尚未写入(undefined),按 0 兜底避免算出 NaN
+    const sourceX = source.x ?? 0;
+    const sourceY = source.y ?? 0;
+    const targetX = target.x ?? 0;
+    const targetY = target.y ?? 0;
+    const dx = targetX - sourceX;
+    const dy = targetY - sourceY;
+    const theta = Math.atan2(dy, dx);
+    const x0 = targetX - constants.arrowOffset * Math.cos(theta);
+    const y0 = targetY - constants.arrowOffset * Math.sin(theta);
+    const x1 =
+        x0 - constants.arrowLength * Math.cos(theta - constants.arrowAngle);
+    const y1 =
+        y0 - constants.arrowLength * Math.sin(theta - constants.arrowAngle);
+    const x2 =
+        x0 - constants.arrowLength * Math.cos(theta + constants.arrowAngle);
+    const y2 =
+        y0 - constants.arrowLength * Math.sin(theta + constants.arrowAngle);
+    return { x0, y0, x1, y1, x2, y2 };
 });
 </script>
 

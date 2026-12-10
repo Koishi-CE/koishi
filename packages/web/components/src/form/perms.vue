@@ -37,12 +37,12 @@ import { useStore } from "../core/injection";
 import { type Schema, SchemaBase } from "./index";
 
 defineProps({
-	schema: {} as PropType<Schema>,
-	modelValue: {} as PropType<string>,
-	// Boolean prop 未传时默认 false，与 el-cascader 自身默认一致
-	disabled: Boolean,
-	prefix: {} as PropType<string>,
-	initial: {} as PropType<Record<never, never>>,
+    schema: {} as PropType<Schema>,
+    modelValue: {} as PropType<string>,
+    // Boolean prop 未传时默认 false，与 el-cascader 自身默认一致
+    disabled: Boolean,
+    prefix: {} as PropType<string>,
+    initial: {} as PropType<Record<never, never>>,
 });
 
 defineEmits(["update:modelValue"]);
@@ -54,7 +54,7 @@ const store = useStore();
 // 断言补全；返回 ref 运行时初始为 undefined，类型按 el-cascader 的
 // v-model 载荷形态（string[]，emitPath: false 的多选值）标注
 const { useModel } = SchemaBase as typeof SchemaBase & {
-	useModel: () => Ref<string[]>;
+    useModel: () => Ref<string[]>;
 };
 
 const config = useModel();
@@ -64,41 +64,31 @@ const config = useModel();
  * 逐段查找/创建级联节点；中间段（还有下级时）标记为 disabled，
  * 因为 el-cascader 的父节点勾选会影响子级，而中间段并非真实权限。
  */
-function addNode(
-	nodes: CascaderOption[],
-	path: string[],
-	prefix = "",
-) {
-	const name = path.shift();
-	// path 由权限名按 ":" 切分而来，恒非空；判空仅通过空安全检查
-	if (name === undefined) return;
-	let node = nodes.find(
-		(node) => node.value === prefix + name,
-	);
-	if (!node) {
-		node = {
-			value: prefix + name,
-			label: name,
-			disabled: !!path.length,
-		};
-		nodes.push(node);
-	}
-	if (!path.length) return;
-	addNode(
-		(node.children ||= []),
-		path,
-		`${prefix + name}:`,
-	);
+function addNode(nodes: CascaderOption[], path: string[], prefix = "") {
+    const name = path.shift();
+    // path 由权限名按 ":" 切分而来，恒非空；判空仅通过空安全检查
+    if (name === undefined) return;
+    let node = nodes.find((node) => node.value === prefix + name);
+    if (!node) {
+        node = {
+            value: prefix + name,
+            label: name,
+            disabled: !!path.length,
+        };
+        nodes.push(node);
+    }
+    if (!path.length) return;
+    addNode((node.children ||= []), path, `${prefix + name}:`);
 }
 
 // 由全部权限名构建级联选项树
 // （permissions 数据未就绪时视为空集合，与 validate 的守卫语义一致）
 const options = computed(() => {
-	const result: CascaderOption[] = [];
-	for (const name of store.permissions ?? []) {
-		const path = name.split(":");
-		addNode(result, path);
-	}
-	return result;
+    const result: CascaderOption[] = [];
+    for (const name of store.permissions ?? []) {
+        const path = name.split(":");
+        addNode(result, path);
+    }
+    return result;
 });
 </script>

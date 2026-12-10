@@ -10,41 +10,41 @@
 # 前导 / 锚定仓库根级文件（否则会匹配到各包内的同名文件）。
 
 "范围:控制台与前端":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "packages/web/**"
-          - "plugins/webui/**"
+    - changed-files:
+          - any-glob-to-any-file:
+                - "packages/web/**"
+                - "plugins/webui/**"
 
 "范围:核心框架":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "packages/node/**"
+    - changed-files:
+          - any-glob-to-any-file:
+                - "packages/node/**"
 
 "范围:插件生态":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "plugins/common/**"
-          - "plugins/infra/**"
+    - changed-files:
+          - any-glob-to-any-file:
+                - "plugins/common/**"
+                - "plugins/infra/**"
 
 "范围:工具链与构建":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "tooling/**"
-          - "apps/koishi-scripts/**"
-          - "packages/shim/**"
-          - ".github/**"
-          - "/*.json*"
-          - "/bunfig.toml"
-          - "/bun.lock"
-          - "/.editorconfig"
+    - changed-files:
+          - any-glob-to-any-file:
+                - "tooling/**"
+                - "apps/koishi-scripts/**"
+                - "packages/shim/**"
+                - ".github/**"
+                - "/*.json*"
+                - "/bunfig.toml"
+                - "/bun.lock"
+                - "/.editorconfig"
 
 "范围:脚手架":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "apps/koishi-create/**"
+    - changed-files:
+          - any-glob-to-any-file:
+                - "apps/koishi-create/**"
 
 "文档":
-  - changed-files:
-      - any-glob-to-any-file:
-          - "docs/**"
-          - "**/*.md"
+    - changed-files:
+          - any-glob-to-any-file:
+                - "docs/**"
+                - "**/*.md"

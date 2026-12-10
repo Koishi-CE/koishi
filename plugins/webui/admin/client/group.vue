@@ -120,12 +120,7 @@
  * 选中用户组时还提供组成员管理（按平台 + 账号添加 / 移除用户）。
  * 所有变更通过 admin/* RPC 事件发送到服务端。
  */
-import {
-	message,
-	send,
-	store,
-	useRpc,
-} from "@koishi-ce/client";
+import { message, send, store, useRpc } from "@koishi-ce/client";
 import type Admin from "@koishi-ce/plugin-admin/src";
 import {} from "@koishi-ce/plugin-locales";
 import { useDebounceFn } from "@vueuse/core";
@@ -149,157 +144,150 @@ const invalid = computed(() => !createInput.value);
 const permission = ref<string>();
 
 interface Active {
-	type?: "group" | "track";
-	id?: string;
+    type?: "group" | "track";
+    id?: string;
 }
 
 // 从路由解析当前选中条目（/admin/group/:id 或 /admin/track/:id），无效时为空对象
 const active = computed<Active>(() => {
-	if (route.path.startsWith("/admin/group/")) {
-		const id = route.path.slice(13);
-		if (id in data.value.group) {
-			return { type: "group", id };
-		}
-	} else if (route.path.startsWith("/admin/track/")) {
-		const id = route.path.slice(13);
-		if (id in data.value.track) {
-			return { type: "track", id };
-		}
-	}
-	return {};
+    if (route.path.startsWith("/admin/group/")) {
+        const id = route.path.slice(13);
+        if (id in data.value.group) {
+            return { type: "group", id };
+        }
+    } else if (route.path.startsWith("/admin/track/")) {
+        const id = route.path.slice(13);
+        if (id in data.value.track) {
+            return { type: "track", id };
+        }
+    }
+    return {};
 });
 
 const activeGroup = computed<string>({
-	get() {
-		if (active.value.type !== "group") return "";
-		// active.type === "group" 时 id 必有值，空串兜底仅满足 computed<string> 的返回类型
-		return active.value.id ?? "";
-	},
-	set(id) {
-		if (!(id in data.value.group)) id = "";
-		router.replace(`/admin/group/${id}`);
-	},
+    get() {
+        if (active.value.type !== "group") return "";
+        // active.type === "group" 时 id 必有值，空串兜底仅满足 computed<string> 的返回类型
+        return active.value.id ?? "";
+    },
+    set(id) {
+        if (!(id in data.value.group)) id = "";
+        router.replace(`/admin/group/${id}`);
+    },
 });
 
 const activeTrack = computed<string>({
-	get() {
-		if (active.value.type !== "track") return "";
-		// active.type === "track" 时 id 必有值，空串兜底仅满足 computed<string> 的返回类型
-		return active.value.id ?? "";
-	},
-	set(id) {
-		if (!(id in data.value.track)) id = "";
-		router.replace(`/admin/track/${id}`);
-	},
+    get() {
+        if (active.value.type !== "track") return "";
+        // active.type === "track" 时 id 必有值，空串兜底仅满足 computed<string> 的返回类型
+        return active.value.id ?? "";
+    },
+    set(id) {
+        if (!(id in data.value.track)) id = "";
+        router.replace(`/admin/track/${id}`);
+    },
 });
 
 // 选中条目的权限列表：右侧权限区仅在选中条目时渲染（v-if），
 // type / id 为空的分支不可达，判空仅满足类型收窄
 const permissions = computed(() => {
-	const { type, id } = active.value;
-	if (!type || !id) return [];
-	return data.value[type][id]?.permissions ?? [];
+    const { type, id } = active.value;
+    if (!type || !id) return [];
+    return data.value[type][id]?.permissions ?? [];
 });
 
 // 行内重命名：输入停顿 1s 后才发送，避免每个按键都打一次 RPC。
 // 防抖用 @vueuse/core（与 locales / market 等前端插件同源），
 // 不再为此单点引入 throttle-debounce。
 const renameItem = useDebounceFn(
-	(type: "group" | "track", id: number, name: string) => {
-		void send(`admin/rename-${type}`, id, name);
-	},
-	1000,
+    (type: "group" | "track", id: number, name: string) => {
+        void send(`admin/rename-${type}`, id, name);
+    },
+    1000,
 );
 
 const renameInput = computed<string>({
-	get() {
-		const { type, id } = active.value;
-		// 表头重命名输入框仅在 active.type 存在时渲染（v-if），空分支不可达；
-		// 保守判空避免以 undefined 索引数据字典
-		if (!type || !id) return "";
-		return data.value[type][id]?.name ?? "";
-	},
-	set(value) {
-		const { type, id } = active.value;
-		// 表头重命名输入框仅在 active.type 存在时渲染（v-if），空分支不可达；
-		// 保守判空避免向服务端发出 admin/rename-undefined
-		if (!type || !id) return;
-		const item = data.value[type][id];
-		// 字典条目理应存在（active 已校验 id 在字典内），保守判空防御
-		if (!item) return;
-		item.name = value;
-		renameItem(type, +id, value);
-	},
+    get() {
+        const { type, id } = active.value;
+        // 表头重命名输入框仅在 active.type 存在时渲染（v-if），空分支不可达；
+        // 保守判空避免以 undefined 索引数据字典
+        if (!type || !id) return "";
+        return data.value[type][id]?.name ?? "";
+    },
+    set(value) {
+        const { type, id } = active.value;
+        // 表头重命名输入框仅在 active.type 存在时渲染（v-if），空分支不可达；
+        // 保守判空避免向服务端发出 admin/rename-undefined
+        if (!type || !id) return;
+        const item = data.value[type][id];
+        // 字典条目理应存在（active 已校验 id 在字典内），保守判空防御
+        if (!item) return;
+        item.name = value;
+        renameItem(type, +id, value);
+    },
 });
 
 // 新建用户组 / 路线后跳转到新条目
 async function createItem() {
-	showCreateDialog.value = false;
-	const id = await send(
-		`admin/create-${createType.value}`,
-		createInput.value,
-	);
-	router.replace(`/admin/${createType.value}/${id}`);
-	createInput.value = "";
+    showCreateDialog.value = false;
+    const id = await send(
+        `admin/create-${createType.value}`,
+        createInput.value,
+    );
+    router.replace(`/admin/${createType.value}/${id}`);
+    createInput.value = "";
 }
 
 // 删除当前选中的用户组 / 路线并回到列表首页
 async function deleteItem() {
-	const { type, id } = active.value;
-	// 未选中条目时菜单项仅有置灰样式（disabled class 不拦截点击），
-	// 保守判空避免向服务端发出 admin/delete-undefined
-	if (!type || !id) return;
-	await send(`admin/delete-${type}`, +id);
-	router.replace("/admin/");
+    const { type, id } = active.value;
+    // 未选中条目时菜单项仅有置灰样式（disabled class 不拦截点击），
+    // 保守判空避免向服务端发出 admin/delete-undefined
+    if (!type || !id) return;
+    await send(`admin/delete-${type}`, +id);
+    router.replace("/admin/");
 }
 
 // 追加一个权限并把整份权限列表回写
 async function addPermission() {
-	// 添加按钮在 permission 为空时已禁用，此处兜层判空防御
-	if (!permission.value) return;
-	const { type, id } = active.value;
-	// 右侧权限区仅在选中条目时渲染，空分支不可达，保守判空防御
-	if (!type || !id) return;
-	const item = data.value[type][id];
-	// 字典条目理应存在（active 已校验 id 在字典内），判空防御避免对 undefined 解构
-	if (!item) return;
-	const { permissions } = item;
-	permissions.push(permission.value);
-	permission.value = undefined;
-	await send(`admin/update-${type}`, +id, permissions);
+    // 添加按钮在 permission 为空时已禁用，此处兜层判空防御
+    if (!permission.value) return;
+    const { type, id } = active.value;
+    // 右侧权限区仅在选中条目时渲染，空分支不可达，保守判空防御
+    if (!type || !id) return;
+    const item = data.value[type][id];
+    // 字典条目理应存在（active 已校验 id 在字典内），判空防御避免对 undefined 解构
+    if (!item) return;
+    const { permissions } = item;
+    permissions.push(permission.value);
+    permission.value = undefined;
+    await send(`admin/update-${type}`, +id, permissions);
 }
 
 // 移除一个权限并把整份权限列表回写
 async function removePermission(index: number) {
-	const { type, id } = active.value;
-	// 同 addPermission：右侧权限区仅在选中条目时渲染，保守判空防御
-	if (!type || !id) return;
-	const item = data.value[type][id];
-	// 字典条目理应存在（active 已校验 id 在字典内），判空防御避免对 undefined 解构
-	if (!item) return;
-	const { permissions } = item;
-	permissions.splice(index, 1);
-	await send(`admin/update-${type}`, +id, permissions);
+    const { type, id } = active.value;
+    // 同 addPermission：右侧权限区仅在选中条目时渲染，保守判空防御
+    if (!type || !id) return;
+    const item = data.value[type][id];
+    // 字典条目理应存在（active 已校验 id 在字典内），判空防御避免对 undefined 解构
+    if (!item) return;
+    const { permissions } = item;
+    permissions.splice(index, 1);
+    await send(`admin/update-${type}`, +id, permissions);
 }
 
 // 加入 / 移出用户组的公共实现：调用对应 RPC 并统一成功 / 失败提示，
 // 结束后关闭用户对话框
-async function toggleUser(
-	event: "admin/add-user" | "admin/remove-user",
-) {
-	try {
-		await send(
-			event,
-			+activeGroup.value,
-			platform.value,
-			account.value,
-		);
-		message.success("操作成功");
-	} catch (err) {
-		console.error(err);
-		message.error("操作失败");
-	}
-	showUserDialog.value = false;
+async function toggleUser(event: "admin/add-user" | "admin/remove-user") {
+    try {
+        await send(event, +activeGroup.value, platform.value, account.value);
+        message.success("操作成功");
+    } catch (err) {
+        console.error(err);
+        message.error("操作失败");
+    }
+    showUserDialog.value = false;
 }
 
 // 按平台 + 账号把用户加入当前用户组（服务端报错时弹失败提示）
@@ -311,14 +299,14 @@ const removeUser = () => toggleUser("admin/remove-user");
 // 权限条目的跳转链接：group/track 指回本页面，command 跳到指令管理页；
 // 其余权限没有对应页面，显式返回 undefined（模板以 v-if 过滤掉该分支）
 function getLink(name: string) {
-	if (name.startsWith("group:")) {
-		return `/admin/group/${name.slice(6)}`;
-	} else if (name.startsWith("track:")) {
-		return `/admin/track/${name.slice(6)}`;
-	} else if (name.startsWith("command:")) {
-		return `/commands/${name.slice(8).replace(/\./g, "/")}`;
-	}
-	return undefined;
+    if (name.startsWith("group:")) {
+        return `/admin/group/${name.slice(6)}`;
+    } else if (name.startsWith("track:")) {
+        return `/admin/track/${name.slice(6)}`;
+    } else if (name.startsWith("command:")) {
+        return `/commands/${name.slice(8).replace(/\./g, "/")}`;
+    }
+    return undefined;
 }
 </script>
 

@@ -21,13 +21,13 @@ import zhTW from "../../locales/zh-TW.yml";
 
 /** 宿主自身的全局词典：随服务启动注入，键结构见 client/locales/zh-CN.yml */
 export const localeMessages: Dict<Dict> = {
-	"de-DE": deDE,
-	"en-US": enUS,
-	"fr-FR": frFR,
-	"ja-JP": jaJP,
-	"ru-RU": ruRU,
-	"zh-CN": zhCN,
-	"zh-TW": zhTW,
+    "de-DE": deDE,
+    "en-US": enUS,
+    "fr-FR": frFR,
+    "ja-JP": jaJP,
+    "ru-RU": ruRU,
+    "zh-CN": zhCN,
+    "zh-TW": zhTW,
 };
 
 /**
@@ -36,17 +36,14 @@ export const localeMessages: Dict<Dict> = {
  * 宿主与扩展的 schema 词典均可经此摘取；yaml 为动态数据，
  * 收窄集中在这一处。
  */
-export function pickFrom(
-	messages: Dict<unknown>,
-	...path: string[]
-): Dict {
-	return valueMap(messages, (data) => {
-		let node: unknown = data;
-		for (const key of path) {
-			node = (node as Dict<unknown> | undefined)?.[key];
-		}
-		return node;
-	});
+export function pickFrom(messages: Dict<unknown>, ...path: string[]): Dict {
+    return valueMap(messages, (data) => {
+        let node: unknown = data;
+        for (const key of path) {
+            node = (node as Dict<unknown> | undefined)?.[key];
+        }
+        return node;
+    });
 }
 
 /**
@@ -54,8 +51,6 @@ export function pickFrom(
  * 专用便捷形式），叶节点上亦可取得 `Dict<string>`（const 选项的
  * 显示名直接传 description）。
  */
-export function pickMessages<T = unknown>(
-	...path: string[]
-): Dict<T> {
-	return pickFrom(localeMessages, ...path) as Dict<T>;
+export function pickMessages<T = unknown>(...path: string[]): Dict<T> {
+    return pickFrom(localeMessages, ...path) as Dict<T>;
 }

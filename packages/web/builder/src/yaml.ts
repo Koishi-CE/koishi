@@ -11,15 +11,15 @@ import type { Plugin } from "vite";
  * 行为对齐原插件：默认导出解析结果，不产出 sourcemap 映射。
  */
 export function yaml(): Plugin {
-	return {
-		name: "vite:transform-yaml",
-		transform(code, id) {
-			if (!/\.ya?ml$/.test(id)) return null;
-			const data = Bun.YAML.parse(code);
-			return {
-				code: `const data = ${JSON.stringify(data)};\nexport default data;`,
-				map: { mappings: "" },
-			};
-		},
-	};
+    return {
+        name: "vite:transform-yaml",
+        transform(code, id) {
+            if (!/\.ya?ml$/.test(id)) return null;
+            const data = Bun.YAML.parse(code);
+            return {
+                code: `const data = ${JSON.stringify(data)};\nexport default data;`,
+                map: { mappings: "" },
+            };
+        },
+    };
 }

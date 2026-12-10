@@ -15,17 +15,17 @@
 
 export { extensions } from "./base/config-file.ts";
 export type {
-	LoaderScope,
-	SharedData,
-	StartMessage,
+    LoaderScope,
+    SharedData,
+    StartMessage,
 } from "./base/types.ts";
 export {
-	insertKey,
-	rename,
-	unwrapExports,
+    insertKey,
+    rename,
+    unwrapExports,
 } from "./base/utils.ts";
 export { default, Loader } from "./node/index.ts";
 export {
-	pluginCandidates,
-	resolvePlugin,
+    pluginCandidates,
+    resolvePlugin,
 } from "./node/resolve.ts";

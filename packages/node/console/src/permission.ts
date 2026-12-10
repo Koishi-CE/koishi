@@ -12,17 +12,15 @@
 import type { Context } from "@koishi-ce/koishi";
 import { DataService } from "./service.ts";
 
-export class PermissionProvider extends DataService<
-	string[]
-> {
-	constructor(ctx: Context) {
-		super(ctx, "permissions", { immediate: true });
+export class PermissionProvider extends DataService<string[]> {
+    constructor(ctx: Context) {
+        super(ctx, "permissions", { immediate: true });
 
-		// 权限定义发生增删时重新下发全量权限列表
-		ctx.on("internal/permission", () => this.refresh());
-	}
+        // 权限定义发生增删时重新下发全量权限列表
+        ctx.on("internal/permission", () => this.refresh());
+    }
 
-	override async get() {
-		return this.ctx.permissions.list();
-	}
+    override async get() {
+        return this.ctx.permissions.list();
+    }
 }

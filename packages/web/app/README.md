@@ -66,11 +66,11 @@ packages/web/app/
 ├── package.json / tsconfig.json / README.md
 ```
 
-**`src/` *is* the vite root** (vite looks for `<root>/index.html`), and `locateApp()` returns `<package-root>/src`. The repository's convention is that source always lives in `src/`: the browser library sources of `packages/web/client` and `packages/web/components` sit in their own `src/` directories too (as does the node-side builder in `packages/web/builder`).
+**`src/` _is_ the vite root** (vite looks for `<root>/index.html`), and `locateApp()` returns `<package-root>/src`. The repository's convention is that source always lives in `src/`: the browser library sources of `packages/web/client` and `packages/web/components` sit in their own `src/` directories too (as does the node-side builder in `packages/web/builder`).
 
 The only exception is `plugins/webui/*/client/`: that sub-path (`@koishi-ce/plugin-config/client`) is the **public surface** through which plugins reference each other, fixed by upstream and by published npm packages, so it must not change.
 
-What differs from the other `src/` directories is the entry shape: elsewhere it is `src/index.ts` (a package entry — node side or browser library), here it is `src/index.html` (an *application* entry, whose only consumer role is being the build tool's vite root).
+What differs from the other `src/` directories is the entry shape: elsewhere it is `src/index.ts` (a package entry — node side or browser library), here it is `src/index.html` (an _application_ entry, whose only consumer role is being the build tool's vite root).
 
 ## License
 

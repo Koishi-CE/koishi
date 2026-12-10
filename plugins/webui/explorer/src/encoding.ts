@@ -24,7 +24,7 @@ import { analyse } from "chardet";
 
 /** 严格 UTF-8 解码器：fatal 模式下遇到非法序列抛错。 */
 const strictUtf8 = new TextDecoder("utf-8", {
-	fatal: true,
+    fatal: true,
 });
 
 /** 文件头读取长度：供 file-type 嗅探魔数与编码快速路径判定。 */
@@ -40,63 +40,53 @@ const VERIFY_LIMIT = 8 * 1024 * 1024;
  * @returns 长度不超过 HEAD_SIZE 的视图（文件更短时即完整内容）
  */
 export function readHead(buffer: Buffer): Buffer {
-	return buffer.length <= HEAD_SIZE
-		? buffer
-		: buffer.subarray(0, HEAD_SIZE);
+    return buffer.length <= HEAD_SIZE ? buffer : buffer.subarray(0, HEAD_SIZE);
 }
 
 /** 从 BOM 判定编码；无 BOM 返回 undefined。 */
 function fromBom(buffer: Buffer): string | undefined {
-	if (
-		buffer.length >= 3 &&
-		buffer[0] === 0xef &&
-		buffer[1] === 0xbb &&
-		buffer[2] === 0xbf
-	)
-		return "UTF-8";
-	if (
-		buffer.length >= 4 &&
-		buffer[0] === 0xff &&
-		buffer[1] === 0xfe &&
-		buffer[2] === 0x00 &&
-		buffer[3] === 0x00
-	)
-		return "UTF-32LE";
-	if (
-		buffer.length >= 4 &&
-		buffer[0] === 0x00 &&
-		buffer[1] === 0x00 &&
-		buffer[2] === 0xfe &&
-		buffer[3] === 0xff
-	)
-		return "UTF-32BE";
-	if (
-		buffer.length >= 2 &&
-		buffer[0] === 0xff &&
-		buffer[1] === 0xfe
-	)
-		return "UTF-16LE";
-	if (
-		buffer.length >= 2 &&
-		buffer[0] === 0xfe &&
-		buffer[1] === 0xff
-	)
-		return "UTF-16BE";
-	return undefined;
+    if (
+        buffer.length >= 3 &&
+        buffer[0] === 0xef &&
+        buffer[1] === 0xbb &&
+        buffer[2] === 0xbf
+    )
+        return "UTF-8";
+    if (
+        buffer.length >= 4 &&
+        buffer[0] === 0xff &&
+        buffer[1] === 0xfe &&
+        buffer[2] === 0x00 &&
+        buffer[3] === 0x00
+    )
+        return "UTF-32LE";
+    if (
+        buffer.length >= 4 &&
+        buffer[0] === 0x00 &&
+        buffer[1] === 0x00 &&
+        buffer[2] === 0xfe &&
+        buffer[3] === 0xff
+    )
+        return "UTF-32BE";
+    if (buffer.length >= 2 && buffer[0] === 0xff && buffer[1] === 0xfe)
+        return "UTF-16LE";
+    if (buffer.length >= 2 && buffer[0] === 0xfe && buffer[1] === 0xff)
+        return "UTF-16BE";
+    return undefined;
 }
 
 /** 整段（或超限时的头部）能否被严格 UTF-8 解码器接受。 */
 function isUtf8(buffer: Buffer): boolean {
-	try {
-		strictUtf8.decode(
-			buffer.length > VERIFY_LIMIT
-				? buffer.subarray(0, VERIFY_LIMIT)
-				: buffer,
-		);
-		return true;
-	} catch {
-		return false;
-	}
+    try {
+        strictUtf8.decode(
+            buffer.length > VERIFY_LIMIT
+                ? buffer.subarray(0, VERIFY_LIMIT)
+                : buffer,
+        );
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -106,14 +96,12 @@ function isUtf8(buffer: Buffer): boolean {
  * "GB18030" / "Shift_JIS" / "windows-1251" / "ASCII" 等），
  * 探测失败返回 undefined。
  */
-export function detectEncoding(
-	buffer: Buffer,
-): string | undefined {
-	const bom = fromBom(buffer);
-	if (bom) return bom;
-	// 纯 ASCII 也是合法 UTF-8，按 UTF-8 返回（语义上更准确）
-	if (isUtf8(buffer)) return "UTF-8";
+export function detectEncoding(buffer: Buffer): string | undefined {
+    const bom = fromBom(buffer);
+    if (bom) return bom;
+    // 纯 ASCII 也是合法 UTF-8，按 UTF-8 返回（语义上更准确）
+    if (isUtf8(buffer)) return "UTF-8";
 
-	const matches = analyse(readHead(buffer));
-	return matches.length ? matches[0]?.name : undefined;
+    const matches = analyse(readHead(buffer));
+    return matches.length ? matches[0]?.name : undefined;
 }

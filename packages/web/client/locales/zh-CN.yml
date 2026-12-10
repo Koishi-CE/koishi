@@ -3,36 +3,36 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 pages:
-  home: 欢迎
-  settings: 用户设置
+    home: 欢迎
+    settings: 用户设置
 home:
-  connecting: 正在连接到 Koishi 服务器……
+    connecting: 正在连接到 Koishi 服务器……
 settings:
-  general: 通用设置
-  appearance: 外观设置
-  status: 状态栏设置
+    general: 通用设置
+    appearance: 外观设置
+    status: 状态栏设置
 loading:
-  page: 正在加载页面组件
-  data: 正在加载数据……
+    page: 正在加载页面组件
+    data: 正在加载数据……
 blank:
-  hint: 如果你看到了这个页面，说明控制台插件已经加载成功，但你尚未安装任何控制台扩展。
+    hint: 如果你看到了这个页面，说明控制台插件已经加载成功，但你尚未安装任何控制台扩展。
 menu:
-  resetActivity: 重置活动栏
+    resetActivity: 重置活动栏
 overlay:
-  zoomOut: 缩小
-  zoomIn: 放大
-  reset: 复原
-  rotateLeft: 逆时针旋转
-  rotateRight: 顺时针旋转
+    zoomOut: 缩小
+    zoomIn: 放大
+    reset: 复原
+    rotateLeft: 逆时针旋转
+    rotateRight: 顺时针旋转
 schema:
-  settings:
-    $description: 通用设置
-    locale: 语言设置。
-  theme:
-    $description: 主题设置
-    mode: 主题偏好。
-    mode-auto: 跟随系统
-    mode-dark: 深色
-    mode-light: 浅色
-    dark: 深色主题。
-    light: 浅色主题。
+    settings:
+        $description: 通用设置
+        locale: 语言设置。
+    theme:
+        $description: 主题设置
+        mode: 主题偏好。
+        mode-auto: 跟随系统
+        mode-dark: 深色
+        mode-light: 浅色
+        dark: 深色主题。
+        light: 浅色主题。

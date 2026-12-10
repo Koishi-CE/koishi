@@ -2,17 +2,18 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-@use './mixins.scss' as *;
+@use "./mixins.scss" as *;
 
-:root, .theme-root {
-  &[theme=winter-dark] {
-    --bg1: #021627;
-    --bg2: #021627;
-    --bg3: #021627;
-    --bg4: #021627;
+:root,
+.theme-root {
+    &[theme="winter-dark"] {
+        --bg1: #021627;
+        --bg2: #021627;
+        --bg3: #021627;
+        --bg4: #021627;
 
-    --k-color-border: #5f7e97;
+        --k-color-border: #5f7e97;
 
-    @include apply-color(primary, #1FA0D5);
-  }
+        @include apply-color(primary, #1fa0d5);
+    }
 }

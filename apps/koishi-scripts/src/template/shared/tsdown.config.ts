@@ -20,7 +20,14 @@ export default defineConfig({
             // koishi 生态 d.ts 用 CJS dts 语法（export = Element）或 namespace 成员
             // re-export，dts 打包无法解析 → 生成 d.ts 时保持外部引用
             // （产物 d.ts 保留 import，消费端由 koishi 提供类型）。
-            neverBundle: [/^koishi/, /^@satorijs\//, /^@koishijs\//, /^cordis/, /^minato/, /^cosmokit/],
+            neverBundle: [
+                /^koishi/,
+                /^@satorijs\//,
+                /^@koishijs\//,
+                /^cordis/,
+                /^minato/,
+                /^cosmokit/,
+            ],
         },
     },
 });

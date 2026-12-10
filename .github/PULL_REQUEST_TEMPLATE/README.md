@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: MIT
+
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 # PR 模板
@@ -10,15 +11,15 @@
 
 ## 模板清单
 
-| 模板 | 文件 | 什么时候用 |
-|---|---|---|
-| 修复 (bug fix) | [.github/PULL_REQUEST_TEMPLATE/bug_fix.md](.github/PULL_REQUEST_TEMPLATE/bug_fix.md) | 缺陷修复：现象与复现 → 根因 → 修法 → 回归用例 |
-| 特性 (feature) | [.github/PULL_REQUEST_TEMPLATE/feature.md](.github/PULL_REQUEST_TEMPLATE/feature.md) | 新能力或功能增强：接口变化 → 用例与词典 → changeset |
-| 文档 (docs) | [.github/PULL_REQUEST_TEMPLATE/docs.md](.github/PULL_REQUEST_TEMPLATE/docs.md) | 文档与手册改动：改动清单 → 依据 → 引用核对 |
-| 依赖与上游 (deps / upstream) | [.github/PULL_REQUEST_TEMPLATE/dependencies_upstream.md](.github/PULL_REQUEST_TEMPLATE/dependencies_upstream.md) | 依赖升版 / 替换 / 上游 port：冻结线复核 → 等价性证据 |
-| 重构与性能 (refactor / perf) | [.github/PULL_REQUEST_TEMPLATE/refactor_perf.md](.github/PULL_REQUEST_TEMPLATE/refactor_perf.md) | 行为零变化的结构调整，或行为等价的性能优化：不变论证 → 指标对照 |
-| 发布 (release) | [.github/PULL_REQUEST_TEMPLATE/release.md](.github/PULL_REQUEST_TEMPLATE/release.md) | 发布链、changesets 配置与包发布面字段：发布面影响 → 打包预演 |
-| 通用 (general) | [.github/PULL_REQUEST_TEMPLATE/general.md](.github/PULL_REQUEST_TEMPLATE/general.md) | 跨领域或一次性改动；域内改动请优先选上面的模板 |
+| 模板                         | 文件                                                                                                             | 什么时候用                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 修复 (bug fix)               | [.github/PULL_REQUEST_TEMPLATE/bug_fix.md](.github/PULL_REQUEST_TEMPLATE/bug_fix.md)                             | 缺陷修复：现象与复现 → 根因 → 修法 → 回归用例                   |
+| 特性 (feature)               | [.github/PULL_REQUEST_TEMPLATE/feature.md](.github/PULL_REQUEST_TEMPLATE/feature.md)                             | 新能力或功能增强：接口变化 → 用例与词典 → changeset             |
+| 文档 (docs)                  | [.github/PULL_REQUEST_TEMPLATE/docs.md](.github/PULL_REQUEST_TEMPLATE/docs.md)                                   | 文档与手册改动：改动清单 → 依据 → 引用核对                      |
+| 依赖与上游 (deps / upstream) | [.github/PULL_REQUEST_TEMPLATE/dependencies_upstream.md](.github/PULL_REQUEST_TEMPLATE/dependencies_upstream.md) | 依赖升版 / 替换 / 上游 port：冻结线复核 → 等价性证据            |
+| 重构与性能 (refactor / perf) | [.github/PULL_REQUEST_TEMPLATE/refactor_perf.md](.github/PULL_REQUEST_TEMPLATE/refactor_perf.md)                 | 行为零变化的结构调整，或行为等价的性能优化：不变论证 → 指标对照 |
+| 发布 (release)               | [.github/PULL_REQUEST_TEMPLATE/release.md](.github/PULL_REQUEST_TEMPLATE/release.md)                             | 发布链、changesets 配置与包发布面字段：发布面影响 → 打包预演    |
+| 通用 (general)               | [.github/PULL_REQUEST_TEMPLATE/general.md](.github/PULL_REQUEST_TEMPLATE/general.md)                             | 跨领域或一次性改动；域内改动请优先选上面的模板                  |
 
 ## 规矩
 

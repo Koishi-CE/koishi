@@ -9,14 +9,14 @@
 
 /** 依赖条目的分类标签(installed 为兜底态)。 */
 export type ItemKind =
-	| "pending"
-	| "local"
-	| "alias"
-	| "invalid"
-	| "error"
-	| "unconfigured"
-	| "updatable"
-	| "installed";
+    | "pending"
+    | "local"
+    | "alias"
+    | "invalid"
+    | "error"
+    | "unconfigured"
+    | "updatable"
+    | "installed";
 
 /**
  * 插件包名的收录口径:只认三种插件命名前缀,与 store.packages 的
@@ -26,7 +26,7 @@ export type ItemKind =
  * 根依赖被误判成未配置插件。
  */
 export const PLUGIN_NAME_PATTERN =
-	/^(koishi-plugin-|@koishi(?:js|-ce)?\/plugin-)/;
+    /^(koishi-plugin-|@koishi(?:js|-ce)?\/plugin-)/;
 
 /**
  * 待应用变更的显式表达:「设版本 / 移除」用可辨识联合表达,
@@ -34,16 +34,16 @@ export const PLUGIN_NAME_PATTERN =
  * 既有协议及手动添加对话框兼容)时经 encode/decode 转换。
  */
 export type PendingChange =
-	| { type: "set"; version: string }
-	| { type: "remove" };
+    | { type: "set"; version: string }
+    | { type: "remove" };
 
 /** 依赖条目的最小消费面(classify 只看这些字段)。 */
 export interface DependencyLike {
-	workspace?: boolean | undefined;
-	alias?: boolean | undefined;
-	invalid?: boolean | undefined;
-	error?: string | undefined;
-	fetching?: boolean | undefined;
+    workspace?: boolean | undefined;
+    alias?: boolean | undefined;
+    invalid?: boolean | undefined;
+    error?: string | undefined;
+    fetching?: boolean | undefined;
 }
 
 /**
@@ -57,60 +57,54 @@ export interface DependencyLike {
  * 未配置」。
  */
 export function classify(
-	dep: DependencyLike | undefined,
-	change: PendingChange | undefined,
-	ignored: boolean,
-	updateAvailable: boolean,
-	unconfigured = false,
+    dep: DependencyLike | undefined,
+    change: PendingChange | undefined,
+    ignored: boolean,
+    updateAvailable: boolean,
+    unconfigured = false,
 ): ItemKind {
-	if (change) return "pending";
-	// override 里有但快照里没有:待安装的新依赖,同样归待应用
-	if (!dep)
-		return unconfigured ? "unconfigured" : "pending";
-	if (dep.workspace) return "local";
-	// npm: 协议钉名别名(shim 占名):设计内形态,固定钉死无更新可言
-	if (dep.alias) return "alias";
-	if (dep.invalid) return "invalid";
-	if (dep.error) return "error";
-	if (unconfigured) return "unconfigured";
-	// 忽略规则压制的包归已安装组(卡片附「已忽略」徽标);
-	// 元数据尚在拉取(fetching)时无更新可言,同样落此组
-	if (ignored || !updateAvailable) return "installed";
-	return "updatable";
+    if (change) return "pending";
+    // override 里有但快照里没有:待安装的新依赖,同样归待应用
+    if (!dep) return unconfigured ? "unconfigured" : "pending";
+    if (dep.workspace) return "local";
+    // npm: 协议钉名别名(shim 占名):设计内形态,固定钉死无更新可言
+    if (dep.alias) return "alias";
+    if (dep.invalid) return "invalid";
+    if (dep.error) return "error";
+    if (unconfigured) return "unconfigured";
+    // 忽略规则压制的包归已安装组(卡片附「已忽略」徽标);
+    // 元数据尚在拉取(fetching)时无更新可言,同样落此组
+    if (ignored || !updateAvailable) return "installed";
+    return "updatable";
 }
 
 /** 解码 override 暂存区条目:'' 为移除,非空为固定版本。 */
 export function decodeOverrideEntry(
-	value: string | undefined,
+    value: string | undefined,
 ): PendingChange | undefined {
-	if (value === undefined) return undefined;
-	if (!value) return { type: "remove" };
-	return { type: "set", version: value };
+    if (value === undefined) return undefined;
+    if (!value) return { type: "remove" };
+    return { type: "set", version: value };
 }
 
 /** 编码待应用变更回 override 暂存区协议形态。 */
 export function encodeOverrideEntry(
-	change: PendingChange | undefined,
+    change: PendingChange | undefined,
 ): string | undefined {
-	if (!change) return undefined;
-	return change.type === "remove" ? "" : change.version;
+    if (!change) return undefined;
+    return change.type === "remove" ? "" : change.version;
 }
 
 /** 剥离插件包名的约定前缀得到短名(展示层用,不影响存储与请求)。 */
 export function getShortName(name: string): string {
-	return name.replace(
-		/(koishi-|^@(?:koishijs|koishi-ce)\/)plugin-/,
-		"",
-	);
+    return name.replace(/(koishi-|^@(?:koishijs|koishi-ce)\/)plugin-/, "");
 }
 
 /** 从 npm: 别名声明剥出真实包名(`npm:@koishi-ce/x@^1.0.0` -> `@koishi-ce/x`)。 */
-export function getAliasTarget(
-	request: string,
-): string | undefined {
-	if (!request.startsWith("npm:")) return undefined;
-	const rest = request.slice(4);
-	// scoped 包名自带前导 @,取最后一个 @ 之前段即包名;无版本串原样返回
-	const at = rest.lastIndexOf("@");
-	return at <= 0 ? rest : rest.slice(0, at);
+export function getAliasTarget(request: string): string | undefined {
+    if (!request.startsWith("npm:")) return undefined;
+    const rest = request.slice(4);
+    // scoped 包名自带前导 @,取最后一个 @ 之前段即包名;无版本串原样返回
+    const at = rest.lastIndexOf("@");
+    return at <= 0 ? rest : rest.slice(0, at);
 }

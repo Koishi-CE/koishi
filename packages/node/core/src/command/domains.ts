@@ -23,18 +23,18 @@ import type { Argv } from "./parser/index.ts";
  * @param type 要求的元素类型（默认同 name）
  */
 function defineElementDomain(
-	cmdr: Commander,
-	name: keyof Argv.Domain,
-	key = name,
-	type = name,
+    cmdr: Commander,
+    name: keyof Argv.Domain,
+    key = name,
+    type = name,
 ) {
-	cmdr.domain(name, (source, _session) => {
-		const code = h.from(source, { type });
-		if (code && code.type === type) {
-			return code.attrs;
-		}
-		throw new Error(`internal.invalid-${key}`);
-	});
+    cmdr.domain(name, (source, _session) => {
+        const code = h.from(source, { type });
+        if (code && code.type === type) {
+            return code.attrs;
+        }
+        throw new Error(`internal.invalid-${key}`);
+    });
 }
 
 /**
@@ -45,137 +45,122 @@ function defineElementDomain(
  * @param type 对应的消息元素类型（at / sharp）
  */
 function defineTargetDomain(
-	cmdr: Commander,
-	name: "user" | "channel",
-	prefix: string,
-	type: "at" | "sharp",
+    cmdr: Commander,
+    name: "user" | "channel",
+    prefix: string,
+    type: "at" | "sharp",
 ) {
-	cmdr.domain(name, (source, session) => {
-		if (source.startsWith(prefix)) {
-			source = source.slice(prefix.length);
-			if (source.includes(":")) return source;
-			return `${session.platform}:${source}`;
-		}
-		const code = h.from(source);
-		if (code && code.type === type) {
-			return `${session.platform}:${code.attrs["id"]}`;
-		}
-		throw new Error(`internal.invalid-${name}`);
-	});
+    cmdr.domain(name, (source, session) => {
+        if (source.startsWith(prefix)) {
+            source = source.slice(prefix.length);
+            if (source.includes(":")) return source;
+            return `${session.platform}:${source}`;
+        }
+        const code = h.from(source);
+        if (code && code.type === type) {
+            return `${session.platform}:${code.attrs["id"]}`;
+        }
+        throw new Error(`internal.invalid-${name}`);
+    });
 }
 
 /** 注册内置参数类型（domain）表 */
 export function registerBuiltinDomains(cmdr: Commander) {
-	cmdr.domain("el", (source) => h.parse(source), {
-		greedy: true,
-	});
-	cmdr.domain("elements", (source) => h.parse(source), {
-		greedy: true,
-	});
-	cmdr.domain("string", (source) => h.unescape(source));
-	cmdr.domain("text", (source) => h.unescape(source), {
-		greedy: true,
-	});
-	cmdr.domain(
-		"rawtext",
-		(source) => h("", h.parse(source)).toString(true),
-		{
-			greedy: true,
-		},
-	);
-	cmdr.domain("boolean", () => true);
+    cmdr.domain("el", (source) => h.parse(source), {
+        greedy: true,
+    });
+    cmdr.domain("elements", (source) => h.parse(source), {
+        greedy: true,
+    });
+    cmdr.domain("string", (source) => h.unescape(source));
+    cmdr.domain("text", (source) => h.unescape(source), {
+        greedy: true,
+    });
+    cmdr.domain("rawtext", (source) => h("", h.parse(source)).toString(true), {
+        greedy: true,
+    });
+    cmdr.domain("boolean", () => true);
 
-	cmdr.domain(
-		"number",
-		(source, _session) => {
-			// 数字允许 "," 与 "_" 作为千位分隔符（如 1,000 / 1_000）
-			// https://github.com/koishijs/koishi/issues/1386
-			const value = +source.replace(/[,_]/g, "");
-			if (Number.isFinite(value)) return value;
-			throw new Error("internal.invalid-number");
-		},
-		{ numeric: true },
-	);
+    cmdr.domain(
+        "number",
+        (source, _session) => {
+            // 数字允许 "," 与 "_" 作为千位分隔符（如 1,000 / 1_000）
+            // https://github.com/koishijs/koishi/issues/1386
+            const value = +source.replace(/[,_]/g, "");
+            if (Number.isFinite(value)) return value;
+            throw new Error("internal.invalid-number");
+        },
+        { numeric: true },
+    );
 
-	cmdr.domain(
-		"integer",
-		(source, _session) => {
-			const value = +source.replace(/[,_]/g, "");
-			// "value * 0 === 0" 排除 NaN 与 Infinity，再校验整数性
-			if (value * 0 === 0 && Math.floor(value) === value)
-				return value;
-			throw new Error("internal.invalid-integer");
-		},
-		{ numeric: true },
-	);
+    cmdr.domain(
+        "integer",
+        (source, _session) => {
+            const value = +source.replace(/[,_]/g, "");
+            // "value * 0 === 0" 排除 NaN 与 Infinity，再校验整数性
+            if (value * 0 === 0 && Math.floor(value) === value) return value;
+            throw new Error("internal.invalid-integer");
+        },
+        { numeric: true },
+    );
 
-	cmdr.domain(
-		"posint",
-		(source, _session) => {
-			const value = +source.replace(/[,_]/g, "");
-			if (
-				value * 0 === 0 &&
-				Math.floor(value) === value &&
-				value > 0
-			)
-				return value;
-			throw new Error("internal.invalid-posint");
-		},
-		{ numeric: true },
-	);
+    cmdr.domain(
+        "posint",
+        (source, _session) => {
+            const value = +source.replace(/[,_]/g, "");
+            if (value * 0 === 0 && Math.floor(value) === value && value > 0)
+                return value;
+            throw new Error("internal.invalid-posint");
+        },
+        { numeric: true },
+    );
 
-	cmdr.domain(
-		"natural",
-		(source, _session) => {
-			const value = +source.replace(/[,_]/g, "");
-			if (
-				value * 0 === 0 &&
-				Math.floor(value) === value &&
-				value >= 0
-			)
-				return value;
-			throw new Error("internal.invalid-natural");
-		},
-		{ numeric: true },
-	);
+    cmdr.domain(
+        "natural",
+        (source, _session) => {
+            const value = +source.replace(/[,_]/g, "");
+            if (value * 0 === 0 && Math.floor(value) === value && value >= 0)
+                return value;
+            throw new Error("internal.invalid-natural");
+        },
+        { numeric: true },
+    );
 
-	cmdr.domain(
-		"bigint",
-		(source, _session) => {
-			try {
-				return BigInt(source.replace(/[,_]/g, ""));
-			} catch {
-				throw new Error("internal.invalid-integer");
-			}
-		},
-		{ numeric: true },
-	);
+    cmdr.domain(
+        "bigint",
+        (source, _session) => {
+            try {
+                return BigInt(source.replace(/[,_]/g, ""));
+            } catch {
+                throw new Error("internal.invalid-integer");
+            }
+        },
+        { numeric: true },
+    );
 
-	cmdr.domain("date", (source, _session) => {
-		const timestamp = Time.parseDate(source);
-		if (+timestamp) return timestamp;
-		throw new Error("internal.invalid-date");
-	});
+    cmdr.domain("date", (source, _session) => {
+        const timestamp = Time.parseDate(source);
+        if (+timestamp) return timestamp;
+        throw new Error("internal.invalid-date");
+    });
 
-	// user / channel：支持 "@id"、"#id" 简写与 at / sharp 元素三种写法，
-	// 归一为 "platform:id" 形式的全局标识
-	defineTargetDomain(cmdr, "user", "@", "at");
-	defineTargetDomain(cmdr, "channel", "#", "sharp");
+    // user / channel：支持 "@id"、"#id" 简写与 at / sharp 元素三种写法，
+    // 归一为 "platform:id" 形式的全局标识
+    defineTargetDomain(cmdr, "user", "@", "at");
+    defineTargetDomain(cmdr, "channel", "#", "sharp");
 
-	defineElementDomain(cmdr, "image", "image", "img");
-	defineElementDomain(cmdr, "img", "image", "img");
-	defineElementDomain(cmdr, "audio");
-	defineElementDomain(cmdr, "video");
-	defineElementDomain(cmdr, "file");
+    defineElementDomain(cmdr, "image", "image", "img");
+    defineElementDomain(cmdr, "img", "image", "img");
+    defineElementDomain(cmdr, "audio");
+    defineElementDomain(cmdr, "video");
+    defineElementDomain(cmdr, "file");
 }
 
 /** 选项的权限相关 schema（控制台 command-option 配置面板使用） */
 export const commandOptionSchema = Schema.object({
-	permissions: Schema.array(String)
-		.role("perms")
-		.default(["authority:0"])
-		.description("权限继承。"),
-	dependencies: Schema.array(String)
-		.role("perms")
-		.description("权限依赖。"),
+    permissions: Schema.array(String)
+        .role("perms")
+        .default(["authority:0"])
+        .description("权限继承。"),
+    dependencies: Schema.array(String).role("perms").description("权限依赖。"),
 });

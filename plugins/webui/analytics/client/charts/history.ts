@@ -12,57 +12,57 @@ import type { Context } from "@koishi-ce/client";
 import { createChart, escapeHtml, Tooltip } from "./utils";
 
 export default (ctx: Context) => {
-	ctx.slot({
-		type: "analytic-chart",
-		component: createChart({
-			title: () => ctx.$i18n.t("analytics.history.title"),
-			fields: ["analytics"],
-			showTab: true,
-			options({ analytics }, tab) {
-				// render 侧已按 fields 守卫,此处仅为收窄可选的 store 键
-				if (!analytics) return;
-				if (!analytics.messageByDate.length) return;
-				const data = analytics.messageByDate.slice(1);
-				// 当前界面语言（x 轴日期格式与星期缩写均随之切换）
-				const locale = ctx.$i18n.i18n.global.locale.value;
+    ctx.slot({
+        type: "analytic-chart",
+        component: createChart({
+            title: () => ctx.$i18n.t("analytics.history.title"),
+            fields: ["analytics"],
+            showTab: true,
+            options({ analytics }, tab) {
+                // render 侧已按 fields 守卫,此处仅为收窄可选的 store 键
+                if (!analytics) return;
+                if (!analytics.messageByDate.length) return;
+                const data = analytics.messageByDate.slice(1);
+                // 当前界面语言（x 轴日期格式与星期缩写均随之切换）
+                const locale = ctx.$i18n.i18n.global.locale.value;
 
-				return {
-					tooltip: Tooltip.axis(([first]) => {
-						if (!first) return "";
-						const { name, value } = first;
-						const day = new Date(name).getDay();
-						// weekdays 为空格分隔的星期缩写表（词典提供）
-						const weekday = ctx.$i18n
-							.t("analytics.history.weekdays")
-							.split(" ")[day];
-						return escapeHtml(
-							ctx.$i18n.t("analytics.history.tip", [
-								name,
-								weekday,
-								value,
-							]),
-						);
-					}),
-					xAxis: {
-						type: "category",
-						data: data
-							.map((_, index) =>
-								new Date(
-									Date.now() - (index + 1) * 86400000,
-								).toLocaleDateString(locale),
-							)
-							.reverse(),
-					},
-					yAxis: {
-						type: "value",
-					},
-					series: {
-						type: "line",
-						smooth: true,
-						data: data.map((stats) => stats[tab]).reverse(),
-					},
-				};
-			},
-		}),
-	});
+                return {
+                    tooltip: Tooltip.axis(([first]) => {
+                        if (!first) return "";
+                        const { name, value } = first;
+                        const day = new Date(name).getDay();
+                        // weekdays 为空格分隔的星期缩写表（词典提供）
+                        const weekday = ctx.$i18n
+                            .t("analytics.history.weekdays")
+                            .split(" ")[day];
+                        return escapeHtml(
+                            ctx.$i18n.t("analytics.history.tip", [
+                                name,
+                                weekday,
+                                value,
+                            ]),
+                        );
+                    }),
+                    xAxis: {
+                        type: "category",
+                        data: data
+                            .map((_, index) =>
+                                new Date(
+                                    Date.now() - (index + 1) * 86400000,
+                                ).toLocaleDateString(locale),
+                            )
+                            .reverse(),
+                    },
+                    yAxis: {
+                        type: "value",
+                    },
+                    series: {
+                        type: "line",
+                        smooth: true,
+                        data: data.map((stats) => stats[tab]).reverse(),
+                    },
+                };
+            },
+        }),
+    });
 };

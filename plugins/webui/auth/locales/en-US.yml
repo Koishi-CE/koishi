@@ -4,9 +4,9 @@
 
 - $description: Admin Settings
   admin:
-    enabled: Enable the admin account.
-    username: Admin username.
-    password: Admin password.
+      enabled: Enable the admin account.
+      username: Admin username.
+      password: Admin password.
 - $description: Advanced Settings
   authTokenExpire: Lifetime of user tokens.
   loginTokenExpire: Lifetime of login tokens.

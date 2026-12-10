@@ -32,13 +32,13 @@ bun run typecheck    # 仅类型检查
 - **已知坑**：全新仓库在首次 commit 之前 `changeset status` 会报 "Failed to find where HEAD diverged from <分支>"——先做初始提交即可。
 - 手写模板：
 
-  ```md
-  ---
-  "@@PKG_NAME@@": patch
-  ---
+    ```md
+    ---
+    "@@PKG_NAME@@": patch
+    ---
 
-  fix: ……（简体中文说明）
-  ```
+    fix: ……（简体中文说明）
+    ```
 
 - bump 类型（0.x 阶段）：API 破坏 → minor，修复 → patch；纯 chore 不需要。
 - 发版：`bun run release`（changeset version → tsdown → npm publish）；发不出先查 `.changeset/` 是否有 pending 条目。

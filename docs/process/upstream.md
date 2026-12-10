@@ -15,38 +15,38 @@ No git history is preserved, so baselines are stated as upstream release lines r
 
 ## Restructure map
 
-| This repo | Upstream |
-| --- | --- |
-| `packages/node/cli` | koishi `packages/koishi` (renamed to `@koishi-ce/koishi`) |
-| `packages/node/{core,loader,utils,i18n-utils}` | koishi `packages/*` (unchanged names) |
-| `packages/node/console` | webui `packages/console` |
-| `packages/node/registry` | webui `packages/registry` |
-| `packages/node/assets` | [koishijs/assets](https://github.com/koishijs/assets) `packages/core` |
-| `packages/web/{app,client,components}`（源码目录统一为 `src/`，见下） | webui `packages/*` |
-| `plugins/infra/{http,server,hmr,mock}` | koishi `plugins/*` |
-| `plugins/infra/proxy`（上游目录为 `proxy-agent`，本地改名） | koishi `plugins/proxy-agent` |
-| `plugins/infra/memory`（两源合并：koishi 包装层 + minato 驱动实现） | [cordiverse/database](https://github.com/cordiverse/database)（原 `cordiverse/minato`，已改名）`packages/memory`（`@minatojs/driver-memory` 3.7.0）· [koishijs/upstream](https://github.com/koishijs/upstream) `database/memory`（包装层 3.7.0；上游 `repository.directory` 仍写旧路径 `plugins/database/*`，实存路径在仓库根 `database/*`） |
-| `plugins/infra/sqlite`（三源合并：cordis 3 线 driver + cordis 3 线 koishi 包装层 + cordis 4 线 `node:sqlite` 引擎层） | [cordiverse/database](https://github.com/cordiverse/database) `packages/sqlite`（3 线 `@minatojs/driver-sqlite` 4.7.0；master 现为 4 线 `@cordisjs/plugin-database-sqlite` 5.1.1）· [koishijs/upstream](https://github.com/koishijs/upstream) `database/sqlite`（包装层） |
-| `plugins/infra/server-temp` | [cordiverse/server](https://github.com/cordiverse/server) `packages/temp` |
-| `plugins/common/{bind,broadcast,callme,echo,help,inspect}` | koishi `plugins/common/*` |
-| `plugins/common/assets-local` | [koishijs/assets](https://github.com/koishijs/assets) `packages/local` |
-| `plugins/common/rate-limit` | [koishijs/common](https://github.com/koishijs/common) `packages/rate-limit` |
-| the 15 `plugins/webui/*` (`actions` … `status`) and `market` | webui `plugins/*` |
-| `plugins/webui/dataview` | [koishijs/koishi-plugin-dataview](https://github.com/koishijs/koishi-plugin-dataview) |
-| `plugins/webui/theme-vanilla` | [koishijs/koishi-plugin-theme-vanilla](https://github.com/koishijs/koishi-plugin-theme-vanilla)（原 `koishijs/theme-vanilla`，已改名） |
-| `tsconfig.client.json` | webui `tsconfig.client.json` |
-| `LICENSES/AGPL-3.0.txt` | webui `LICENSE` |
-| `packages/shim/*`, `apps/*`, `tooling/*`, root configs | original work of this repository |
+| This repo                                                                                                             | Upstream                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/node/cli`                                                                                                   | koishi `packages/koishi` (renamed to `@koishi-ce/koishi`)                                                                                                                                                                                                                                                                                    |
+| `packages/node/{core,loader,utils,i18n-utils}`                                                                        | koishi `packages/*` (unchanged names)                                                                                                                                                                                                                                                                                                        |
+| `packages/node/console`                                                                                               | webui `packages/console`                                                                                                                                                                                                                                                                                                                     |
+| `packages/node/registry`                                                                                              | webui `packages/registry`                                                                                                                                                                                                                                                                                                                    |
+| `packages/node/assets`                                                                                                | [koishijs/assets](https://github.com/koishijs/assets) `packages/core`                                                                                                                                                                                                                                                                        |
+| `packages/web/{app,client,components}`（源码目录统一为 `src/`，见下）                                                 | webui `packages/*`                                                                                                                                                                                                                                                                                                                           |
+| `plugins/infra/{http,server,hmr,mock}`                                                                                | koishi `plugins/*`                                                                                                                                                                                                                                                                                                                           |
+| `plugins/infra/proxy`（上游目录为 `proxy-agent`，本地改名）                                                           | koishi `plugins/proxy-agent`                                                                                                                                                                                                                                                                                                                 |
+| `plugins/infra/memory`（两源合并：koishi 包装层 + minato 驱动实现）                                                   | [cordiverse/database](https://github.com/cordiverse/database)（原 `cordiverse/minato`，已改名）`packages/memory`（`@minatojs/driver-memory` 3.7.0）· [koishijs/upstream](https://github.com/koishijs/upstream) `database/memory`（包装层 3.7.0；上游 `repository.directory` 仍写旧路径 `plugins/database/*`，实存路径在仓库根 `database/*`） |
+| `plugins/infra/sqlite`（三源合并：cordis 3 线 driver + cordis 3 线 koishi 包装层 + cordis 4 线 `node:sqlite` 引擎层） | [cordiverse/database](https://github.com/cordiverse/database) `packages/sqlite`（3 线 `@minatojs/driver-sqlite` 4.7.0；master 现为 4 线 `@cordisjs/plugin-database-sqlite` 5.1.1）· [koishijs/upstream](https://github.com/koishijs/upstream) `database/sqlite`（包装层）                                                                    |
+| `plugins/infra/server-temp`                                                                                           | [cordiverse/server](https://github.com/cordiverse/server) `packages/temp`                                                                                                                                                                                                                                                                    |
+| `plugins/common/{bind,broadcast,callme,echo,help,inspect}`                                                            | koishi `plugins/common/*`                                                                                                                                                                                                                                                                                                                    |
+| `plugins/common/assets-local`                                                                                         | [koishijs/assets](https://github.com/koishijs/assets) `packages/local`                                                                                                                                                                                                                                                                       |
+| `plugins/common/rate-limit`                                                                                           | [koishijs/common](https://github.com/koishijs/common) `packages/rate-limit`                                                                                                                                                                                                                                                                  |
+| the 15 `plugins/webui/*` (`actions` … `status`) and `market`                                                          | webui `plugins/*`                                                                                                                                                                                                                                                                                                                            |
+| `plugins/webui/dataview`                                                                                              | [koishijs/koishi-plugin-dataview](https://github.com/koishijs/koishi-plugin-dataview)                                                                                                                                                                                                                                                        |
+| `plugins/webui/theme-vanilla`                                                                                         | [koishijs/koishi-plugin-theme-vanilla](https://github.com/koishijs/koishi-plugin-theme-vanilla)（原 `koishijs/theme-vanilla`，已改名）                                                                                                                                                                                                       |
+| `tsconfig.client.json`                                                                                                | webui `tsconfig.client.json`                                                                                                                                                                                                                                                                                                                 |
+| `LICENSES/AGPL-3.0.txt`                                                                                               | webui `LICENSE`                                                                                                                                                                                                                                                                                                                              |
+| `packages/shim/*`, `apps/*`, `tooling/*`, root configs                                                                | original work of this repository                                                                                                                                                                                                                                                                                                             |
 
 Local regrouping (upstream packages are flat `packages/*` / `plugins/*`): `packages/node` and `packages/web` split by runtime, `plugins/{common,infra,webui}` split by origin/role. Upstream package names map to the `@koishi-ce` scope (`@koishijs/X` → `@koishi-ce/X`, `koishi` → `@koishi-ce/koishi`).
 
 Source layout rule: **every package keeps its sources in `src/`** (node-side packages and the three browser-side packages alike). This repo therefore differs from upstream on three directories and porting has to be matched by hand:
 
-| This repo | Upstream | Note |
-| --- | --- | --- |
-| `packages/web/client/src/` | webui `packages/client/client/` | browser runtime library |
-| `packages/web/components/src/` | webui `packages/components/client/` | shared component library |
-| `packages/web/app/src/` | webui `packages/client/app/` | host SPA (split into its own package here) |
+| This repo                      | Upstream                            | Note                                       |
+| ------------------------------ | ----------------------------------- | ------------------------------------------ |
+| `packages/web/client/src/`     | webui `packages/client/client/`     | browser runtime library                    |
+| `packages/web/components/src/` | webui `packages/components/client/` | shared component library                   |
+| `packages/web/app/src/`        | webui `packages/client/app/`        | host SPA (split into its own package here) |
 
 Sub-tree remapping on top of the table above: the client-side UI components (`common/`, `layout/`, `chat/`, `icons/`, `dynamic.vue`, `perms.vue`, `slot.ts`, `link.ts`, `markdown.ts`) were moved from `packages/web/client/src/components/` into `packages/web/components/src/` (client is now a headless runtime core that re-exports the component library). Upstream changes touching webui `packages/client/client/src/components/**` therefore port into `packages/web/components/src/**` — the two table rows above are supersets of upstream's original split.
 
@@ -94,12 +94,12 @@ Porting is demand-driven; inspection makes it proactive. The loop:
 1. **Diff mapped directories** — for each tracked upstream, clone or pull it into a local cache outside this repository, then diff every mapped directory against this repo per [Syncing upstream changes](#syncing-upstream-changes): files that exist on only one side, and common files ranked by `-w` churn, form the raw draft.
 2. **Check upstream movement** — note each repo's HEAD (or its npm `dist-tags`). For any upstream that moved past our baseline, list commits since it (GitHub `compare` view) and read the ones touching mapped directories.
 3. **Triage every finding** into exactly one class:
-   - **A — security fix**: port first, verify against local protection (this repo may already be immune via a stronger local fix).
-   - **B — functional bug fix**: port candidate; check reachability under this repo's stack (Bun, cordis 3 freeze, restructures).
-   - **C — new feature**: port only if it fits this repo's direction; features entangled with cordis 4 / yarn-yakumo build stay out.
-   - **D — refactor / chore**: usually skip; note exceptions (dead-code removal, doc fixes).
-   - **E — conflicts with local intent**: never port. Includes: anything requiring cordis 4 / minato 4 (freeze, see [../decisions/upgrade-plan.md](../decisions/upgrade-plan.md) Phase 5), vendored packages (`plugins/infra/{http,proxy,server}`), frozen shims, the market client fork views and the market locale dictionaries (`plugins/webui/market/locales` — locally re-translated; upstream holds untranslated Chinese placeholders written by the Crowdin bot), Bun-native rewrites (hmr, status agent detection), the explorer glob dependency (`picomatch` used directly instead of upstream's `anymatch` — dependency consolidation, see [../decisions/dependency-audit.md](../decisions/dependency-audit.md) §4.9), and the explorer editor (`CodeMirror 6` instead of upstream's `monaco-editor` — `plugins/webui/explorer/client/{editor.ts,languages.ts,editor.scss}`, see §4.10).
-   - **F — already present**: record and move on (upstream fixes often arrived here first via independent fixes).
+    - **A — security fix**: port first, verify against local protection (this repo may already be immune via a stronger local fix).
+    - **B — functional bug fix**: port candidate; check reachability under this repo's stack (Bun, cordis 3 freeze, restructures).
+    - **C — new feature**: port only if it fits this repo's direction; features entangled with cordis 4 / yarn-yakumo build stay out.
+    - **D — refactor / chore**: usually skip; note exceptions (dead-code removal, doc fixes).
+    - **E — conflicts with local intent**: never port. Includes: anything requiring cordis 4 / minato 4 (freeze, see [../decisions/upgrade-plan.md](../decisions/upgrade-plan.md) Phase 5), vendored packages (`plugins/infra/{http,proxy,server}`), frozen shims, the market client fork views and the market locale dictionaries (`plugins/webui/market/locales` — locally re-translated; upstream holds untranslated Chinese placeholders written by the Crowdin bot), Bun-native rewrites (hmr, status agent detection), the explorer glob dependency (`picomatch` used directly instead of upstream's `anymatch` — dependency consolidation, see [../decisions/dependency-audit.md](../decisions/dependency-audit.md) §4.9), and the explorer editor (`CodeMirror 6` instead of upstream's `monaco-editor` — `plugins/webui/explorer/client/{editor.ts,languages.ts,editor.scss}`, see §4.10).
+    - **F — already present**: record and move on (upstream fixes often arrived here first via independent fixes).
 4. **Port** per the rules in [Syncing upstream changes](#syncing-upstream-changes): minimal diff, `.ts` extensions, upstream-ref comment, changeset when published behavior changes, full gate (`bun run check` + `bun run build` + `bun test`) before commit. Ports and mechanism/doc changes go in separate commits.
 5. **Record** the round in [Inspection log](#inspection-log) below — positions, classifications, ports with provenance, and any change to the Phase 5 restart conditions (also mirror into [../roadmap.md §1.1](../roadmap.md)).
 
@@ -113,18 +113,18 @@ Method: npm `dist-tags` for every upstream package, GitHub `compare` for post-ba
 
 **Upstream positions.**
 
-| Upstream | HEAD | Drift vs baseline |
-| --- | --- | --- |
-| koishi | `5525cfd` 2026-08-29 | 4.18.11 + 1 test-only commit ([#1549](https://github.com/koishijs/koishi/pull/1549)) — ported this round |
-| webui | `ec7b484` 2026-06-27 | none (equals the bootstrap snapshot) |
-| assets | `8bd7d94` 2024-05-30 | none (1.1.2 release commit is HEAD) |
-| common | `667e7d7` 2024-12-22 | none touching `packages/rate-limit` (the shutdown fix is another package) |
-| koishi-plugin-cron | `99dbea1` 2023-12-01 | dormant; overflow issue [koishi-plugin-cron#8](https://github.com/koishijs/koishi-plugin-cron/issues/8) still open upstream |
-| cordiverse/server | `dc7feec` 2026-06-12 | `packages/temp` deleted upstream 2025-03-19; its sources unchanged since 1.5.0 — line dead, maintained independently here |
-| koishi-plugin-dataview | `9c4efec` 2025-02-28 | none (2.7.8 release commit is HEAD) |
-| koishi-plugin-theme-vanilla | `9f8ffdd` 2024-10-28 | unreleased sass-2.0 migration — already present here |
-| cordiverse/database | `4489157` 2026-07-15 | 3-line frozen (memory 3.7.0 / sqlite 4.7.0 are the last 3-line releases); master is the cordis-4 line |
-| koishijs/upstream | `705f3f4` 2026-08-17 | wrappers unchanged since 3.7.0/4.7.0 |
+| Upstream                    | HEAD                 | Drift vs baseline                                                                                                           |
+| --------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| koishi                      | `5525cfd` 2026-08-29 | 4.18.11 + 1 test-only commit ([#1549](https://github.com/koishijs/koishi/pull/1549)) — ported this round                    |
+| webui                       | `ec7b484` 2026-06-27 | none (equals the bootstrap snapshot)                                                                                        |
+| assets                      | `8bd7d94` 2024-05-30 | none (1.1.2 release commit is HEAD)                                                                                         |
+| common                      | `667e7d7` 2024-12-22 | none touching `packages/rate-limit` (the shutdown fix is another package)                                                   |
+| koishi-plugin-cron          | `99dbea1` 2023-12-01 | dormant; overflow issue [koishi-plugin-cron#8](https://github.com/koishijs/koishi-plugin-cron/issues/8) still open upstream |
+| cordiverse/server           | `dc7feec` 2026-06-12 | `packages/temp` deleted upstream 2025-03-19; its sources unchanged since 1.5.0 — line dead, maintained independently here   |
+| koishi-plugin-dataview      | `9c4efec` 2025-02-28 | none (2.7.8 release commit is HEAD)                                                                                         |
+| koishi-plugin-theme-vanilla | `9f8ffdd` 2024-10-28 | unreleased sass-2.0 migration — already present here                                                                        |
+| cordiverse/database         | `4489157` 2026-07-15 | 3-line frozen (memory 3.7.0 / sqlite 4.7.0 are the last 3-line releases); master is the cordis-4 line                       |
+| koishijs/upstream           | `705f3f4` 2026-08-17 | wrappers unchanged since 3.7.0/4.7.0                                                                                        |
 
 **Security review** — upstream CVE-class fixes verified: webui[#362](https://github.com/koishijs/webui/pull/362) arbitrary file read (local protection is a superset: per-entry 403 plus strict `root + sep` prefix, upstream used a prefix-bypassable `startsWith(root)`); admin internal-API authority fix (`e8d76cf8`, present); console route regex hardening (`855422a0`, present).
 

@@ -13,22 +13,22 @@
 
 ## 目录总览
 
-| 子目录 | 调用方式 | 用途 |
-| --- | --- | --- |
-| [checks/](./checks/) | `bun run check:*`（已并入 `bun run check`） | 门禁检查脚本：词典 / vue 类型基线 / 包纪律 / console 接线 |
-| [shared/](./shared/) | 被其余子目录导入 | 仓库根与包发现 / catalog 解析 / 进程执行公共底层 |
-| [release/](./release/) | `bun run release <命令>` | 发布链：status / version / build / test / notes / publish |
-| [sandbox/](./sandbox/) | `bun run sandbox` | 在工作区之外生成真实可运行的 koishi-ce 沙盒实例 |
+| 子目录                 | 调用方式                                    | 用途                                                      |
+| ---------------------- | ------------------------------------------- | --------------------------------------------------------- |
+| [checks/](./checks/)   | `bun run check:*`（已并入 `bun run check`） | 门禁检查脚本：词典 / vue 类型基线 / 包纪律 / console 接线 |
+| [shared/](./shared/)   | 被其余子目录导入                            | 仓库根与包发现 / catalog 解析 / 进程执行公共底层          |
+| [release/](./release/) | `bun run release <命令>`                    | 发布链：status / version / build / test / notes / publish |
+| [sandbox/](./sandbox/) | `bun run sandbox`                           | 在工作区之外生成真实可运行的 koishi-ce 沙盒实例           |
 
 ## checks/ — 门禁检查脚本
 
 三个零依赖脚本，均已并入 `bun run check`（门禁七段的构成见 [开发手册](../docs/guides/development.md) §4）：
 
-| 脚本 | script 名 | 检查内容 |
-| --- | --- | --- |
-| locales.ts | `check:locales` | 词典键对齐（以 zh-CN 为基准）/ 语种齐全 / 假翻译（非中文语种的叶值仍为中文） |
-| packages.ts | `check:packages` | 包名纪律（一律 `@koishi-ce/*`）/ 元数据统一 / ESM-only / 依赖方向 / catalog 纪律 |
-| console-wiring.ts | `check:console-wiring` | console 类型源头共享的接线与 paths 层对账 |
+| 脚本              | script 名              | 检查内容                                                                         |
+| ----------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| locales.ts        | `check:locales`        | 词典键对齐（以 zh-CN 为基准）/ 语种齐全 / 假翻译（非中文语种的叶值仍为中文）     |
+| packages.ts       | `check:packages`       | 包名纪律（一律 `@koishi-ce/*`）/ 元数据统一 / ESM-only / 依赖方向 / catalog 纪律 |
+| console-wiring.ts | `check:console-wiring` | console 类型源头共享的接线与 paths 层对账                                        |
 
 发现任何问题退出码置 1；具体规则与豁免清单见各脚本头部注释。
 

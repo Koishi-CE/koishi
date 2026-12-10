@@ -29,7 +29,7 @@ bun add @koishi-ce/plugin-notifier
 
 ```yaml
 plugins:
-  notifier: {}
+    notifier: {}
 ```
 
 ## 备注
@@ -70,7 +70,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  notifier: {}
+    notifier: {}
 ```
 
 ## Notes

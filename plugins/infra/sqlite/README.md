@@ -10,9 +10,9 @@ SQLite 数据库驱动插件，合并自上游两线源码：cordis 3 线的
 
 ## 配置项
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `path` | string | 必填 | 数据库文件路径，相对路径基于运行目录解析；`:memory:` 为内存库 |
+| 配置项 | 类型   | 默认值 | 说明                                                          |
+| ------ | ------ | ------ | ------------------------------------------------------------- |
+| `path` | string | 必填   | 数据库文件路径，相对路径基于运行目录解析；`:memory:` 为内存库 |
 
 - 父目录不存在时会自动创建。
 - 以 Node 22.5+ 或 Bun 为运行时（引擎为 Node 原生模块 `node:sqlite`，Bun 原生实现该模块，无第三方驱动依赖）。
@@ -27,8 +27,8 @@ bun add @koishi-ce/plugin-database-sqlite
 
 ```yaml
 plugins:
-  database-sqlite:
-    path: data/koishi.db
+    database-sqlite:
+        path: data/koishi.db
 ```
 
 ## 与上游的差异
@@ -62,8 +62,8 @@ targets the cordis 3 freeze line (minato 3), powered by the synchronous
 
 ## Configuration
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
+| Option | Type   | Default  | Description                                                                                      |
+| ------ | ------ | -------- | ------------------------------------------------------------------------------------------------ |
 | `path` | string | required | Database file path, resolved against the working directory; `:memory:` for an in-memory database |
 
 - Missing parent directories are created automatically.
@@ -79,8 +79,8 @@ Then enable it in the configuration file:
 
 ```yaml
 plugins:
-  database-sqlite:
-    path: data/koishi.db
+    database-sqlite:
+        path: data/koishi.db
 ```
 
 ## Differences from upstream

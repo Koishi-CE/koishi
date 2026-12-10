@@ -14,8 +14,8 @@ import type { Context } from "./context";
  * cordis.Context 含 model 等成员，本库 Context 作约束时泛型无法被证明满足）。
  */
 export abstract class Service<
-	T = unknown,
-	C extends cordis.Context = Context,
+    T = unknown,
+    C extends cordis.Context = Context,
 > extends cordis.Service<T, C> {}
 
 /**
@@ -31,37 +31,34 @@ export { useContext } from "@koishi-ce/components";
  * 仅在由 loader 动态加载的扩展组件内可用。
  */
 export function useRpc<T>(): Ref<T> {
-	const parent = inject("cordis") as Context;
-	return parent.extension?.data as Ref<T>;
+    const parent = inject("cordis") as Context;
+    return parent.extension?.data as Ref<T>;
 }
 
 /** 可排序项：实现本接口的条目可被 insert() 按 order 插入有序列表 */
 export interface Ordered {
-	order?: number;
+    order?: number;
 }
 
 /**
  * 按 order 升序将条目插入有序列表（相同 order 的后者排在后面）。
  * 同时 markRaw 标记条目，避免其被 Vue 深度代理。
  */
-export function insert<T extends Ordered>(
-	list: T[],
-	item: T,
-) {
-	markRaw(item);
-	// order 为可选属性：任一侧缺失（undefined）时数值比较结果恒为 false，
-	// 与原实现（直接比较）在所有输入下的求值结果一致，这里显式判空以通过严格空检查
-	const index = list.findIndex(
-		(a) =>
-			a.order !== undefined &&
-			item.order !== undefined &&
-			a.order < item.order,
-	);
-	if (index >= 0) {
-		list.splice(index, 0, item);
-	} else {
-		list.push(item);
-	}
+export function insert<T extends Ordered>(list: T[], item: T) {
+    markRaw(item);
+    // order 为可选属性：任一侧缺失（undefined）时数值比较结果恒为 false，
+    // 与原实现（直接比较）在所有输入下的求值结果一致，这里显式判空以通过严格空检查
+    const index = list.findIndex(
+        (a) =>
+            a.order !== undefined &&
+            item.order !== undefined &&
+            a.order < item.order,
+    );
+    if (index >= 0) {
+        list.splice(index, 0, item);
+    } else {
+        list.push(item);
+    }
 }
 
 /**
@@ -69,22 +66,19 @@ export function insert<T extends Ordered>(
  *
  * @param root 包裹 el-tree 的组件 ref（激活时其 $el 已挂载）
  */
-export async function scrollActiveTree(
-	root: Ref<null | { $el: HTMLElement }>,
-) {
-	const container = root.value?.$el;
-	if (!container) return;
-	await nextTick();
-	const element = container.querySelector(
-		".el-tree-node.is-active",
-	) as HTMLElement | null;
-	if (!element) return;
-	// el-tree 实例暴露 setScrollTop，但组件 ref 的类型只声明了 $el
-	const tree = root.value as typeof root.value & {
-		setScrollTop: (top: number) => void;
-	};
-	tree.setScrollTop(
-		element.offsetTop -
-			(container.offsetHeight - element.offsetHeight) / 2,
-	);
+export async function scrollActiveTree(root: Ref<null | { $el: HTMLElement }>) {
+    const container = root.value?.$el;
+    if (!container) return;
+    await nextTick();
+    const element = container.querySelector(
+        ".el-tree-node.is-active",
+    ) as HTMLElement | null;
+    if (!element) return;
+    // el-tree 实例暴露 setScrollTop，但组件 ref 的类型只声明了 $el
+    const tree = root.value as typeof root.value & {
+        setScrollTop: (top: number) => void;
+    };
+    tree.setScrollTop(
+        element.offsetTop - (container.offsetHeight - element.offsetHeight) / 2,
+    );
 }

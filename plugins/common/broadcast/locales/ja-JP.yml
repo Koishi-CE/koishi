@@ -2,10 +2,10 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  broadcast:
-    description: サーバー全体にブロードキャスト
-    options:
-      forced: silent タグを無視してブロードキャストする
-      only: 現在のアカウントが担当するグループのみにブロードキャストする
-    messages:
-      expect-text: 送信するテキストを入力してください。
+    broadcast:
+        description: サーバー全体にブロードキャスト
+        options:
+            forced: silent タグを無視してブロードキャストする
+            only: 現在のアカウントが担当するグループのみにブロードキャストする
+        messages:
+            expect-text: 送信するテキストを入力してください。

@@ -23,70 +23,50 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import {
-	dirname,
-	isAbsolute,
-	join,
-	relative,
-	resolve,
-} from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 /** 严格 npm 包名正则：支持可选 @scope/，禁止路径穿越、反斜杠与空字节 */
 const NPM_PACKAGE_NAME_RE =
-	/^(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*\/)?[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
+    /^(?:@[a-zA-Z0-9][a-zA-Z0-9._-]*\/)?[a-zA-Z0-9][a-zA-Z0-9._-]*$/;
 
 function isValidPackageName(name: string): boolean {
-	if (
-		!name ||
-		name.includes("\0") ||
-		name.includes("\\") ||
-		name.includes("..")
-	) {
-		return false;
-	}
-	return NPM_PACKAGE_NAME_RE.test(name);
+    if (
+        !name ||
+        name.includes("\0") ||
+        name.includes("\\") ||
+        name.includes("..")
+    ) {
+        return false;
+    }
+    return NPM_PACKAGE_NAME_RE.test(name);
 }
 
 /** 校验目标路径是否严格位于基准目录内（防止 ../ 或跨盘符逃逸） */
-function isWithinDir(
-	parentDir: string,
-	targetPath: string,
-): boolean {
-	const parent = resolve(parentDir);
-	const target = resolve(targetPath);
-	const rel = relative(parent, target);
-	return (
-		rel !== "" && !rel.startsWith("..") && !isAbsolute(rel)
-	);
+function isWithinDir(parentDir: string, targetPath: string): boolean {
+    const parent = resolve(parentDir);
+    const target = resolve(targetPath);
+    const rel = relative(parent, target);
+    return rel !== "" && !rel.startsWith("..") && !isAbsolute(rel);
 }
 
 /** 候选前缀：本组织优先，其次上游官方组织，最后社区前缀 */
-const prefixes = [
-	"@koishi-ce/plugin-",
-	"@koishijs/plugin-",
-	"koishi-plugin-",
-];
+const prefixes = ["@koishi-ce/plugin-", "@koishijs/plugin-", "koishi-plugin-"];
 
 /**
  * Bun require 语义的 exports 条件序：Bun 会把 exports 的 "bun" 条件
  * 应用在 require 链上（见 interop.ts 的分歧修复），兜底入口计算对其
  * 对齐；其余按 require / node / default 常规序。
  */
-const bunRequireConditions = [
-	"bun",
-	"require",
-	"node",
-	"default",
-];
+const bunRequireConditions = ["bun", "require", "node", "default"];
 
 /** 入口目标补全的扩展名序（对齐 Bun require 的模块解析，含 TS 支持） */
 const entryExtensions = ["", ".js", ".cjs", ".mjs", ".ts"];
 
 /** 兜底入口计算所需的清单字段（形态宽松，读取失败即放弃） */
 interface EntryManifest {
-	main?: unknown;
-	module?: unknown;
-	exports?: unknown;
+    main?: unknown;
+    module?: unknown;
+    exports?: unknown;
 }
 
 /**
@@ -98,71 +78,60 @@ interface EntryManifest {
  * module 兜底（Bun require 可直接加载 ESM 入口）。
  */
 function resolveEntry(
-	pkgDir: string,
-	manifest: EntryManifest,
+    pkgDir: string,
+    manifest: EntryManifest,
 ): string | undefined {
-	const targets: string[] = [];
-	if (
-		manifest.exports !== undefined &&
-		manifest.exports !== null
-	) {
-		if (typeof manifest.exports === "string") {
-			targets.push(manifest.exports);
-		} else if (
-			typeof manifest.exports === "object" &&
-			!Array.isArray(manifest.exports)
-		) {
-			const record = manifest.exports as Record<
-				string,
-				unknown
-			>;
-			let map: Record<string, unknown> | undefined;
-			if ("." in record) {
-				const dot = record["."];
-				if (typeof dot === "string") {
-					targets.push(dot);
-				} else if (
-					typeof dot === "object" &&
-					dot !== null &&
-					!Array.isArray(dot)
-				) {
-					map = dot as Record<string, unknown>;
-				}
-			} else if (
-				!Object.keys(record).some((key) =>
-					key.startsWith("."),
-				)
-			) {
-				// 无 "." 键且无子路径键：整体视作条件表
-				map = record;
-			}
-			if (map) {
-				const hit = Object.keys(map).find((key) =>
-					bunRequireConditions.includes(key),
-				);
-				const value =
-					hit === undefined ? undefined : map[hit];
-				if (typeof value !== "string") return undefined;
-				targets.push(value);
-			}
-		}
-		if (!targets.length) return undefined;
-	} else {
-		if (typeof manifest.main === "string")
-			targets.push(manifest.main);
-		targets.push("index.js");
-		if (typeof manifest.module === "string")
-			targets.push(manifest.module);
-	}
-	for (const target of targets) {
-		if (target.includes("\0")) continue;
-		for (const ext of entryExtensions) {
-			const filename = resolve(pkgDir, target + ext);
-			if (!isWithinDir(pkgDir, filename)) continue;
-			if (existsSync(filename)) return filename;
-		}
-	}
-	return undefined;
+    const targets: string[] = [];
+    if (manifest.exports !== undefined && manifest.exports !== null) {
+        if (typeof manifest.exports === "string") {
+            targets.push(manifest.exports);
+        } else if (
+            typeof manifest.exports === "object" &&
+            !Array.isArray(manifest.exports)
+        ) {
+            const record = manifest.exports as Record<string, unknown>;
+            let map: Record<string, unknown> | undefined;
+            if ("." in record) {
+                const dot = record["."];
+                if (typeof dot === "string") {
+                    targets.push(dot);
+                } else if (
+                    typeof dot === "object" &&
+                    dot !== null &&
+                    !Array.isArray(dot)
+                ) {
+                    map = dot as Record<string, unknown>;
+                }
+            } else if (
+                !Object.keys(record).some((key) => key.startsWith("."))
+            ) {
+                // 无 "." 键且无子路径键：整体视作条件表
+                map = record;
+            }
+            if (map) {
+                const hit = Object.keys(map).find((key) =>
+                    bunRequireConditions.includes(key),
+                );
+                const value = hit === undefined ? undefined : map[hit];
+                if (typeof value !== "string") return undefined;
+                targets.push(value);
+            }
+        }
+        if (!targets.length) return undefined;
+    } else {
+        if (typeof manifest.main === "string") targets.push(manifest.main);
+        targets.push("index.js");
+        if (typeof manifest.module === "string") targets.push(manifest.module);
+    }
+    for (const target of targets) {
+        if (target.includes("\0")) continue;
+        for (const ext of entryExtensions) {
+            const filename = resolve(pkgDir, target + ext);
+            if (!isWithinDir(pkgDir, filename)) continue;
+            if (existsSync(filename)) return filename;
+        }
+    }
+    return undefined;
 }
 
 /**
@@ -185,99 +154,90 @@ function resolveEntry(
  * 本兜底实际不会被触发，仅作意外污染源（如装包期间的手动解析）的
  * 纵深防御。
  */
-function fsResolvePackage(
-	spec: string,
-	baseDir: string,
-): string | undefined {
-	if (!isValidPackageName(spec)) return undefined;
-	let dir = resolve(baseDir);
-	for (;;) {
-		const nodeModulesDir = resolve(dir, "node_modules");
-		const pkgDir = resolve(nodeModulesDir, spec);
-		if (!isWithinDir(nodeModulesDir, pkgDir)) {
-			return undefined;
-		}
-		const manifestPath = join(pkgDir, "package.json");
-		if (existsSync(manifestPath)) {
-			try {
-				const manifest = JSON.parse(
-					readFileSync(manifestPath, "utf8"),
-				) as EntryManifest;
-				return resolveEntry(pkgDir, manifest);
-			} catch {
-				return undefined;
-			}
-		}
-		const parent = dirname(dir);
-		if (parent === dir) return undefined;
-		dir = parent;
-	}
+function fsResolvePackage(spec: string, baseDir: string): string | undefined {
+    if (!isValidPackageName(spec)) return undefined;
+    let dir = resolve(baseDir);
+    for (;;) {
+        const nodeModulesDir = resolve(dir, "node_modules");
+        const pkgDir = resolve(nodeModulesDir, spec);
+        if (!isWithinDir(nodeModulesDir, pkgDir)) {
+            return undefined;
+        }
+        const manifestPath = join(pkgDir, "package.json");
+        if (existsSync(manifestPath)) {
+            try {
+                const manifest = JSON.parse(
+                    readFileSync(manifestPath, "utf8"),
+                ) as EntryManifest;
+                return resolveEntry(pkgDir, manifest);
+            } catch {
+                return undefined;
+            }
+        }
+        const parent = dirname(dir);
+        if (parent === dir) return undefined;
+        dir = parent;
+    }
 }
 
 /**
  * 生成插件名的候选模块说明符列表（按解析优先级排序）。
  */
-export function pluginCandidates(
-	name: string,
-	baseDir: string,
-): string[] {
-	if (!name || name.includes("\0")) {
-		throw new Error(`cannot resolve plugin "${name}"`);
-	}
+export function pluginCandidates(name: string, baseDir: string): string[] {
+    if (!name || name.includes("\0")) {
+        throw new Error(`cannot resolve plugin "${name}"`);
+    }
 
-	// 绝对路径
-	if (isAbsolute(name)) {
-		return [name];
-	}
+    // 绝对路径
+    if (isAbsolute(name)) {
+        return [name];
+    }
 
-	// 相对路径：相对插件目录（baseDir）解析，禁止逃逸出 baseDir
-	if (
-		name.startsWith("./") ||
-		name.startsWith("../") ||
-		name.startsWith(".\\") ||
-		name.startsWith("..\\")
-	) {
-		const resolved = resolve(baseDir, name);
-		if (!isWithinDir(baseDir, resolved)) {
-			throw new Error(`cannot resolve plugin "${name}"`);
-		}
-		return [resolved];
-	}
+    // 相对路径：相对插件目录（baseDir）解析，禁止逃逸出 baseDir
+    if (
+        name.startsWith("./") ||
+        name.startsWith("../") ||
+        name.startsWith(".\\") ||
+        name.startsWith("..\\")
+    ) {
+        const resolved = resolve(baseDir, name);
+        if (!isWithinDir(baseDir, resolved)) {
+            throw new Error(`cannot resolve plugin "${name}"`);
+        }
+        return [resolved];
+    }
 
-	// 已带约定前缀的完整包名
-	if (prefixes.some((prefix) => name.startsWith(prefix))) {
-		if (!isValidPackageName(name)) {
-			throw new Error(`cannot resolve plugin "${name}"`);
-		}
-		return [name];
-	}
+    // 已带约定前缀的完整包名
+    if (prefixes.some((prefix) => name.startsWith(prefix))) {
+        if (!isValidPackageName(name)) {
+            throw new Error(`cannot resolve plugin "${name}"`);
+        }
+        return [name];
+    }
 
-	// @scope/name 形式：为内层名补全社区前缀
-	if (name.startsWith("@")) {
-		const index = name.indexOf("/");
-		if (index < 0)
-			throw new Error(`cannot resolve plugin "${name}"`);
-		const scope = name.slice(0, index + 1);
-		const inner = name.slice(index + 1);
-		const candidate =
-			scope +
-			(inner.startsWith("koishi-plugin-")
-				? inner
-				: `koishi-plugin-${inner}`);
-		if (!isValidPackageName(candidate)) {
-			throw new Error(`cannot resolve plugin "${name}"`);
-		}
-		return [candidate];
-	}
+    // @scope/name 形式：为内层名补全社区前缀
+    if (name.startsWith("@")) {
+        const index = name.indexOf("/");
+        if (index < 0) throw new Error(`cannot resolve plugin "${name}"`);
+        const scope = name.slice(0, index + 1);
+        const inner = name.slice(index + 1);
+        const candidate =
+            scope +
+            (inner.startsWith("koishi-plugin-")
+                ? inner
+                : `koishi-plugin-${inner}`);
+        if (!isValidPackageName(candidate)) {
+            throw new Error(`cannot resolve plugin "${name}"`);
+        }
+        return [candidate];
+    }
 
-	// 裸短名：官方组织优先
-	const candidates = prefixes.map(
-		(prefix) => prefix + name,
-	);
-	if (!candidates.every(isValidPackageName)) {
-		throw new Error(`cannot resolve plugin "${name}"`);
-	}
-	return candidates;
+    // 裸短名：官方组织优先
+    const candidates = prefixes.map((prefix) => prefix + name);
+    if (!candidates.every(isValidPackageName)) {
+        throw new Error(`cannot resolve plugin "${name}"`);
+    }
+    return candidates;
 }
 
 /**
@@ -285,17 +245,14 @@ export function pluginCandidates(
  * 对裸名候选做纯 fs 兜底（绝对 / 相对路径候选不经 node_modules 查找，
  * 无需兜底）。全部候选均解析失败时抛错（由调用方决定如何告警）。
  */
-export function resolvePlugin(
-	name: string,
-	baseDir: string,
-): string {
-	for (const candidate of pluginCandidates(name, baseDir)) {
-		try {
-			return Bun.resolveSync(candidate, baseDir);
-		} catch {}
-		if (isAbsolute(candidate)) continue;
-		const fallback = fsResolvePackage(candidate, baseDir);
-		if (fallback) return fallback;
-	}
-	throw new Error(`cannot resolve plugin "${name}"`);
+export function resolvePlugin(name: string, baseDir: string): string {
+    for (const candidate of pluginCandidates(name, baseDir)) {
+        try {
+            return Bun.resolveSync(candidate, baseDir);
+        } catch {}
+        if (isAbsolute(candidate)) continue;
+        const fallback = fsResolvePackage(candidate, baseDir);
+        if (fallback) return fallback;
+    }
+    throw new Error(`cannot resolve plugin "${name}"`);
 }

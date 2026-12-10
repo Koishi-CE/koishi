@@ -2,13 +2,7 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-import {
-	afterAll,
-	beforeAll,
-	describe,
-	expect,
-	it,
-} from "bun:test";
+import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { App, type Plugin } from "@koishi-ce/koishi";
 import * as oobe from "../src/index.ts";
 
@@ -25,20 +19,18 @@ app.plugin(oobePlugin);
 beforeAll(() => app.start());
 
 afterAll(async () => {
-	await app.stop();
+    await app.stop();
 });
 
 describe("oobe 插件骨架", () => {
-	it("空 apply 可正常加载与停止", async () => {
-		// 插件加载成功即 scope 存在且状态正常
-		expect(app.registry.has(oobePlugin as never)).toBe(
-			true,
-		);
-		await app.stop();
-		await app.start();
-	});
+    it("空 apply 可正常加载与停止", async () => {
+        // 插件加载成功即 scope 存在且状态正常
+        expect(app.registry.has(oobePlugin as never)).toBe(true);
+        await app.stop();
+        await app.start();
+    });
 
-	it("Config 为空对象 Schema", () => {
-		expect(oobe.Config({})).toEqual({});
-	});
+    it("Config 为空对象 Schema", () => {
+        expect(oobe.Config({})).toEqual({});
+    });
 });

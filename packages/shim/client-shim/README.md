@@ -12,9 +12,9 @@
 
 ```jsonc
 {
-  "dependencies": {
-    "@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11"
-  }
+    "dependencies": {
+        "@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11"
+    }
 }
 ```
 
@@ -42,9 +42,9 @@ Pin the name via an npm alias in `package.json` (preconfigured by the `create-ko
 
 ```jsonc
 {
-  "dependencies": {
-    "@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11"
-  }
+    "dependencies": {
+        "@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11"
+    }
 }
 ```
 

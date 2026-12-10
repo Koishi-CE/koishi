@@ -2,22 +2,22 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands.bind:
-  description: An Konto binden
-  options:
-    remove: Bindung aufheben
-  messages:
-    generated-1: |-
-      Der Befehl „Bind“ kann verwendet werden, um Benutzerdaten über mehrere Plattformen hinweg zu binden. Während des Bindungsvorgangs werden die Benutzerdaten der ursprünglichen Plattform vollständig erhalten, während die Benutzerdaten der Ziel-Plattform mit den Daten der ursprünglichen Plattform überschrieben werden.
-      Bitte stellen Sie sicher, dass die aktuelle Plattform Ihre Ziel-Plattform ist, und senden Sie innerhalb von 5 Minuten mit Ihrem Konto den folgenden Text an den Bot auf der ursprünglichen Plattform:
-      {0}
-      Nach Abschluss der Bindung können Sie den Status jederzeit mit „bind -r“ wieder aufheben.
-    generated-2: |-
-      Token erfolgreich verifiziert! Nun folgt der zweite Schritt.
-      Bitte senden Sie innerhalb von 5 Minuten mit Ihrem Konto den folgenden Text an den Bot auf der Ziel-Plattform:
-      {0}
-      Hinweis: Die aktuelle Plattform ist Ihre ursprüngliche Plattform. Die Benutzerdaten hier überschreiben die Daten der Ziel-Plattform.
-    self-1: Bitte geben Sie den Text auf der ursprünglichen Plattform ein.
-    self-2: Bitte geben Sie den Text auf der Ziel-Plattform ein.
-    success: Das Konto wurde erfolgreich gebunden!
-    remove-success: Die Bindung des Kontos wurde erfolgreich aufgehoben!
-    remove-original: 'Bindung kann nicht aufgehoben werden: Dies ist Ihr ursprüngliches Konto.'
+    description: An Konto binden
+    options:
+        remove: Bindung aufheben
+    messages:
+        generated-1: |-
+            Der Befehl „Bind“ kann verwendet werden, um Benutzerdaten über mehrere Plattformen hinweg zu binden. Während des Bindungsvorgangs werden die Benutzerdaten der ursprünglichen Plattform vollständig erhalten, während die Benutzerdaten der Ziel-Plattform mit den Daten der ursprünglichen Plattform überschrieben werden.
+            Bitte stellen Sie sicher, dass die aktuelle Plattform Ihre Ziel-Plattform ist, und senden Sie innerhalb von 5 Minuten mit Ihrem Konto den folgenden Text an den Bot auf der ursprünglichen Plattform:
+            {0}
+            Nach Abschluss der Bindung können Sie den Status jederzeit mit „bind -r“ wieder aufheben.
+        generated-2: |-
+            Token erfolgreich verifiziert! Nun folgt der zweite Schritt.
+            Bitte senden Sie innerhalb von 5 Minuten mit Ihrem Konto den folgenden Text an den Bot auf der Ziel-Plattform:
+            {0}
+            Hinweis: Die aktuelle Plattform ist Ihre ursprüngliche Plattform. Die Benutzerdaten hier überschreiben die Daten der Ziel-Plattform.
+        self-1: Bitte geben Sie den Text auf der ursprünglichen Plattform ein.
+        self-2: Bitte geben Sie den Text auf der Ziel-Plattform ein.
+        success: Das Konto wurde erfolgreich gebunden!
+        remove-success: Die Bindung des Kontos wurde erfolgreich aufgehoben!
+        remove-original: "Bindung kann nicht aufgehoben werden: Dies ist Ihr ursprüngliches Konto."

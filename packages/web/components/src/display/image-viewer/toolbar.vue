@@ -34,8 +34,8 @@ import { useI18n } from "vue-i18n";
 import type { ImageTransformController } from "./use-transform";
 
 defineProps<{
-	/** 由父组件经 useImageTransform() 创建的变换控制器 */
-	ctrl: ImageTransformController;
+    /** 由父组件经 useImageTransform() 创建的变换控制器 */
+    ctrl: ImageTransformController;
 }>();
 
 const { t } = useI18n();

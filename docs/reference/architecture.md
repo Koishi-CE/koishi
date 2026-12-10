@@ -28,38 +28,38 @@ koishi/（Bun workspaces：packages/node/* · packages/shim/* · packages/web/* 
 
 ### packages/node/*（运行时核心，全部走根 tsdown）
 
-| 目录 | 包名 | 来源 | 说明 |
-|---|---|---|---|
-| `core` | `@koishi-ce/core` | koishi `packages/core` | 框架核心：Context / Command / Session / 数据库 / I18n；依赖 cordis ^3.18、minato ^3.7、@satorijs/core ^4.6 |
-| `loader` | `@koishi-ce/loader` | koishi `packages/loader` | 配置加载器（koishi.yml、插件名解析、热重载）；**用 `require()` 加载插件**（Bun require(esm)） |
-| `cli` | `@koishi-ce/koishi` | koishi `packages/koishi` | CLI 入口（bin：`koishi`），src 分 `cli/` 与 `worker/`；Bun ESM 运行时（`Bun.spawn` + shebang `bun`） |
-| `console` | `@koishi-ce/console` | webui `packages/console`（MIT） | Console 服务 node 侧（协议 / 频道抽象）；src 分 `node/` 与 `browser/` |
-| `utils` | `@koishi-ce/utils` | koishi `packages/utils` | 通用工具（cosmokit、inaba） |
-| `i18n-utils` | `@koishi-ce/i18n-utils` | koishi `packages/i18n-utils` | i18n 回退与工具 |
-| `registry` | `@koishi-ce/registry` | webui `packages/registry`（MIT） | npm 插件市场扫描库：SearchResult / SearchObject 等类型 + Scanner / LocalScanner；被 config 与 market 消费 |
-| `assets` | `@koishi-ce/assets` | [koishijs/assets](https://github.com/koishijs/assets) `packages/core` | 资源解析器服务（配合 assets-local 插件） |
+| 目录         | 包名                    | 来源                                                                  | 说明                                                                                                       |
+| ------------ | ----------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `core`       | `@koishi-ce/core`       | koishi `packages/core`                                                | 框架核心：Context / Command / Session / 数据库 / I18n；依赖 cordis ^3.18、minato ^3.7、@satorijs/core ^4.6 |
+| `loader`     | `@koishi-ce/loader`     | koishi `packages/loader`                                              | 配置加载器（koishi.yml、插件名解析、热重载）；**用 `require()` 加载插件**（Bun require(esm)）              |
+| `cli`        | `@koishi-ce/koishi`     | koishi `packages/koishi`                                              | CLI 入口（bin：`koishi`），src 分 `cli/` 与 `worker/`；Bun ESM 运行时（`Bun.spawn` + shebang `bun`）       |
+| `console`    | `@koishi-ce/console`    | webui `packages/console`（MIT）                                       | Console 服务 node 侧（协议 / 频道抽象）；src 分 `node/` 与 `browser/`                                      |
+| `utils`      | `@koishi-ce/utils`      | koishi `packages/utils`                                               | 通用工具（cosmokit、inaba）                                                                                |
+| `i18n-utils` | `@koishi-ce/i18n-utils` | koishi `packages/i18n-utils`                                          | i18n 回退与工具                                                                                            |
+| `registry`   | `@koishi-ce/registry`   | webui `packages/registry`（MIT）                                      | npm 插件市场扫描库：SearchResult / SearchObject 等类型 + Scanner / LocalScanner；被 config 与 market 消费  |
+| `assets`     | `@koishi-ce/assets`     | [koishijs/assets](https://github.com/koishijs/assets) `packages/core` | 资源解析器服务（配合 assets-local 插件）                                                                   |
 
 ### packages/shim/*（占位 shim，纯 JS 预编译、不走 tsdown、版本冻结、changesets ignore）
 
 CE 包 peer 一律指 CE 名，但**下游项目的社区插件生态**仍消费上游名（本仓自身的**上游名外部依赖已清零**：console 的类型引用已由上游薄壳 `@koishijs/plugin-server-proxy` 改用其转发源 `@cordisjs/plugin-server-proxy`（薄壳自带 peer `koishi ^4.17.6`，会诱使 Bun 自动装官方全家桶共 9 个包）——测试用的 memory 驱动已 CE 化为 `@koishi-ce/plugin-database-memory`（`plugins/infra/memory`），analytics 曾用的 `@koishijs/assets` 已随依赖清理消失）。shim 以 npm alias 的形式占用上游包名、把解析指回本仓对应包，阻止包管理器自动安装 npm 官方全家桶形成双实例。详见 `packages/shim/README.md`。
 
-| 目录 | 包名 | 版本冻结 | 形态 |
-|---|---|---|---|
-| `koishi-shim` | `@koishi-ce/koishi-shim` | 4.18.11 | 可发布；下游 alias 目标，一名兼任 `koishi` / `@koishijs/core` / `@koishijs/loader` 三个上游名（`@koishi-ce/koishi` 是 core + loader 合并再导出，与上游 koishi 主包同构） |
-| `console-shim` | `@koishi-ce/console-shim` | 5.30.11 | 可发布；`@koishijs/plugin-console` 名的下游 alias 目标 |
-| `client-shim` | `@koishi-ce/client-shim` | 5.30.11 | 可发布；`@koishijs/client` 名的下游 alias 目标（第三方 webui 插件常将其写进 dependencies） |
-| `components-shim` | `@koishi-ce/components-shim` | 1.5.22 | 可发布；`@koishijs/components` 名的下游 alias 目标 |
+| 目录              | 包名                         | 版本冻结 | 形态                                                                                                                                                                     |
+| ----------------- | ---------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `koishi-shim`     | `@koishi-ce/koishi-shim`     | 4.18.11  | 可发布；下游 alias 目标，一名兼任 `koishi` / `@koishijs/core` / `@koishijs/loader` 三个上游名（`@koishi-ce/koishi` 是 core + loader 合并再导出，与上游 koishi 主包同构） |
+| `console-shim`    | `@koishi-ce/console-shim`    | 5.30.11  | 可发布；`@koishijs/plugin-console` 名的下游 alias 目标                                                                                                                   |
+| `client-shim`     | `@koishi-ce/client-shim`     | 5.30.11  | 可发布；`@koishijs/client` 名的下游 alias 目标（第三方 webui 插件常将其写进 dependencies）                                                                               |
+| `components-shim` | `@koishi-ce/components-shim` | 1.5.22   | 可发布；`@koishijs/components` 名的下游 alias 目标                                                                                                                       |
 
 下游项目以六行 npm alias 钉名（四包）：`"koishi": "npm:@koishi-ce/koishi-shim@^4.18.11"`、`"@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11"`（精确锁，逐字相等）、`"@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11"`、`"@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11"`、`"@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11"`、`"@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22"`——`create-koishi-ce` 模板已预置。Bun 对 npm alias 的满足性判定看**落盘包的 version**（对 peer 与普通依赖边同理），故 shim 版本冻结跟随上游线、不随本仓 1.0.0 基线；market 安装器的 `isGuardedRequest()` 把 `npm:@koishi-ce` 前缀与 `workspace:` 同等保护。钉名之外，模板与 sandbox 生成器另预置 42 名 `overrides` 强制重写兜底（不看版本满足性，拦钉名清单外的上游声明，语义见 `packages/shim/README.md`「三层防线」；其中 1 名为按需收录的裸名社区包 `koishi-plugin-puppeteer` → `@koishi-ce/plugin-puppeteer`——CE 以改名包再分发，第三方插件的 peer 声明无归属时官方实现会被自动装下）。
 
 ### packages/web/*（控制台前端）
 
-| 目录 | 包名 | 说明 |
-|---|---|---|
-| `app` | `@koishi-ce/console-app` | 控制台**宿主 SPA 源码**（`src/` 即 vite root：`index.html` + `index.ts`，依次注册首页 / 布局 / 设置 / 状态栏 / 样式 / 主题）。**无独立构建产物**，由宿主总装（构建期）与 devMode（运行期）以它为 vite root 消费，故必须可发布 |
-| `client` | `@koishi-ce/client` | 控制台**浏览器运行时库**：根 Context、六个核心服务、内置组件与词典。**无独立构建产物**，`src/` 源码由 console 打包器消费 |
-| `components` | `@koishi-ce/components` | 前端共享组件库（`src/` 源码），**无独立构建**，仅作为客户端源码被 console 打包器消费 |
-| `builder` | `@koishi-ce/console-builder` | **node 侧构建器**（走根 tsdown）：`src/index.ts` 暴露编程式 `build(root)`（vite.build + collectWorkspaceAliases）与 `createServer(baseDir)`；`src/bin.ts` 暴露 `koishi-console` CLI；`src/assemble.ts` 是宿主前端总装（CLI 无参分支） |
+| 目录         | 包名                         | 说明                                                                                                                                                                                                                                  |
+| ------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app`        | `@koishi-ce/console-app`     | 控制台**宿主 SPA 源码**（`src/` 即 vite root：`index.html` + `index.ts`，依次注册首页 / 布局 / 设置 / 状态栏 / 样式 / 主题）。**无独立构建产物**，由宿主总装（构建期）与 devMode（运行期）以它为 vite root 消费，故必须可发布         |
+| `client`     | `@koishi-ce/client`          | 控制台**浏览器运行时库**：根 Context、六个核心服务、内置组件与词典。**无独立构建产物**，`src/` 源码由 console 打包器消费                                                                                                              |
+| `components` | `@koishi-ce/components`      | 前端共享组件库（`src/` 源码），**无独立构建**，仅作为客户端源码被 console 打包器消费                                                                                                                                                  |
+| `builder`    | `@koishi-ce/console-builder` | **node 侧构建器**（走根 tsdown）：`src/index.ts` 暴露编程式 `build(root)`（vite.build + collectWorkspaceAliases）与 `createServer(baseDir)`；`src/bin.ts` 暴露 `koishi-console` CLI；`src/assemble.ts` 是宿主前端总装（CLI 无参分支） |
 
 ### plugins/common/*（通用插件 ×8，均 MIT）
 
@@ -69,16 +69,16 @@ CE 包 peer 一律指 CE 名，但**下游项目的社区插件生态**仍消费
 
 ### plugins/infra/*（基础设施 ×8）
 
-| 目录 | 包名 | 说明 |
-|---|---|---|
-| `hmr` | `@koishi-ce/plugin-hmr` | 热重载（TS 编译走 Bun 原生，文件监听 @parcel/watcher 原生绑定；错误帧 @babel/code-frame） |
-| `memory` | `@koishi-ce/plugin-database-memory` | 内存数据库驱动（两源合并：minato `@minatojs/driver-memory` 3.7.0 + koishi 包装层；纯内存无持久化，测试替身与 SQLite 对拍基准） |
-| `mock` | `@koishi-ce/plugin-mock` | 测试 mock（多数测试依赖它） |
-| `sqlite` | `@koishi-ce/plugin-database-sqlite` | SQLite 数据库驱动（三源合并：cordis 3 线 `@minatojs/driver-sqlite` 4.7.0 骨架 + cordis 4 线 5.1.1 的 `node:sqlite` 引擎层；依赖官方 npm 的 `minato ^3.7` / `@minatojs/sql-utils ^5.6`） |
-| `http` | `@koishi-ce/plugin-http` | **vendored 预编译产物**（无 src，内联再导出 `@cordisjs/plugin-http`） |
-| `proxy` | `@koishi-ce/plugin-proxy-agent` | 同上（`@cordisjs/plugin-proxy-agent`；目录 `proxy` 系上游 `proxy-agent` 的本地改名） |
-| `server` | `@koishi-ce/plugin-server` | 同上（`@cordisjs/plugin-server ^0.2.9`）；Phase 5 原计划从 1.x 重建，随 cordis 4 回退一并冻结 |
-| `server-temp` | `@koishi-ce/plugin-server-temp` | 临时文件服务（来自 [cordiverse/server](https://github.com/cordiverse/server) `packages/temp`） |
+| 目录          | 包名                                | 说明                                                                                                                                                                                    |
+| ------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hmr`         | `@koishi-ce/plugin-hmr`             | 热重载（TS 编译走 Bun 原生，文件监听 @parcel/watcher 原生绑定；错误帧 @babel/code-frame）                                                                                               |
+| `memory`      | `@koishi-ce/plugin-database-memory` | 内存数据库驱动（两源合并：minato `@minatojs/driver-memory` 3.7.0 + koishi 包装层；纯内存无持久化，测试替身与 SQLite 对拍基准）                                                          |
+| `mock`        | `@koishi-ce/plugin-mock`            | 测试 mock（多数测试依赖它）                                                                                                                                                             |
+| `sqlite`      | `@koishi-ce/plugin-database-sqlite` | SQLite 数据库驱动（三源合并：cordis 3 线 `@minatojs/driver-sqlite` 4.7.0 骨架 + cordis 4 线 5.1.1 的 `node:sqlite` 引擎层；依赖官方 npm 的 `minato ^3.7` / `@minatojs/sql-utils ^5.6`） |
+| `http`        | `@koishi-ce/plugin-http`            | **vendored 预编译产物**（无 src，内联再导出 `@cordisjs/plugin-http`）                                                                                                                   |
+| `proxy`       | `@koishi-ce/plugin-proxy-agent`     | 同上（`@cordisjs/plugin-proxy-agent`；目录 `proxy` 系上游 `proxy-agent` 的本地改名）                                                                                                    |
+| `server`      | `@koishi-ce/plugin-server`          | 同上（`@cordisjs/plugin-server ^0.2.9`）；Phase 5 原计划从 1.x 重建，随 cordis 4 回退一并冻结                                                                                           |
+| `server-temp` | `@koishi-ce/plugin-server-temp`     | 临时文件服务（来自 [cordiverse/server](https://github.com/cordiverse/server) `packages/temp`）                                                                                          |
 
 ### plugins/webui/*（控制台插件 ×19，均 AGPL-3.0）
 
@@ -88,10 +88,10 @@ node 侧在 `src/`、Vue 侧在 `client/`（上游约定），`koishi.public: ["
 
 ### apps/*
 
-| 目录 | 包名 | 构建 | 说明 |
-|---|---|---|---|
-| `koishi-create` | `create-koishi-ce`（无 scope） | 根 tsdown（包级配置补 bin 入口） | 脚手架 CLI；默认内置纯 `@koishi-ce` 模板（`src/template/` 目录外置，Bun 运行时 + 上游名 alias 钉 shim），`--template <包名>` 保留远程模板逃生舱 |
-| `koishi-scripts` | `@koishi-ce/scripts` | 根 tsdown（包级配置补 bin 入口） | 插件开发 CLI（面向宿主工作区 external/* 插件项目），内嵌 TS7 + tsdown + biome + Changesets 脚手架模板与 version/build/publish 发布链 |
+| 目录             | 包名                           | 构建                             | 说明                                                                                                                                            |
+| ---------------- | ------------------------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `koishi-create`  | `create-koishi-ce`（无 scope） | 根 tsdown（包级配置补 bin 入口） | 脚手架 CLI；默认内置纯 `@koishi-ce` 模板（`src/template/` 目录外置，Bun 运行时 + 上游名 alias 钉 shim），`--template <包名>` 保留远程模板逃生舱 |
+| `koishi-scripts` | `@koishi-ce/scripts`           | 根 tsdown（包级配置补 bin 入口） | 插件开发 CLI（面向宿主工作区 external/* 插件项目），内嵌 TS7 + tsdown + biome + Changesets 脚手架模板与 version/build/publish 发布链            |
 
 ### tooling/ 与预留位
 
@@ -142,10 +142,10 @@ node 侧在 `src/`、Vue 侧在 `client/`（上游约定），`koishi.public: ["
 
 ## 6. 许可证分区（权威：`NOTICE`）
 
-| 区域 | 许可证 |
-|---|---|
-| `packages/node/{core,loader,utils,i18n-utils,cli,assets}`、`plugins/infra/*`、`plugins/common/*`、`packages/shim/*`、`apps/*` | MIT |
-| `packages/web/{app,client,components}`、`plugins/webui/*` 全部（含 console 宿主插件） | **AGPL-3.0** |
-| `packages/node/{console,registry}` | MIT（上游各包 package.json 声明） |
+| 区域                                                                                                                          | 许可证                            |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `packages/node/{core,loader,utils,i18n-utils,cli,assets}`、`plugins/infra/*`、`plugins/common/*`、`packages/shim/*`、`apps/*` | MIT                               |
+| `packages/web/{app,client,components}`、`plugins/webui/*` 全部（含 console 宿主插件）                                         | **AGPL-3.0**                      |
+| `packages/node/{console,registry}`                                                                                            | MIT（上游各包 package.json 声明） |
 
 在 AGPL 目录新增文件同样受 AGPL 约束；分发组合作品或提供网络服务会触发 AGPL 义务（含源码披露）。原版权归属 Shigma 与 Koishijs 贡献者（2019-present）。

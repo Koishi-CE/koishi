@@ -3,25 +3,25 @@
 // Copyright (c) 2026-present Koishi-CE contributors.
 
 .analytic-chart {
-  header {
-    display: flex;
-    justify-content: space-between;
+    header {
+        display: flex;
+        justify-content: space-between;
 
-    .right {
-      font-size: 1rem;
-      font-weight: normal;
-      display: flex;
-      gap: 1rem;
-    }
+        .right {
+            font-size: 1rem;
+            font-weight: normal;
+            display: flex;
+            gap: 1rem;
+        }
 
-    .tab-item {
-      padding: 0 4px;
-      cursor: pointer;
-    }
+        .tab-item {
+            padding: 0 4px;
+            cursor: pointer;
+        }
 
-    .tab-item.active {
-      color: var(--primary);
-      border-bottom: 2px solid var(--primary);
+        .tab-item.active {
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+        }
     }
-  }
 }

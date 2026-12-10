@@ -4,7 +4,7 @@
 
 // 各主题共享的派生色阶 mixin（经 @use as * 引入）。
 
-@use 'sass:color';
+@use "sass:color";
 
 /**
  * 由主色生成 shade / tint / fade 三个衍生 CSS 变量。
@@ -12,8 +12,8 @@
  * 经 $shade / $tint 参数化共用一份实现。
  */
 @mixin apply-color($name, $base, $shade: 80%, $tint: 90%) {
-  --k-color-#{$name}: #{$base};
-  --k-color-#{$name}-shade: #{color.mix($base, #000, $shade)};
-  --k-color-#{$name}-tint: #{color.mix($base, #fff, $tint)};
-  --k-color-#{$name}-fade: #{color.adjust($base, $alpha: -0.9)};
+    --k-color-#{$name}: #{$base};
+    --k-color-#{$name}-shade: #{color.mix($base, #000, $shade)};
+    --k-color-#{$name}-tint: #{color.mix($base, #fff, $tint)};
+    --k-color-#{$name}-fade: #{color.adjust($base, $alpha: -0.9)};
 }

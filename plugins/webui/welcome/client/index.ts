@@ -10,24 +10,21 @@
  *   插槽，order 1000（原宿主内建卡同位；analytics 统计面板 order 0
  *   沉于其下）。
  */
-import {
-	type Context,
-	extendLocales,
-} from "@koishi-ce/client";
+import { type Context, extendLocales } from "@koishi-ce/client";
 
 const locales = import.meta.glob("./locales/*.yml", {
-	eager: true,
-	import: "default",
+    eager: true,
+    import: "default",
 });
 
 import Welcome from "./welcome.vue";
 
 export default (ctx: Context) => {
-	extendLocales(ctx, locales);
+    extendLocales(ctx, locales);
 
-	ctx.slot({
-		type: "home",
-		component: Welcome,
-		order: 1000,
-	});
+    ctx.slot({
+        type: "home",
+        component: Welcome,
+        order: 1000,
+    });
 };

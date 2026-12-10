@@ -14,11 +14,7 @@
  * 全程只走 existsSync / readFileSync / realpathSync，不触碰解析 API
  * （防父目录快照缓存，与 registry 的 resolvePackageJson 同一纪律）。
  */
-import {
-	existsSync,
-	readFileSync,
-	realpathSync,
-} from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { Dict } from "@koishi-ce/koishi";
 import type { LocalPackage } from "./manifest.ts";
@@ -29,29 +25,21 @@ import type { LocalPackage } from "./manifest.ts";
  * 挂在 .bun 真实目录的同级 node_modules,从链接路径向上爬会错误地查
  * 顶层(isolated 不提升传递依赖)。
  */
-function probePackage(
-	fromDir: string,
-	name: string,
-): string | undefined {
-	let dir = resolve(fromDir);
-	for (;;) {
-		const manifestPath = join(
-			dir,
-			"node_modules",
-			name,
-			"package.json",
-		);
-		if (existsSync(manifestPath)) {
-			try {
-				return dirname(realpathSync(manifestPath));
-			} catch {
-				return undefined;
-			}
-		}
-		const parent = dirname(dir);
-		if (parent === dir) return undefined;
-		dir = parent;
-	}
+function probePackage(fromDir: string, name: string): string | undefined {
+    let dir = resolve(fromDir);
+    for (;;) {
+        const manifestPath = join(dir, "node_modules", name, "package.json");
+        if (existsSync(manifestPath)) {
+            try {
+                return dirname(realpathSync(manifestPath));
+            } catch {
+                return undefined;
+            }
+        }
+        const parent = dirname(dir);
+        if (parent === dir) return undefined;
+        dir = parent;
+    }
 }
 
 /**
@@ -63,42 +51,42 @@ function probePackage(
  * @param deps 依赖增删清单（值为 null 表示卸载该依赖）
  */
 export function findMissingDeps(
-	root: string,
-	deps: Dict<string | null>,
+    root: string,
+    deps: Dict<string | null>,
 ): string[] {
-	const problems: string[] = [];
-	const visited = new Set<string>();
-	const walk = (dir: string, label: string) => {
-		if (visited.has(dir)) return;
-		visited.add(dir);
-		let manifest: LocalPackage;
-		try {
-			manifest = JSON.parse(
-				readFileSync(join(dir, "package.json"), "utf8"),
-			) as LocalPackage;
-		} catch {
-			return;
-		}
-		for (const [dep, request] of Object.entries(
-			manifest.dependencies ?? {},
-		)) {
-			if (request.includes(":")) continue;
-			const depDir = probePackage(dir, dep);
-			if (!depDir) {
-				problems.push(`${label} 的依赖 ${dep} 未被链接`);
-				continue;
-			}
-			walk(depDir, `${label} → ${dep}`);
-		}
-	};
-	for (const name in deps) {
-		const request = deps[name];
-		if (!request || request.includes(":")) continue;
-		const dir = probePackage(root, name);
-		// 顶层包未落盘属于安装失败,由退出码与后续加载告警兜底,
-		// 不属于「包已装但链接缺失」的补装场景
-		if (!dir) continue;
-		walk(dir, name);
-	}
-	return problems;
+    const problems: string[] = [];
+    const visited = new Set<string>();
+    const walk = (dir: string, label: string) => {
+        if (visited.has(dir)) return;
+        visited.add(dir);
+        let manifest: LocalPackage;
+        try {
+            manifest = JSON.parse(
+                readFileSync(join(dir, "package.json"), "utf8"),
+            ) as LocalPackage;
+        } catch {
+            return;
+        }
+        for (const [dep, request] of Object.entries(
+            manifest.dependencies ?? {},
+        )) {
+            if (request.includes(":")) continue;
+            const depDir = probePackage(dir, dep);
+            if (!depDir) {
+                problems.push(`${label} 的依赖 ${dep} 未被链接`);
+                continue;
+            }
+            walk(depDir, `${label} → ${dep}`);
+        }
+    };
+    for (const name in deps) {
+        const request = deps[name];
+        if (!request || request.includes(":")) continue;
+        const dir = probePackage(root, name);
+        // 顶层包未落盘属于安装失败,由退出码与后续加载告警兜底,
+        // 不属于「包已装但链接缺失」的补装场景
+        if (!dir) continue;
+        walk(dir, name);
+    }
+    return problems;
 }

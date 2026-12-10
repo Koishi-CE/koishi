@@ -10,10 +10,10 @@ import { computed, reactive, watch } from "vue";
  * 各自重复实现的部分（审计 P1-11 的合流点）。
  */
 export interface ImageTransformState {
-	/** 缩放倍率（1 为原始大小） */
-	scale: number;
-	/** 旋转角度（度，正值为顺时针） */
-	rotate: number;
+    /** 缩放倍率（1 为原始大小） */
+    scale: number;
+    /** 旋转角度（度，正值为顺时针） */
+    rotate: number;
 }
 
 /**
@@ -22,13 +22,13 @@ export interface ImageTransformState {
  * vue/no-mutating-props，也让「工具条能做什么」在类型上自描述。
  */
 export interface ImageTransformController {
-	state: ImageTransformState;
-	/** 缩放增减（负值缩小），叠加在当前倍率上 */
-	zoom(delta: number): void;
-	/** 旋转增减（度，负值为逆时针） */
-	rotateBy(delta: number): void;
-	/** 复原：缩放与旋转归位 */
-	resetTransform(): void;
+    state: ImageTransformState;
+    /** 缩放增减（负值缩小），叠加在当前倍率上 */
+    zoom(delta: number): void;
+    /** 旋转增减（度，负值为逆时针） */
+    rotateBy(delta: number): void;
+    /** 复原：缩放与旋转归位 */
+    resetTransform(): void;
 }
 
 /**
@@ -37,36 +37,36 @@ export interface ImageTransformController {
  *   查看器），仅监听变化、不关心新旧值
  */
 export function useImageTransform(
-	reset: WatchSource<unknown>,
+    reset: WatchSource<unknown>,
 ): ImageTransformController & {
-	transform: ComputedRef<string>;
+    transform: ComputedRef<string>;
 } {
-	const state = reactive<ImageTransformState>({
-		scale: 1,
-		rotate: 0,
-	});
+    const state = reactive<ImageTransformState>({
+        scale: 1,
+        rotate: 0,
+    });
 
-	const transform = computed(() => {
-		return `scale(${state.scale}) rotate(${state.rotate}deg)`;
-	});
+    const transform = computed(() => {
+        return `scale(${state.scale}) rotate(${state.rotate}deg)`;
+    });
 
-	watch(reset, () => {
-		state.scale = 1;
-		state.rotate = 0;
-	});
+    watch(reset, () => {
+        state.scale = 1;
+        state.rotate = 0;
+    });
 
-	return {
-		state,
-		transform,
-		zoom: (delta) => {
-			state.scale += delta;
-		},
-		rotateBy: (delta) => {
-			state.rotate += delta;
-		},
-		resetTransform: () => {
-			state.scale = 1;
-			state.rotate = 0;
-		},
-	};
+    return {
+        state,
+        transform,
+        zoom: (delta) => {
+            state.scale += delta;
+        },
+        rotateBy: (delta) => {
+            state.rotate += delta;
+        },
+        resetTransform: () => {
+            state.scale = 1;
+            state.rotate = 0;
+        },
+    };
 }

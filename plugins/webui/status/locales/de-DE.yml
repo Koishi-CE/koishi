@@ -3,17 +3,17 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 commands:
-  status:
-    description: Status anzeigen
-    messages:
-      status:
-        1: Läuft
-        0: Offline
-        2: Verbindung wird hergestellt
-        4: Verbindung wird wiederhergestellt
-        3: Verbindung wird getrennt
-      bot: '<p>{user.name}: <i18n path={"commands.status.messages.status." + status}/></p>'
-      epilog: |-
-        ==========
-        CPU-Auslastung: { (cpu[0] * 100).toFixed() }% / { (cpu[1] * 100).toFixed() }%
-        Speicherauslastung: { (memory[0] * 100).toFixed() }% / { (memory[1] * 100).toFixed() }%
+    status:
+        description: Status anzeigen
+        messages:
+            status:
+                1: Läuft
+                0: Offline
+                2: Verbindung wird hergestellt
+                4: Verbindung wird wiederhergestellt
+                3: Verbindung wird getrennt
+            bot: '<p>{user.name}: <i18n path={"commands.status.messages.status." + status}/></p>'
+            epilog: |-
+                ==========
+                CPU-Auslastung: { (cpu[0] * 100).toFixed() }% / { (cpu[1] * 100).toFixed() }%
+                Speicherauslastung: { (memory[0] * 100).toFixed() }% / { (memory[1] * 100).toFixed() }%

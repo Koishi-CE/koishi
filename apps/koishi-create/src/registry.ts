@@ -9,6 +9,6 @@
  * 导入路径不变。远程模板下载流程见 remote.ts，不在本文件。
  */
 export {
-	getLocalRegistry,
-	readNpmrcRegistry,
+    getLocalRegistry,
+    readNpmrcRegistry,
 } from "@koishi-ce/utils";

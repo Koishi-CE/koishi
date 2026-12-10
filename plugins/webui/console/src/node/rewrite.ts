@@ -15,11 +15,11 @@
  * webui 插件（其产物裸导入上游包名）复用同一份共享 chunk。
  */
 export const SHARED_IMPORT_MAP: Record<string, string> = {
-	vue: "../vue.js",
-	"vue-router": "../vue-router.js",
-	"@vueuse/core": "../vueuse.js",
-	"@koishi-ce/client": "../client.js",
-	"@koishijs/client": "../client.js",
+    vue: "../vue.js",
+    "vue-router": "../vue-router.js",
+    "@vueuse/core": "../vueuse.js",
+    "@koishi-ce/client": "../client.js",
+    "@koishijs/client": "../client.js",
 };
 
 /**
@@ -33,50 +33,45 @@ export const SHARED_IMPORT_MAP: Record<string, string> = {
  * 映射之外的说明符（相对路径、其他依赖）原样保留。
  */
 export function rewriteSharedImports(source: string) {
-	// 前导边界：import/export 关键字前必须是语句边界字符（行首、;、}、
-	// 空白、括号等），不能紧跟引号或标识符字符——否则字符串字面量里
-	// 恰好出现的 "import … from 'vue'" 文案也会被误改写
-	const boundary = String.raw`(?:^|[^\w.'"])`;
-	const rewrite = (
-		stmt: string,
-		left: string,
-		quote: string,
-		spec: string,
-		right = "",
-	) => {
-		const target = SHARED_IMPORT_MAP[spec];
-		return target === undefined
-			? stmt
-			: left + quote + target + quote + right;
-	};
-	return source
-		.replace(
-			new RegExp(
-				`(${boundary}(?:\\bimport|\\bexport)\\b[^;'"]*?\\bfrom\\s*)(["'])([^"']+)\\2`,
-				"g",
-			),
-			(stmt, left: string, quote: string, spec: string) =>
-				rewrite(stmt, left, quote, spec),
-		)
-		.replace(
-			new RegExp(
-				`(${boundary}\\bimport\\s*)(["'])([^"']+)\\2(?=\\s*[;\\n])`,
-				"g",
-			),
-			(stmt, left: string, quote: string, spec: string) =>
-				rewrite(stmt, left, quote, spec),
-		)
-		.replace(
-			new RegExp(
-				`(${boundary}\\bimport\\(\\s*)(["'])([^"']+)\\2(\\s*\\))`,
-				"g",
-			),
-			(
-				stmt,
-				left: string,
-				quote: string,
-				spec: string,
-				right: string,
-			) => rewrite(stmt, left, quote, spec, right),
-		);
+    // 前导边界：import/export 关键字前必须是语句边界字符（行首、;、}、
+    // 空白、括号等），不能紧跟引号或标识符字符——否则字符串字面量里
+    // 恰好出现的 "import … from 'vue'" 文案也会被误改写
+    const boundary = String.raw`(?:^|[^\w.'"])`;
+    const rewrite = (
+        stmt: string,
+        left: string,
+        quote: string,
+        spec: string,
+        right = "",
+    ) => {
+        const target = SHARED_IMPORT_MAP[spec];
+        return target === undefined
+            ? stmt
+            : left + quote + target + quote + right;
+    };
+    return source
+        .replace(
+            new RegExp(
+                `(${boundary}(?:\\bimport|\\bexport)\\b[^;'"]*?\\bfrom\\s*)(["'])([^"']+)\\2`,
+                "g",
+            ),
+            (stmt, left: string, quote: string, spec: string) =>
+                rewrite(stmt, left, quote, spec),
+        )
+        .replace(
+            new RegExp(
+                `(${boundary}\\bimport\\s*)(["'])([^"']+)\\2(?=\\s*[;\\n])`,
+                "g",
+            ),
+            (stmt, left: string, quote: string, spec: string) =>
+                rewrite(stmt, left, quote, spec),
+        )
+        .replace(
+            new RegExp(
+                `(${boundary}\\bimport\\(\\s*)(["'])([^"']+)\\2(\\s*\\))`,
+                "g",
+            ),
+            (stmt, left: string, quote: string, spec: string, right: string) =>
+                rewrite(stmt, left, quote, spec, right),
+        );
 }

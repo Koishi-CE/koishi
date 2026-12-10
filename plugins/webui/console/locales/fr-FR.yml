@@ -8,23 +8,23 @@ apiPath: Chemin du service API backend.
 selfUrl: Adresse publique du service Koishi.
 open: Ouvrir automatiquement la console dans le navigateur après le démarrage de l'application.
 head:
-  $desc: Personnaliser les informations d'en-tête de la page.
-  $inner:
-    tag:
-      $desc: Nom de la balise.
-      $inner:
-        - title
-        - link
-        - meta
-        - script
-        - style
-        - Personnalisé
-    attrs: Attributs de la balise.
-    content: Contenu de la balise.
+    $desc: Personnaliser les informations d'en-tête de la page.
+    $inner:
+        tag:
+            $desc: Nom de la balise.
+            $inner:
+                - title
+                - link
+                - meta
+                - script
+                - style
+                - Personnalisé
+        attrs: Attributs de la balise.
+        content: Contenu de la balise.
 heartbeat:
-  interval: Intervalle d'envoi des pulsations (en millisecondes).
-  timeout: Délai d'expiration des pulsations (en millisecondes).
+    interval: Intervalle d'envoi des pulsations (en millisecondes).
+    timeout: Délai d'expiration des pulsations (en millisecondes).
 devMode: Activer le mode débogage (réservé aux développeurs).
 cacheDir: Répertoire de cache du serveur de débogage.
 dev:
-  allowedHosts: Domaines supplémentaires autorisés à accéder au serveur de développement. Laisser vide pour conserver le comportement par défaut de Vite (localhost et adresses IP uniquement).
+    allowedHosts: Domaines supplémentaires autorisés à accéder au serveur de développement. Laisser vide pour conserver le comportement par défaut de Vite (localhost et adresses IP uniquement).

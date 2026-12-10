@@ -51,87 +51,81 @@ import { useI18n } from "vue-i18n";
 import { MarketIcon, validateWord } from "../vendor";
 
 const props = defineProps<{
-	modelValue: string[];
-	placeholder?: string;
+    modelValue: string[];
+    placeholder?: string;
 }>();
 
 const emit = defineEmits(["update:modelValue"]);
 
 const input = ref<HTMLInputElement>();
 const shortcut =
-	typeof navigator !== "undefined" &&
-	/Mac|iPhone|iPad/.test(navigator.platform)
-		? "⌘ K"
-		: "Ctrl K";
+    typeof navigator !== "undefined" &&
+    /Mac|iPhone|iPad/.test(navigator.platform)
+        ? "⌘ K"
+        : "Ctrl K";
 // watch immediate 会在 setup 阶段立即以 props.modelValue 覆盖初值
 const words = ref<string[]>([]);
-const hasWords = computed(() =>
-	words.value.some((word) => word.trim()),
-);
+const hasWords = computed(() => words.value.some((word) => word.trim()));
 
 watch(
-	() => props.modelValue,
-	(value) => {
-		words.value = value.slice();
-	},
-	{ immediate: true, deep: true },
+    () => props.modelValue,
+    (value) => {
+        words.value = value.slice();
+    },
+    { immediate: true, deep: true },
 );
 
 const update = useDebounceFn(() => {
-	emit("update:modelValue", words.value);
+    emit("update:modelValue", words.value);
 }, 100);
 
 const lastWord = computed({
-	// 末位词缺省时以空串呈现（输入框语义等同）
-	get: () => words.value[words.value.length - 1] ?? "",
-	set: (value) => {
-		words.value[words.value.length - 1] =
-			value.toLowerCase();
-		update();
-	},
+    // 末位词缺省时以空串呈现（输入框语义等同）
+    get: () => words.value[words.value.length - 1] ?? "",
+    set: (value) => {
+        words.value[words.value.length - 1] = value.toLowerCase();
+        update();
+    },
 });
 
 function onClickWord(index: number) {
-	words.value.splice(index, 1);
-	emit("update:modelValue", words.value);
-	focus();
+    words.value.splice(index, 1);
+    emit("update:modelValue", words.value);
+    focus();
 }
 
 function onEnter() {
-	const last = words.value[words.value.length - 1];
-	if (!last) return;
-	if (words.value.slice(0, -1).includes(last)) {
-		words.value.pop();
-	}
-	words.value.push("");
-	emit("update:modelValue", words.value);
+    const last = words.value[words.value.length - 1];
+    if (!last) return;
+    if (words.value.slice(0, -1).includes(last)) {
+        words.value.pop();
+    }
+    words.value.push("");
+    emit("update:modelValue", words.value);
 }
 
 // _event 未在函数体内使用，保留参数以维持模板 $event 的传参位置
 function onEscape(_event: KeyboardEvent) {
-	words.value[words.value.length - 1] = "";
-	emit("update:modelValue", words.value);
+    words.value[words.value.length - 1] = "";
+    emit("update:modelValue", words.value);
 }
 
 function onBackspace(event: KeyboardEvent) {
-	if (
-		words.value[words.value.length - 1] === "" &&
-		words.value.length > 1
-	) {
-		event.preventDefault();
-		words.value.splice(words.value.length - 2, 1);
-		emit("update:modelValue", words.value);
-	}
+    if (words.value[words.value.length - 1] === "" && words.value.length > 1) {
+        event.preventDefault();
+        words.value.splice(words.value.length - 2, 1);
+        emit("update:modelValue", words.value);
+    }
 }
 
 function onClear() {
-	words.value = [""];
-	emit("update:modelValue", words.value);
-	focus();
+    words.value = [""];
+    emit("update:modelValue", words.value);
+    focus();
 }
 
 function focus() {
-	input.value?.focus();
+    input.value?.focus();
 }
 
 defineExpose({ focus });

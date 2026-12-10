@@ -15,9 +15,9 @@
 import type { Context } from "./index.ts";
 
 export const contextFactory: { create: () => Context } = {
-	create: () => {
-		throw new Error(
-			"context factory not registered — @koishi-ce/core 尚未加载",
-		);
-	},
+    create: () => {
+        throw new Error(
+            "context factory not registered — @koishi-ce/core 尚未加载",
+        );
+    },
 };

@@ -34,9 +34,7 @@ const route = useRoute();
 // 页面就绪判定：未声明所需字段的页面恒为已就绪；
 // 否则要求 meta.activity.fields 中每个 store 字段都有数据
 const loaded = computed(() => {
-	if (!route.meta.activity?.fields) return true;
-	return route.meta.activity.fields.every(
-		(key) => store[key],
-	);
+    if (!route.meta.activity?.fields) return true;
+    return route.meta.activity.fields.every((key) => store[key]);
 });
 </script>

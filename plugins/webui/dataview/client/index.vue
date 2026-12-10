@@ -43,11 +43,7 @@
  * 过滤、手动刷新（可联动统计信息同步）。
  */
 
-import {
-	router,
-	store,
-	useConfig,
-} from "@koishi-ce/client";
+import { router, store, useConfig } from "@koishi-ce/client";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
@@ -57,15 +53,13 @@ import { formatSize } from "./utils.ts";
 const { t } = useI18n();
 
 function join(source: string | string[]) {
-	return Array.isArray(source)
-		? source.join("/")
-		: source || "";
+    return Array.isArray(source) ? source.join("/") : source || "";
 }
 
 /** 表格组件暴露的方法（见 data-table.vue 的 defineExpose） */
 interface TableExpose {
-	sendQuery: (name: "stats") => Promise<unknown>;
-	updateData: () => Promise<void>;
+    sendQuery: (name: "stats") => Promise<unknown>;
+    updateData: () => Promise<void>;
 }
 
 const table = ref<TableExpose | null>(null);
@@ -74,31 +68,27 @@ const route = useRoute();
 const config = useConfig();
 
 const filter = ref(false);
-const filterIcon = computed(() =>
-	filter.value ? "filter-off" : "filter-on",
-);
+const filterIcon = computed(() => (filter.value ? "filter-off" : "filter-on"));
 
 const color = ref(config.value.dataview?.color ?? false);
-const colorIcon = computed(() =>
-	color.value ? "rgb-off" : "rgb-on",
-);
+const colorIcon = computed(() => (color.value ? "rgb-off" : "rgb-on"));
 
 const current = computed<string>({
-	get() {
-		const name = join(route.params["name"] ?? "");
-		return store.database?.tables[name] ? name : "";
-	},
-	set(name) {
-		if (!store.database?.tables[name]) name = "";
-		router.replace(`/database/${name}`);
-	},
+    get() {
+        const name = join(route.params["name"] ?? "");
+        return store.database?.tables[name] ? name : "";
+    },
+    set(name) {
+        if (!store.database?.tables[name]) name = "";
+        router.replace(`/database/${name}`);
+    },
 });
 
 // 表格组件挂载后拉取一次统计信息，随后停止本一次性 watch
 const stopWatch = watch(table, (v) => {
-	if (!v) return;
-	void v.sendQuery("stats");
-	stopWatch();
+    if (!v) return;
+    void v.sendQuery("stats");
+    stopWatch();
 });
 </script>
 

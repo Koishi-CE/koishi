@@ -136,193 +136,168 @@
  * el-button 为轻组件,常驻渲染不违背懒挂载的性能约束。
  */
 
-import {
-	store,
-	useConfig,
-	useContext,
-} from "@koishi-ce/client";
+import { store, useConfig, useContext } from "@koishi-ce/client";
 import { computed, nextTick, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import type { DependencyItem } from "./dependency-groups.ts";
 import {
-	decodeOverrideEntry,
-	getAliasTarget,
-	getShortName,
+    decodeOverrideEntry,
+    getAliasTarget,
+    getShortName,
 } from "./dependency-helpers.ts";
-import {
-	isUpdateIgnored,
-	resolveLatest,
-} from "./ignore-policy.ts";
+import { isUpdateIgnored, resolveLatest } from "./ignore-policy.ts";
 
 const props = defineProps<{ item: DependencyItem }>();
 
 const emit = defineEmits<{
-	/** 请求打开「忽略更新」对话框(页面级单例)。 */
-	// biome-ignore lint/style/useShorthandFunctionType: 调用签名风格保证影子 vue-tsc 对事件参数的跨组件推断
-	(event: "ignore", name: string): void;
+    /** 请求打开「忽略更新」对话框(页面级单例)。 */
+    // biome-ignore lint/style/useShorthandFunctionType: 调用签名风格保证影子 vue-tsc 对事件参数的跨组件推断
+    (event: "ignore", name: string): void;
 }>();
 
 const { t } = useI18n();
 const config = useConfig();
 const ctx = useContext();
 
-const dep = computed(
-	() => store.dependencies?.[props.item.name],
-);
+const dep = computed(() => store.dependencies?.[props.item.name]);
 const change = computed(() =>
-	decodeOverrideEntry(
-		config.value.market.override?.[props.item.name],
-	),
+    decodeOverrideEntry(config.value.market.override?.[props.item.name]),
 );
 
 const versionList = computed(() =>
-	Object.keys(store.registry?.[props.item.name] ?? {}),
+    Object.keys(store.registry?.[props.item.name] ?? {}),
 );
 const latest = computed(() => {
-	const fallback = dep.value?.latest;
-	const versions = versionList.value;
-	return resolveLatest(
-		versions.length || !fallback ? versions : [fallback],
-		config.value.market.blockPrerelease ?? false,
-	);
+    const fallback = dep.value?.latest;
+    const versions = versionList.value;
+    return resolveLatest(
+        versions.length || !fallback ? versions : [fallback],
+        config.value.market.blockPrerelease ?? false,
+    );
 });
 
 // v-memo 只跟踪包名与分类，正交状态直接订阅数据源。
 const ignored = computed(() =>
-	isUpdateIgnored(
-		config.value.market.ignoreUpdates?.[props.item.name],
-		latest.value,
-	),
+    isUpdateIgnored(
+        config.value.market.ignoreUpdates?.[props.item.name],
+        latest.value,
+    ),
 );
 const fetching = computed(() => !!dep.value?.fetching);
-const kindLabel = computed(() =>
-	t(`dependencies.filters.${props.item.kind}`),
-);
-const shortName = computed(() =>
-	getShortName(props.item.name),
-);
+const kindLabel = computed(() => t(`dependencies.filters.${props.item.kind}`));
+const shortName = computed(() => getShortName(props.item.name));
 const aliasTarget = computed(
-	() => getAliasTarget(dep.value?.request ?? "") ?? "—",
+    () => getAliasTarget(dep.value?.request ?? "") ?? "—",
 );
-const removing = computed(
-	() => change.value?.type === "remove",
-);
+const removing = computed(() => change.value?.type === "remove");
 const targetVersion = computed(() => {
-	if (change.value?.type === "set")
-		return change.value.version;
-	if (props.item.kind === "updatable") return latest.value;
-	return undefined;
+    if (change.value?.type === "set") return change.value.version;
+    if (props.item.kind === "updatable") return latest.value;
+    return undefined;
 });
 const errorText = computed(() => {
-	if (props.item.kind !== "error") return undefined;
-	return dep.value?.error === "not-found"
-		? t("dependencies.card.errorNotFound")
-		: t("dependencies.card.errorNetwork");
+    if (props.item.kind !== "error") return undefined;
+    return dep.value?.error === "not-found"
+        ? t("dependencies.card.errorNotFound")
+        : t("dependencies.card.errorNetwork");
 });
 
 const readOnly = computed(
-	() =>
-		props.item.kind === "alias" ||
-		props.item.kind === "local",
+    () => props.item.kind === "alias" || props.item.kind === "local",
 );
 const showCurrent = computed(
-	() =>
-		readOnly.value || props.item.kind === "unconfigured",
+    () => readOnly.value || props.item.kind === "unconfigured",
 );
 const actionable = computed(
-	() =>
-		!readOnly.value &&
-		props.item.kind !== "invalid" &&
-		props.item.kind !== "unconfigured" &&
-		!fetching.value,
+    () =>
+        !readOnly.value &&
+        props.item.kind !== "invalid" &&
+        props.item.kind !== "unconfigured" &&
+        !fetching.value,
 );
 
 /** 「当前」展示值:unconfigured 卡无快照条目,退显本地已下载版本。 */
 const currentLabel = computed(() => {
-	if (dep.value?.resolved) return dep.value.resolved;
-	if (props.item.kind === "unconfigured") {
-		return (
-			store.packages?.[props.item.name]?.package.version ??
-			"—"
-		);
-	}
-	return "—";
+    if (dep.value?.resolved) return dep.value.resolved;
+    if (props.item.kind === "unconfigured") {
+        return store.packages?.[props.item.name]?.package.version ?? "—";
+    }
+    return "—";
 });
 
 const selectedVersion = computed({
-	get() {
-		if (removing.value) return "";
-		if (change.value?.type === "set")
-			return change.value.version;
-		return dep.value?.resolved ?? latest.value ?? "";
-	},
-	set(value: string) {
-		const override = (config.value.market.override ??= {});
-		if (!value) {
-			// 已装包选空值 = 移除依赖;待装包(快照无此条目)清空选择
-			if (dep.value) {
-				override[props.item.name] = "";
-			} else {
-				delete override[props.item.name];
-			}
-		} else if (value === dep.value?.resolved) {
-			// 选回当前已装版本 = 撤销暂存变更
-			delete override[props.item.name];
-		} else {
-			override[props.item.name] = value;
-		}
-	},
+    get() {
+        if (removing.value) return "";
+        if (change.value?.type === "set") return change.value.version;
+        return dep.value?.resolved ?? latest.value ?? "";
+    },
+    set(value: string) {
+        const override = (config.value.market.override ??= {});
+        if (!value) {
+            // 已装包选空值 = 移除依赖;待装包(快照无此条目)清空选择
+            if (dep.value) {
+                override[props.item.name] = "";
+            } else {
+                delete override[props.item.name];
+            }
+        } else if (value === dep.value?.resolved) {
+            // 选回当前已装版本 = 撤销暂存变更
+            delete override[props.item.name];
+        } else {
+            override[props.item.name] = value;
+        }
+    },
 });
 
 const versionControlReady = ref(false);
 const versionSelect = ref<{ focus?: () => void }>();
 
 const placeholderText = computed(() => {
-	if (removing.value) return t("dependencies.card.remove");
-	const value = selectedVersion.value;
-	return value || kindLabel.value;
+    if (removing.value) return t("dependencies.card.remove");
+    const value = selectedVersion.value;
+    return value || kindLabel.value;
 });
 
 /** 点击占位:挂载 el-select 并聚焦(automatic-dropdown 下聚焦即展开)。 */
 function activateSelect() {
-	versionControlReady.value = true;
-	void nextTick(() => versionSelect.value?.focus?.());
+    versionControlReady.value = true;
+    void nextTick(() => versionSelect.value?.focus?.());
 }
 
 /** 下拉收起即回收组件树,回到轻量占位。 */
 function onSelectVisible(visible: boolean) {
-	if (!visible) versionControlReady.value = false;
+    if (!visible) versionControlReady.value = false;
 }
 
 function applyUpdate() {
-	if (!latest.value) return;
-	const override = (config.value.market.override ??= {});
-	override[props.item.name] = latest.value;
+    if (!latest.value) return;
+    const override = (config.value.market.override ??= {});
+    override[props.item.name] = latest.value;
 }
 
 /** 请求打开忽略更新对话框(事件转发经具名函数,规避内联 emit 的类型摩擦)。 */
 function ignoreUpdate() {
-	emit("ignore", props.item.name);
+    emit("ignore", props.item.name);
 }
 
 function cancelChange() {
-	const override = config.value.market.override;
-	if (override) delete override[props.item.name];
+    const override = config.value.market.override;
+    if (override) delete override[props.item.name];
 }
 
 /** 该插件已有配置节点(config 插件缺席时无从判定,入口不渲染)。 */
 const hasConfig = computed(
-	() => !!ctx.configWriter?.get(props.item.name)?.length,
+    () => !!ctx.configWriter?.get(props.item.name)?.length,
 );
 
 /** 跳转到配置页(ensure 对已有配置是定位跳转，对未配置插件会创建配置并跳转)。 */
 function configure() {
-	ctx.configWriter?.ensure(props.item.name);
+    ctx.configWriter?.ensure(props.item.name);
 }
 
 /** 卸载:往 override 暂存移除标记,卡片进待应用态,应用时统一执行。 */
 function uninstall() {
-	const override = (config.value.market.override ??= {});
-	override[props.item.name] = "";
+    const override = (config.value.market.override ??= {});
+    override[props.item.name] = "";
 }
 </script>

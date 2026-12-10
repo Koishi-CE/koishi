@@ -11,12 +11,12 @@
  */
 
 import {
-	$,
-	type Context,
-	type Dict,
-	type Query,
-	Time,
-	type Universal,
+    $,
+    type Context,
+    type Dict,
+    type Query,
+    Time,
+    type Universal,
 } from "@koishi-ce/koishi";
 
 /**
@@ -25,18 +25,16 @@ import {
  * 入口，结构类型系统下两边天然兼容）。
  */
 interface MessageStats {
-	send: number;
-	receive: number;
+    send: number;
+    receive: number;
 }
 
 /** 最近 N 天（不含今天）的日期号查询区间，供各聚合查询复用。 */
-function queryRecent(
-	recentDayCount: number,
-): Query.FieldExpr<number> {
-	return {
-		$gte: Time.getDateNumber() - recentDayCount,
-		$lt: Time.getDateNumber(),
-	};
+function queryRecent(recentDayCount: number): Query.FieldExpr<number> {
+    return {
+        $gte: Time.getDateNumber() - recentDayCount,
+        $lt: Time.getDateNumber(),
+    };
 }
 
 /**
@@ -48,24 +46,24 @@ function queryRecent(
  * @param lengthTask 参与平均的天数（见 download 中的计算）
  */
 async function getCommandRate(
-	ctx: Context,
-	recentDayCount: number,
-	lengthTask: Promise<number>,
+    ctx: Context,
+    recentDayCount: number,
+    lengthTask: Promise<number>,
 ) {
-	const data = await ctx.database
-		.select("analytics.command", {
-			date: queryRecent(recentDayCount),
-		})
-		.groupBy(["name"], {
-			count: (row) => $.sum(row.count),
-		})
-		.execute();
-	const length = await lengthTask;
-	const result = {} as Dict<number>;
-	data.forEach((stat) => {
-		result[stat.name] = stat.count / length;
-	});
-	return result;
+    const data = await ctx.database
+        .select("analytics.command", {
+            date: queryRecent(recentDayCount),
+        })
+        .groupBy(["name"], {
+            count: (row) => $.sum(row.count),
+        })
+        .execute();
+    const length = await lengthTask;
+    const result = {} as Dict<number>;
+    data.forEach((stat) => {
+        result[stat.name] = stat.count / length;
+    });
+    return result;
 }
 
 /**
@@ -76,29 +74,24 @@ async function getCommandRate(
  * @param ctx Koishi 上下文（数据库访问）
  * @param recentDayCount 统计最近几天的数据
  */
-async function getDauHistory(
-	ctx: Context,
-	recentDayCount: number,
-) {
-	const data = await ctx.database
-		.select("analytics.command", {
-			date: {
-				$gte: Time.getDateNumber() - recentDayCount,
-			},
-			userId: { $gt: 0 },
-		})
-		.groupBy(["date"], {
-			count: (row) => $.count(row.userId),
-		})
-		.execute();
-	const result: number[] = new Array(
-		recentDayCount + 1,
-	).fill(0);
-	const today = Time.getDateNumber();
-	data.forEach((stat) => {
-		result[today - stat.date] = stat.count;
-	});
-	return result;
+async function getDauHistory(ctx: Context, recentDayCount: number) {
+    const data = await ctx.database
+        .select("analytics.command", {
+            date: {
+                $gte: Time.getDateNumber() - recentDayCount,
+            },
+            userId: { $gt: 0 },
+        })
+        .groupBy(["date"], {
+            count: (row) => $.count(row.userId),
+        })
+        .execute();
+    const result: number[] = new Array(recentDayCount + 1).fill(0);
+    const today = Time.getDateNumber();
+    data.forEach((stat) => {
+        result[today - stat.date] = stat.count;
+    });
+    return result;
 }
 
 /**
@@ -111,37 +104,32 @@ async function getDauHistory(
  * @param lengthTask 参与平均的天数（见 download 中的计算）
  */
 async function getMessageByBot(
-	ctx: Context,
-	recentDayCount: number,
-	lengthTask: Promise<number>,
+    ctx: Context,
+    recentDayCount: number,
+    lengthTask: Promise<number>,
 ) {
-	const data = await ctx.database
-		.select("analytics.message", {
-			date: queryRecent(recentDayCount),
-		})
-		.groupBy(["type", "platform", "selfId"], {
-			count: (row) => $.sum(row.count),
-		})
-		.execute();
-	const length = await lengthTask;
-	// 机器人资料(bot.user)运行时可能缺席,按 Partial 记录
-	const result = {} as Dict<
-		Dict<MessageStats & Partial<Universal.User>>
-	>;
-	data.forEach((stat) => {
-		const bot = ctx.bots[`${stat.platform}:${stat.selfId}`];
-		const entry = ((result[stat.platform] ||= {})[
-			stat.selfId
-		] ||= {
-			...(bot?.user ?? {}),
-			send: 0,
-			receive: 0,
-		});
-		// type 列的取值集合由写入端约定为 send / receive 两种
-		entry[stat.type as "send" | "receive"] =
-			stat.count / length;
-	});
-	return result;
+    const data = await ctx.database
+        .select("analytics.message", {
+            date: queryRecent(recentDayCount),
+        })
+        .groupBy(["type", "platform", "selfId"], {
+            count: (row) => $.sum(row.count),
+        })
+        .execute();
+    const length = await lengthTask;
+    // 机器人资料(bot.user)运行时可能缺席,按 Partial 记录
+    const result = {} as Dict<Dict<MessageStats & Partial<Universal.User>>>;
+    data.forEach((stat) => {
+        const bot = ctx.bots[`${stat.platform}:${stat.selfId}`];
+        const entry = ((result[stat.platform] ||= {})[stat.selfId] ||= {
+            ...(bot?.user ?? {}),
+            send: 0,
+            receive: 0,
+        });
+        // type 列的取值集合由写入端约定为 send / receive 两种
+        entry[stat.type as "send" | "receive"] = stat.count / length;
+    });
+    return result;
 }
 
 /**
@@ -152,28 +140,28 @@ async function getMessageByBot(
  * @param ctx Koishi 上下文（数据库访问）
  */
 async function getMessageByDate(ctx: Context) {
-	const data = await ctx.database
-		.select("analytics.message", {
-			date: { $lt: Time.getDateNumber() },
-		})
-		.groupBy(["type", "date"], {
-			count: (row) => $.sum(row.count),
-		})
-		.orderBy("date", "desc")
-		.execute();
-	const today = Time.getDateNumber();
-	const result: MessageStats[] = [];
-	data.forEach((stat) => {
-		const entry = (result[today - stat.date] ||= {
-			send: 0,
-			receive: 0,
-		});
-		entry[stat.type as "send" | "receive"] = stat.count;
-	});
-	for (let i = 0; i < result.length; i++) {
-		result[i] ||= { send: 0, receive: 0 };
-	}
-	return result;
+    const data = await ctx.database
+        .select("analytics.message", {
+            date: { $lt: Time.getDateNumber() },
+        })
+        .groupBy(["type", "date"], {
+            count: (row) => $.sum(row.count),
+        })
+        .orderBy("date", "desc")
+        .execute();
+    const today = Time.getDateNumber();
+    const result: MessageStats[] = [];
+    data.forEach((stat) => {
+        const entry = (result[today - stat.date] ||= {
+            send: 0,
+            receive: 0,
+        });
+        entry[stat.type as "send" | "receive"] = stat.count;
+    });
+    for (let i = 0; i < result.length; i++) {
+        result[i] ||= { send: 0, receive: 0 };
+    }
+    return result;
 }
 
 /**
@@ -185,29 +173,28 @@ async function getMessageByDate(ctx: Context) {
  * @param lengthTask 参与平均的天数（见 download 中的计算）
  */
 async function getMessageByHour(
-	ctx: Context,
-	recentDayCount: number,
-	lengthTask: Promise<number>,
+    ctx: Context,
+    recentDayCount: number,
+    lengthTask: Promise<number>,
 ) {
-	const data = await ctx.database
-		.select("analytics.message", {
-			date: queryRecent(recentDayCount),
-		})
-		.groupBy(["type", "hour"], {
-			count: (row) => $.sum(row.count),
-		})
-		.execute();
-	const length = await lengthTask;
-	const result = new Array(24)
-		.fill(null)
-		.map(() => ({ send: 0, receive: 0 }));
-	data.forEach((stat) => {
-		const entry = result[stat.hour];
-		if (!entry) return;
-		entry[stat.type as "send" | "receive"] =
-			stat.count / length;
-	});
-	return result;
+    const data = await ctx.database
+        .select("analytics.message", {
+            date: queryRecent(recentDayCount),
+        })
+        .groupBy(["type", "hour"], {
+            count: (row) => $.sum(row.count),
+        })
+        .execute();
+    const length = await lengthTask;
+    const result = new Array(24)
+        .fill(null)
+        .map(() => ({ send: 0, receive: 0 }));
+    data.forEach((stat) => {
+        const entry = result[stat.hour];
+        if (!entry) return;
+        entry[stat.type as "send" | "receive"] = stat.count / length;
+    });
+    return result;
 }
 
 /**
@@ -221,75 +208,69 @@ async function getMessageByHour(
  * @param ctx Koishi 上下文（数据库访问）
  * @param recentDayCount 统计最近几天的数据
  */
-export async function downloadAnalytics(
-	ctx: Context,
-	recentDayCount: number,
-) {
-	const messageByDateTask = getMessageByDate(ctx);
-	const lengthTask = messageByDateTask.then((data) => {
-		return Math.min(
-			Math.max(data.length - 1, 1),
-			recentDayCount,
-		);
-	});
-	const [
-		userCount,
-		userIncrement,
-		guildCount,
-		guildIncrement,
-		commandRate,
-		dauHistory,
-		messageByBot,
-		messageByDate,
-		messageByHour,
-	] = await Promise.all([
-		// 用户总数
-		ctx.database.eval("user", (row) => $.count(row.id)),
-		// 昨日新增用户数（createdAt 落在昨天一整天）
-		ctx.database.eval("user", (row) => $.count(row.id), {
-			createdAt: {
-				$gte: Time.fromDateNumber(Time.getDateNumber() - 1),
-				$lt: Time.fromDateNumber(Time.getDateNumber()),
-			},
-		}),
-		// 群组总数：channel 表中 id === guildId 的行即群本身（而非普通子频道）
-		ctx.database.eval(
-			"channel",
-			() => $.sum(1),
-			(row) => $.eq(row.id, row.guildId),
-		),
-		// 昨日新增群组数
-		ctx.database.eval(
-			"channel",
-			() => $.sum(1),
-			(row) =>
-				$.and(
-					$.eq(row.id, row.guildId),
-					$.gte(
-						row.createdAt,
-						Time.fromDateNumber(Time.getDateNumber() - 1),
-					),
-					$.lt(
-						row.createdAt,
-						Time.fromDateNumber(Time.getDateNumber()),
-					),
-				),
-		),
-		getCommandRate(ctx, recentDayCount, lengthTask),
-		getDauHistory(ctx, recentDayCount),
-		getMessageByBot(ctx, recentDayCount, lengthTask),
-		messageByDateTask,
-		getMessageByHour(ctx, recentDayCount, lengthTask),
-	]);
-	return {
-		userCount,
-		userIncrement,
-		guildCount,
-		guildIncrement,
-		commandRate,
-		dauHistory,
-		messageByBot,
-		messageByDate,
-		messageByHour,
-	};
+export async function downloadAnalytics(ctx: Context, recentDayCount: number) {
+    const messageByDateTask = getMessageByDate(ctx);
+    const lengthTask = messageByDateTask.then((data) => {
+        return Math.min(Math.max(data.length - 1, 1), recentDayCount);
+    });
+    const [
+        userCount,
+        userIncrement,
+        guildCount,
+        guildIncrement,
+        commandRate,
+        dauHistory,
+        messageByBot,
+        messageByDate,
+        messageByHour,
+    ] = await Promise.all([
+        // 用户总数
+        ctx.database.eval("user", (row) => $.count(row.id)),
+        // 昨日新增用户数（createdAt 落在昨天一整天）
+        ctx.database.eval("user", (row) => $.count(row.id), {
+            createdAt: {
+                $gte: Time.fromDateNumber(Time.getDateNumber() - 1),
+                $lt: Time.fromDateNumber(Time.getDateNumber()),
+            },
+        }),
+        // 群组总数：channel 表中 id === guildId 的行即群本身（而非普通子频道）
+        ctx.database.eval(
+            "channel",
+            () => $.sum(1),
+            (row) => $.eq(row.id, row.guildId),
+        ),
+        // 昨日新增群组数
+        ctx.database.eval(
+            "channel",
+            () => $.sum(1),
+            (row) =>
+                $.and(
+                    $.eq(row.id, row.guildId),
+                    $.gte(
+                        row.createdAt,
+                        Time.fromDateNumber(Time.getDateNumber() - 1),
+                    ),
+                    $.lt(
+                        row.createdAt,
+                        Time.fromDateNumber(Time.getDateNumber()),
+                    ),
+                ),
+        ),
+        getCommandRate(ctx, recentDayCount, lengthTask),
+        getDauHistory(ctx, recentDayCount),
+        getMessageByBot(ctx, recentDayCount, lengthTask),
+        messageByDateTask,
+        getMessageByHour(ctx, recentDayCount, lengthTask),
+    ]);
+    return {
+        userCount,
+        userIncrement,
+        guildCount,
+        guildIncrement,
+        commandRate,
+        dauHistory,
+        messageByBot,
+        messageByDate,
+        messageByHour,
+    };
 }

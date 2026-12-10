@@ -20,12 +20,16 @@ import Assets from "@koishi-ce/assets";
 import type { Context } from "@koishi-ce/core";
 
 class MyAssets extends Assets<Assets.Config> {
-  async upload(url: string, file: Assets.FileInfo) { /* 持久化并返回 URL */ }
-  async stats() { return { assetCount: 0, assetSize: 0 }; }
+    async upload(url: string, file: Assets.FileInfo) {
+        /* 持久化并返回 URL */
+    }
+    async stats() {
+        return { assetCount: 0, assetSize: 0 };
+    }
 }
 
 export function apply(ctx: Context, config: Assets.Config) {
-  ctx.plugin(MyAssets, config);
+    ctx.plugin(MyAssets, config);
 }
 ```
 
@@ -57,12 +61,16 @@ import Assets from "@koishi-ce/assets";
 import type { Context } from "@koishi-ce/core";
 
 class MyAssets extends Assets<Assets.Config> {
-  async upload(url: string, file: Assets.FileInfo) { /* persist and return a URL */ }
-  async stats() { return { assetCount: 0, assetSize: 0 }; }
+    async upload(url: string, file: Assets.FileInfo) {
+        /* persist and return a URL */
+    }
+    async stats() {
+        return { assetCount: 0, assetSize: 0 };
+    }
 }
 
 export function apply(ctx: Context, config: Assets.Config) {
-  ctx.plugin(MyAssets, config);
+    ctx.plugin(MyAssets, config);
 }
 ```
 

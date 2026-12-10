@@ -13,10 +13,10 @@
 
 - **目录分布（53 个子包）**：`packages/node` 核心（8）· `packages/web` 前端（4：app / builder / client / components）· `packages/shim` 占名（4，版本冻结）· `plugins/common`（8，`cron` 已迁出）· `plugins/infra`（8，含 http / proxy / server 三个预编译 vendored 包）· `plugins/webui`（19）· `apps`（2：`create-koishi-ce` / `@koishi-ce/scripts`）。
 - **核心工程纪律**：
-  - **上游名外部依赖为 0**：内部互引与 `peerDependencies` 一律使用 `@koishi-ce/* ^1.0.0`，防止 Bun 自动拉取官方全家桶。
-  - **共享依赖版本真源 = 根 catalog（2026-11-14 起）**：跨包共享的外部依赖（本轮 15 个）由根 `workspaces.catalog` / `catalogs.{web,build,test}` 单点定义，成员以 `catalog:` 引用（Bun catalog 协议，`workspaces` 为对象形态）；升版只改根一行，`check:packages` 强制入册与双向对账。本报告后文的「版本分布」口径自此以根清单为准，成员 manifest 不再承载共享依赖的字面版本。
-  - **前端编程式构建**：无 Vite 配置文件，统一走 `vite.build()`（宿主入口 `packages/web/builder/src/bin.ts`）。
-  - **CI 三任务（Turbo + OIDC 远程缓存）**：`gate`（build → 宿主前端 → 七段 check → test:ci + Codecov）、`client`（webui 插件打包）、`fallow`（死代码与依赖审计）。
+    - **上游名外部依赖为 0**：内部互引与 `peerDependencies` 一律使用 `@koishi-ce/* ^1.0.0`，防止 Bun 自动拉取官方全家桶。
+    - **共享依赖版本真源 = 根 catalog（2026-11-14 起）**：跨包共享的外部依赖（本轮 15 个）由根 `workspaces.catalog` / `catalogs.{web,build,test}` 单点定义，成员以 `catalog:` 引用（Bun catalog 协议，`workspaces` 为对象形态）；升版只改根一行，`check:packages` 强制入册与双向对账。本报告后文的「版本分布」口径自此以根清单为准，成员 manifest 不再承载共享依赖的字面版本。
+    - **前端编程式构建**：无 Vite 配置文件，统一走 `vite.build()`（宿主入口 `packages/web/builder/src/bin.ts`）。
+    - **CI 三任务（Turbo + OIDC 远程缓存）**：`gate`（build → 宿主前端 → 七段 check → test:ci + Codecov）、`client`（webui 插件打包）、`fallow`（死代码与依赖审计）。
 
 ---
 
@@ -26,15 +26,15 @@
 
 `cordis` 生态整体锁定在 **3.x 内洽冻结线**（受 `@satorijs/core` 内部依赖 `cordis ^3` 阻塞，Phase 5 重启条件见 `upgrade-plan.md`），属**刻意冻结**而非升级欠账，禁止单包升版：
 
-| 包名 | 声明 | 使用位置 | 实装 | 最新 | 状态与说明 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `cordis` | `^3.18.1` | core · client · proxy · server | `3.18.1` | `4.0.0-rc.10` | **[预]** 冻结 3.x |
-| `minato` | `^3.7.0` | core · memory · sqlite | `3.7.0` | `4.0.1` | **[旧]** 冻结 3.x |
-| `@minatojs/sql-utils` | `^5.6.0` | sqlite | `5.6.0` | `6.0.0` | **[旧]** 冻结 3.x |
-| `@cordisjs/plugin-http` | `^0.6.3` | infra/http | `0.6.3` | `1.5.2` | **[旧]** 冻结 3.x |
-| `@cordisjs/plugin-server` | `^0.2.9` | infra/server | `0.2.9` | `1.7.0` | **[旧]** 冻结 3.x |
-| `@cordisjs/plugin-server-proxy` | `^0.2.0` | webui/console (dev) | `0.2.0` | `1.2.1` | **[旧]** 冻结 3.x（替代上游薄壳防拉取官方包） |
-| `typescript` | `npm:@typescript/typescript6@6.0.2` / `^5.0.0` | 根 · web/builder | `6.0.2` / `5.9.3` | `7.0.2` / `6.0.2` | **[缓]** 根包供 ESLint 解析；builder 的 `^5.0.0` 为待删死声明（§4.1） |
+| 包名                            | 声明                                           | 使用位置                       | 实装              | 最新              | 状态与说明                                                            |
+| :------------------------------ | :--------------------------------------------- | :----------------------------- | :---------------- | :---------------- | :-------------------------------------------------------------------- |
+| `cordis`                        | `^3.18.1`                                      | core · client · proxy · server | `3.18.1`          | `4.0.0-rc.10`     | **[预]** 冻结 3.x                                                     |
+| `minato`                        | `^3.7.0`                                       | core · memory · sqlite         | `3.7.0`           | `4.0.1`           | **[旧]** 冻结 3.x                                                     |
+| `@minatojs/sql-utils`           | `^5.6.0`                                       | sqlite                         | `5.6.0`           | `6.0.0`           | **[旧]** 冻结 3.x                                                     |
+| `@cordisjs/plugin-http`         | `^0.6.3`                                       | infra/http                     | `0.6.3`           | `1.5.2`           | **[旧]** 冻结 3.x                                                     |
+| `@cordisjs/plugin-server`       | `^0.2.9`                                       | infra/server                   | `0.2.9`           | `1.7.0`           | **[旧]** 冻结 3.x                                                     |
+| `@cordisjs/plugin-server-proxy` | `^0.2.0`                                       | webui/console (dev)            | `0.2.0`           | `1.2.1`           | **[旧]** 冻结 3.x（替代上游薄壳防拉取官方包）                         |
+| `typescript`                    | `npm:@typescript/typescript6@6.0.2` / `^5.0.0` | 根 · web/builder               | `6.0.2` / `5.9.3` | `7.0.2` / `6.0.2` | **[缓]** 根包供 ESLint 解析；builder 的 `^5.0.0` 为待删死声明（§4.1） |
 
 ### 2.2 已追平 `latest` 的常规依赖（72 名，全部 `[新]`）
 
@@ -51,14 +51,14 @@
 
 ## 3. 新鲜度总览与体积口径
 
-| 状态类别 | 数量 | 说明 |
-| :--- | :--- | :--- |
-| **[新] 实装即最新** | **72** | 除冻结线与 `typescript` 双轨外，所有外部依赖均已追平 `latest` |
-| **[旧] 落后 major** | **5** | 全部属 `cordis` 3.x 冻结线（`minato` / `sql-utils` / `plugin-{http,server,server-proxy}`） |
-| **[预] 最新为预发布** | **1** | `cordis`（`latest` tag 为 `4.0.0-rc.10`，属冻结线） |
-| **[缓] 双轨/含死声明** | **1** | `typescript`（根包 alias 已是 `typescript6` 最新；builder 的 `^5.0.0` 为待删死声明） |
-| **[废] 已弃用** | **0** | 79 名均无 npm `deprecated` 标记；旧测试栈与历史废弃包均已清退 |
-| **合计** | **79** | **依赖名数 ≠ 产物体量**（如 CM6 拆为 18 包，但 explorer 产物从 13.55 MB 降至 0.72 MB） |
+| 状态类别               | 数量   | 说明                                                                                       |
+| :--------------------- | :----- | :----------------------------------------------------------------------------------------- |
+| **[新] 实装即最新**    | **72** | 除冻结线与 `typescript` 双轨外，所有外部依赖均已追平 `latest`                              |
+| **[旧] 落后 major**    | **5**  | 全部属 `cordis` 3.x 冻结线（`minato` / `sql-utils` / `plugin-{http,server,server-proxy}`） |
+| **[预] 最新为预发布**  | **1**  | `cordis`（`latest` tag 为 `4.0.0-rc.10`，属冻结线）                                        |
+| **[缓] 双轨/含死声明** | **1**  | `typescript`（根包 alias 已是 `typescript6` 最新；builder 的 `^5.0.0` 为待删死声明）       |
+| **[废] 已弃用**        | **0**  | 79 名均无 npm `deprecated` 标记；旧测试栈与历史废弃包均已清退                              |
+| **合计**               | **79** | **依赖名数 ≠ 产物体量**（如 CM6 拆为 18 包，但 explorer 产物从 13.55 MB 降至 0.72 MB）     |
 
 ---
 
@@ -86,26 +86,26 @@
 
 ## 5. 工具链与质量基线（实测快照）
 
-| 维度 | 当前实况与基线数据 |
-| :--- | :--- |
-| **TypeScript 三轨** | ① 类型检查：`@typescript/native`（TS 7.0.2，node + web 双工程）· ② ESLint 解析：`@typescript/typescript6@6.0.2` · ③ `.vue` 影子闸门：`vue-tsc@3.3.11` + 自举 `TS 5.9.3` |
-| **七段门禁 (`check`)** | Biome（含双重断言 GritQL 插件）+ ESLint (`.vue`，含模板断言内联规则) + TS7 + 4 个自研检查（`locales` / `vue-types` / `packages` / `console-wiring`） |
-| **测试规模** | `bun run test`（`--isolate`）：**133 文件 / 1082 用例 / 2957 断言 / 0 失败**（约 50s） |
-| **覆盖率（双口径）** | ① `bun test --coverage`：**93.72% 行 / 96.1% 分支** · ② `test:ci` lcov：全量 **93.05%**（排除 `tooling/` 与 `vendor/` 为 **94.15%**；纯 `src/` 为 **94.31%**） |
-| **技术债基线** | `vue-types-baseline.json`：**31 条**（只拦新增）；双重断言 2026-11 起由 Biome GritQL 插件全量硬拦，17 处存量经行内 `biome-ignore` 附理由豁免（基线 JSON 已废） |
-| **锁文件规模** | `bun.lock` 共 **781 条**解析项（非 `@koishi-ce/*` 729 条，同名多版本嵌套 40 条） |
-| **自动化更新与发布** | Dependabot 每周一更新 minor/patch（已屏蔽冻结线、内部包与 major，CI 设锁文件降级守门）；发布走 Changesets + npm OIDC 可信发布 |
+| 维度                   | 当前实况与基线数据                                                                                                                                                      |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TypeScript 三轨**    | ① 类型检查：`@typescript/native`（TS 7.0.2，node + web 双工程）· ② ESLint 解析：`@typescript/typescript6@6.0.2` · ③ `.vue` 影子闸门：`vue-tsc@3.3.11` + 自举 `TS 5.9.3` |
+| **七段门禁 (`check`)** | Biome（含双重断言 GritQL 插件）+ ESLint (`.vue`，含模板断言内联规则) + TS7 + 4 个自研检查（`locales` / `vue-types` / `packages` / `console-wiring`）                    |
+| **测试规模**           | `bun run test`（`--isolate`）：**133 文件 / 1082 用例 / 2957 断言 / 0 失败**（约 50s）                                                                                  |
+| **覆盖率（双口径）**   | ① `bun test --coverage`：**93.72% 行 / 96.1% 分支** · ② `test:ci` lcov：全量 **93.05%**（排除 `tooling/` 与 `vendor/` 为 **94.15%**；纯 `src/` 为 **94.31%**）          |
+| **技术债基线**         | `vue-types-baseline.json`：**31 条**（只拦新增）；双重断言 2026-11 起由 Biome GritQL 插件全量硬拦，17 处存量经行内 `biome-ignore` 附理由豁免（基线 JSON 已废）          |
+| **锁文件规模**         | `bun.lock` 共 **781 条**解析项（非 `@koishi-ce/*` 729 条，同名多版本嵌套 40 条）                                                                                        |
+| **自动化更新与发布**   | Dependabot 每周一更新 minor/patch（已屏蔽冻结线、内部包与 major，CI 设锁文件降级守门）；发布走 Changesets + npm OIDC 可信发布                                           |
 
 ---
 
 ## 6. 待办可执行项
 
-| 优先级 | 事项 | 验收标准 |
-| :--- | :--- | :--- |
-| **P1** | 删除 `packages/web/builder` 的 `typescript ^5.0.0` 死声明 | `bun.lock` 中 `@koishi-ce/console-builder/typescript` 消失；全量构建、宿主前端重建、check 与测试全绿 |
-| **P2** | 统一 `vue` / `vue-router` / `vue-i18n` / `element-plus` 的 Range 声明，对齐 `jsdom` 与 `@types/jsdom` 声明位置，清理 `.fallowrc.jsonc` 遗留豁免 | 同字段 Range 单一化；`check`、`fallow` 与 `build` 全绿 |
-| **P2** | 固化覆盖率统计口径 | 文档与 CI 注释统一采用 §5 的两条可复现命令，废弃旧版不可复现的「97%」口径 |
-| **P3** | 收敛跨文档快照数字 | `AGENTS.md` 与 `architecture.md` 移除旧测试/覆盖率数字，统一指向本文档 §5 |
+| 优先级 | 事项                                                                                                                                            | 验收标准                                                                                             |
+| :----- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| **P1** | 删除 `packages/web/builder` 的 `typescript ^5.0.0` 死声明                                                                                       | `bun.lock` 中 `@koishi-ce/console-builder/typescript` 消失；全量构建、宿主前端重建、check 与测试全绿 |
+| **P2** | 统一 `vue` / `vue-router` / `vue-i18n` / `element-plus` 的 Range 声明，对齐 `jsdom` 与 `@types/jsdom` 声明位置，清理 `.fallowrc.jsonc` 遗留豁免 | 同字段 Range 单一化；`check`、`fallow` 与 `build` 全绿                                               |
+| **P2** | 固化覆盖率统计口径                                                                                                                              | 文档与 CI 注释统一采用 §5 的两条可复现命令，废弃旧版不可复现的「97%」口径                            |
+| **P3** | 收敛跨文档快照数字                                                                                                                              | `AGENTS.md` 与 `architecture.md` 移除旧测试/覆盖率数字，统一指向本文档 §5                            |
 
 ---
 
@@ -113,6 +113,6 @@
 
 1. **四步采集法**：① 扫描 54 个 `package.json` 剔除内部包得 79 名 → ② 解析 `bun.lock` 的 `packages` 段获取实装版本与嵌套副本 → ③ 请求 `https://registry.npmjs.org/<name>` 获取 `dist-tags.latest` 与 `deprecated` 状态 → ④ 对照冻结线白名单（**§2.A / §4.15**）归类统计。
 2. **排查避坑**：
-   - **勿信磁盘目录**：`node_modules/.bun/` 含历史残留（如旧版 `vue@3.5.42`），实装图谱一律以 `bun.lock` 为准。
-   - **展开 `npm:` 别名**：查询 `typescript` 与 `@typescript/native` 时需按 alias 右侧真实包名请求 registry。
-   - **元数据格式**：拉取包发布时间需使用完整 registry JSON，勿用 `install-v1+json` 缩写头。
+    - **勿信磁盘目录**：`node_modules/.bun/` 含历史残留（如旧版 `vue@3.5.42`），实装图谱一律以 `bun.lock` 为准。
+    - **展开 `npm:` 别名**：查询 `typescript` 与 `@typescript/native` 时需按 alias 右侧真实包名请求 registry。
+    - **元数据格式**：拉取包发布时间需使用完整 registry JSON，勿用 `install-v1+json` 缩写头。

@@ -25,12 +25,12 @@ let store!: Store;
  * store 本身是响应式单例，此处仅持有引用，不做任何包装。
  */
 export function provideStore(value: Store) {
-	store = value;
+    store = value;
 }
 
 /** 读取全局数据仓库（store.schema / store.permissions 等） */
 export function useStore(): Store {
-	return store;
+    return store;
 }
 
 /**
@@ -41,8 +41,8 @@ export function useStore(): Store {
  * 通过它注册的副作用（effect / 事件监听等）会随组件销毁被清理。
  */
 export function useContext() {
-	const parent = inject("cordis") as Context;
-	const fork = parent.plugin(() => {});
-	onBeforeUnmount(() => fork.dispose());
-	return fork.ctx;
+    const parent = inject("cordis") as Context;
+    const fork = parent.plugin(() => {});
+    onBeforeUnmount(() => fork.dispose());
+    return fork.ctx;
 }

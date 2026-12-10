@@ -1,77 +1,77 @@
 {
-	"name": "@koishi-ce/plugin-insight",
-	"description": "Show plugin dependency graph for Koishi",
-	"version": "1.1.10",
-	"type": "module",
-	"scripts": {
-		"build:client": "bun ../../../packages/web/builder/src/bin.ts build ."
-	},
-	"main": "lib/index.mjs",
-	"types": "lib/index.d.ts",
-	"exports": {
-		".": {
-			"source": "./src/index.ts",
-			"types": "./lib/index.d.ts",
-			"import": "./lib/index.mjs",
-			"default": "./lib/index.mjs"
-		},
-		"./package.json": "./package.json"
-	},
-	"files": [
-		"lib",
-		"dist",
-		"src"
-	],
-	"contributors": [
-		"Shigma <shigma10826@gmail.com>",
-		"Oppenheymu <oppenheymu@gmail.com>"
-	],
-	"license": "AGPL-3.0",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Koishi-CE/koishi.git",
-		"directory": "plugins/webui/insight"
-	},
-	"bugs": {
-		"url": "https://github.com/Koishi-CE/koishi/issues"
-	},
-	"homepage": "https://koishi.chat/plugins/console/insight.html",
-	"keywords": [
-		"bot",
-		"chatbot",
-		"koishi",
-		"plugin",
-		"insight"
-	],
-	"koishi": {
-		"public": [
-			"dist"
-		],
-		"description": {
-			"en": "Show plugin dependency graph in the console",
-			"zh": "在网页控制台中显示插件依赖关系图"
-		},
-		"service": {
-			"required": [
-				"console"
-			]
-		}
-	},
-	"peerDependencies": {
-		"@koishi-ce/plugin-console": "^1.0.0",
-		"@koishi-ce/koishi": "^1.0.0"
-	},
-	"devDependencies": {
-		"@koishi-ce/client": "workspace:*",
-		"@koishi-ce/koishi": "workspace:*",
-		"@koishi-ce/loader": "workspace:*",
-		"@koishi-ce/plugin-console": "workspace:*",
-		"@types/d3-force": "^3.0.9",
-		"@vueuse/core": "catalog:web",
-		"d3-force": "^3.0.1",
-		"vue": "catalog:web"
-	},
-	"dependencies": {
-		"@koishi-ce/console": "workspace:*"
-	}
+    "name": "@koishi-ce/plugin-insight",
+    "description": "Show plugin dependency graph for Koishi",
+    "version": "1.1.10",
+    "type": "module",
+    "scripts": {
+        "build:client": "bun ../../../packages/web/builder/src/bin.ts build ."
+    },
+    "main": "lib/index.mjs",
+    "types": "lib/index.d.ts",
+    "exports": {
+        ".": {
+            "source": "./src/index.ts",
+            "types": "./lib/index.d.ts",
+            "import": "./lib/index.mjs",
+            "default": "./lib/index.mjs"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "lib",
+        "dist",
+        "src"
+    ],
+    "contributors": [
+        "Shigma <shigma10826@gmail.com>",
+        "Oppenheymu <oppenheymu@gmail.com>"
+    ],
+    "license": "AGPL-3.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Koishi-CE/koishi.git",
+        "directory": "plugins/webui/insight"
+    },
+    "bugs": {
+        "url": "https://github.com/Koishi-CE/koishi/issues"
+    },
+    "homepage": "https://koishi.chat/plugins/console/insight.html",
+    "keywords": [
+        "bot",
+        "chatbot",
+        "koishi",
+        "plugin",
+        "insight"
+    ],
+    "koishi": {
+        "public": [
+            "dist"
+        ],
+        "description": {
+            "en": "Show plugin dependency graph in the console",
+            "zh": "在网页控制台中显示插件依赖关系图"
+        },
+        "service": {
+            "required": [
+                "console"
+            ]
+        }
+    },
+    "peerDependencies": {
+        "@koishi-ce/plugin-console": "^1.0.0",
+        "@koishi-ce/koishi": "^1.0.0"
+    },
+    "devDependencies": {
+        "@koishi-ce/client": "workspace:*",
+        "@koishi-ce/koishi": "workspace:*",
+        "@koishi-ce/loader": "workspace:*",
+        "@koishi-ce/plugin-console": "workspace:*",
+        "@types/d3-force": "^3.0.9",
+        "@vueuse/core": "catalog:web",
+        "d3-force": "^3.0.1",
+        "vue": "catalog:web"
+    },
+    "dependencies": {
+        "@koishi-ce/console": "workspace:*"
+    }
 }

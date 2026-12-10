@@ -25,5 +25,5 @@ export const Config: Schema<Config> = Schema.object({});
 
 /** 插件入口：向 console 注册浏览器侧主题入口资源。 */
 export function apply(ctx: Context) {
-	ctx.console.addEntry(clientEntry(import.meta.url));
+    ctx.console.addEntry(clientEntry(import.meta.url));
 }

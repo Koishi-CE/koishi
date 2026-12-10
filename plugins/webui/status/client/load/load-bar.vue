@@ -26,33 +26,31 @@ import type { LoadRate } from "@koishi-ce/plugin-status";
 import { computed } from "vue";
 
 const props = defineProps<{
-	rate: LoadRate;
-	title: string;
+    rate: LoadRate;
+    title: string;
 }>();
 
 function percentage(value: number, digits = 1) {
-	return `${+(value * 100).toFixed(digits)}%`;
+    return `${+(value * 100).toFixed(digits)}%`;
 }
 
 const types = ["used", "app", "free"] as const;
 
 // 三段色带的宽度占比：整机减本进程（其它进程）、本进程、剩余空闲
 const distribution = computed(() => [
-	props.rate[1] - props.rate[0],
-	props.rate[0],
-	1 - props.rate[1],
+    props.rate[1] - props.rate[0],
+    props.rate[0],
+    1 - props.rate[1],
 ]);
 
 // 第一个占比 >= 50% 的段下标（找不到为 -1），该段足够宽时内嵌完整说明文案
 const maxIndex = computed(() => {
-	return distribution.value.findIndex(
-		(value) => value >= 0.5,
-	);
+    return distribution.value.findIndex((value) => value >= 0.5);
 });
 
 // 内嵌文案："本进程占比 / 整机占比"
 const caption = computed(() => {
-	return `${percentage(props.rate[0], 1)} / ${percentage(props.rate[1], 1)}`;
+    return `${percentage(props.rate[0], 1)} / ${percentage(props.rate[1], 1)}`;
 });
 </script>
 

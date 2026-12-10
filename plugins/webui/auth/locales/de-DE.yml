@@ -4,9 +4,9 @@
 
 - $description: Administrations-Einstellungen
   admin:
-    enabled: Administrations-Konto aktivieren.
-    username: Benutzername des Administrators.
-    password: Passwort des Administrators.
+      enabled: Administrations-Konto aktivieren.
+      username: Benutzername des Administrators.
+      password: Passwort des Administrators.
 - $description: Erweiterte Einstellungen
   authTokenExpire: Gültigkeitsdauer der Benutzer-Tokens.
   loginTokenExpire: Gültigkeitsdauer der Login-Tokens.

@@ -13,8 +13,8 @@
 export { extensions } from "./base/config-file.ts";
 export { default, Loader } from "./base/index.ts";
 export type {
-	LoaderScope,
-	SharedData,
-	StartMessage,
+    LoaderScope,
+    SharedData,
+    StartMessage,
 } from "./base/types.ts";
 export { unwrapExports } from "./base/utils.ts";

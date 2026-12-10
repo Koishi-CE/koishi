@@ -13,8 +13,8 @@
 
 ## 配置项
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
+| 配置项 | 类型     | 默认值                        | 说明                                     |
+| ------ | -------- | ----------------------------- | ---------------------------------------- |
 | `root` | string[] | `["data/locales", "locales"]` | 存放本地化文件的根目录，靠后的优先级更高 |
 
 ## 用法
@@ -29,7 +29,7 @@ bun add @koishi-ce/plugin-locales
 
 ```yaml
 plugins:
-  locales: {}
+    locales: {}
 ```
 
 ## 备注
@@ -51,14 +51,14 @@ Console localization management plugin, ported from `plugins/locales` of the ups
 ## Features and Pages
 
 - "Localization" page: route `/locales/:path*` (order 450, authority 4), a tree view of translations per locale with search and editing.
-- On startup, each root directory is scanned and every `<locale>.yml` is registered into `ctx.i18n under the `$<locale>` namespace; user translations live in `$`-prefixed namespaces, separate from plugin-bundled texts.
+- On startup, each root directory is scanned and every `<locale>.yml` is registered into `ctx.i18n under the `$<locale>`namespace; user translations live in`$`-prefixed namespaces, separate from plugin-bundled texts.
 - Saving an edit goes through the `l10n` RPC (authority 4), which updates i18n and writes back to `<locale>.yml` in the first root directory.
 - Provides the `locales` data service (all translations), refreshed (debounced) whenever i18n data changes.
 
 ## Configuration
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
+| Option | Type     | Default                       | Description                                                        |
+| ------ | -------- | ----------------------------- | ------------------------------------------------------------------ |
 | `root` | string[] | `["data/locales", "locales"]` | Root directories holding locale files; later entries take priority |
 
 ## Usage
@@ -73,7 +73,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  locales: {}
+    locales: {}
 ```
 
 ## Notes

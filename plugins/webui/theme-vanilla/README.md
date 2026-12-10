@@ -8,16 +8,16 @@ Vanilla 系列控制台主题包，移植自上游 [koishijs/theme-vanilla](http
 
 本插件没有独立页面，Node 侧仅向 console 注册浏览器侧入口，全部样式逻辑位于前端。提供的主题：
 
-| 主题 ID | 显示名 |
-| --- | --- |
-| `coffee-dark` | Coffee Dark |
-| `coffee-light` | Coffee Light |
-| `pale-night-dark` | Pale Night |
-| `ocean-dark` | Ocean Dark |
-| `ocean-light` | Ocean Light |
-| `solarized-dark` | Solarized Dark |
+| 主题 ID           | 显示名          |
+| ----------------- | --------------- |
+| `coffee-dark`     | Coffee Dark     |
+| `coffee-light`    | Coffee Light    |
+| `pale-night-dark` | Pale Night      |
+| `ocean-dark`      | Ocean Dark      |
+| `ocean-light`     | Ocean Light     |
+| `solarized-dark`  | Solarized Dark  |
 | `solarized-light` | Solarized Light |
-| `winter-dark` | Winter Dark |
+| `winter-dark`     | Winter Dark     |
 
 ## 配置项
 
@@ -35,7 +35,7 @@ bun add @koishi-ce/plugin-theme-vanilla
 
 ```yaml
 plugins:
-  theme-vanilla: {}
+    theme-vanilla: {}
 ```
 
 ## 备注
@@ -72,7 +72,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  theme-vanilla: {}
+    theme-vanilla: {}
 ```
 
 ## Notes

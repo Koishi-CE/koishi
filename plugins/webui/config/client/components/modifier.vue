@@ -23,7 +23,7 @@ import { useI18n } from "vue-i18n";
 const { t } = useI18n();
 
 const props = defineProps<{
-	modelValue: Record<string, unknown>;
+    modelValue: Record<string, unknown>;
 }>();
 
 const emit = defineEmits(["update:modelValue"]);
@@ -31,16 +31,14 @@ const emit = defineEmits(["update:modelValue"]);
 // 读写都代理到 modelValue.$filter 这一个字段；$filter 字段在宿主配置里是
 // unknown 形态（Record<string, unknown>），读侧按 k-filter 的模型契约收窄
 const filter = computed<FilterExpr | null>({
-	get: () =>
-		(props.modelValue?.["$filter"] as
-			| FilterExpr
-			| null
-			| undefined) ?? null,
-	set: (value) =>
-		emit("update:modelValue", {
-			...props.modelValue,
-			$filter: value,
-		}),
+    get: () =>
+        (props.modelValue?.["$filter"] as FilterExpr | null | undefined) ??
+        null,
+    set: (value) =>
+        emit("update:modelValue", {
+            ...props.modelValue,
+            $filter: value,
+        }),
 });
 </script>
 

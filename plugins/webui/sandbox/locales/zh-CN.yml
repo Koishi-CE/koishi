@@ -3,5 +3,5 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 commands:
-  clear:
-    description: 清空聊天记录
+    clear:
+        description: 清空聊天记录

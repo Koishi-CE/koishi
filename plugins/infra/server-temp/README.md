@@ -9,8 +9,8 @@
 本插件不是控制台插件，没有页面。服务 API：
 
 - `ctx["server.temp"].create(data)`：创建一个临时文件条目，返回 `{ path, url, dispose }`。
-  - `data` 为字符串时：`file:` URL 直接取本地路径；http(s) URL 经 `ctx.http` 流式拉取后落盘。
-  - 也接受 Buffer 或 Web ReadableStream。
+    - `data` 为字符串时：`file:` URL 直接取本地路径；http(s) URL 经 `ctx.http` 流式拉取后落盘。
+    - 也接受 Buffer 或 Web ReadableStream。
 - `GET <path>/:name`：按随机文件名查表，命中则返回文件流，未命中返回 404。
 - 条目到期自动清理；主动调用 `entry.dispose()` 可提前删除并注销路由。
 - `start()` 时在 `<baseDir>/temp/` 下创建一次性随机目录，`stop()` 时整体删除。
@@ -18,11 +18,11 @@
 
 ## 配置项
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `path` | string | `"/temp"` | 路由前缀 |
-| `selfUrl` | string（role link） | — | 此服务暴露在公网的地址，缺省时使用全局配置 |
-| `maxAge` | number | 5 分钟 | 临时文件的默认最大存活时间 |
+| 配置项    | 类型                | 默认值    | 说明                                       |
+| --------- | ------------------- | --------- | ------------------------------------------ |
+| `path`    | string              | `"/temp"` | 路由前缀                                   |
+| `selfUrl` | string（role link） | —         | 此服务暴露在公网的地址，缺省时使用全局配置 |
+| `maxAge`  | number              | 5 分钟    | 临时文件的默认最大存活时间                 |
 
 ## 用法
 
@@ -36,7 +36,7 @@ bun add @koishi-ce/plugin-server-temp
 
 ```yaml
 plugins:
-  server-temp: {}
+    server-temp: {}
 ```
 
 供其他插件消费的典型用法：
@@ -73,11 +73,11 @@ Not a console plugin; no pages. Service API:
 
 ## Configuration
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `path` | string | `"/temp"` | Route prefix |
-| `selfUrl` | string (role link) | — | Public address of this service; falls back to the global config |
-| `maxAge` | number | 5 min | Default maximum lifetime of temp files |
+| Option    | Type               | Default   | Description                                                     |
+| --------- | ------------------ | --------- | --------------------------------------------------------------- |
+| `path`    | string             | `"/temp"` | Route prefix                                                    |
+| `selfUrl` | string (role link) | —         | Public address of this service; falls back to the global config |
+| `maxAge`  | number             | 5 min     | Default maximum lifetime of temp files                          |
 
 ## Usage
 
@@ -91,7 +91,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  server-temp: {}
+    server-temp: {}
 ```
 
 Typical consumer usage:

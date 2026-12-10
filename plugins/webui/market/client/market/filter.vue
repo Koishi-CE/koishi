@@ -73,19 +73,19 @@ import type { SearchObject } from "@koishi-ce/registry";
 import { computed, inject, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import {
-	type Badge,
-	badges,
-	categories,
-	comparators,
-	kConfig,
-	MarketIcon,
-	resolveCategory,
-	validate,
+    type Badge,
+    badges,
+    categories,
+    comparators,
+    kConfig,
+    MarketIcon,
+    resolveCategory,
+    validate,
 } from "../vendor";
 
 const props = defineProps<{
-	modelValue: string[];
-	data?: SearchObject[];
+    modelValue: string[];
+    data?: SearchObject[];
 }>();
 
 const emit = defineEmits(["update:modelValue"]);
@@ -98,87 +98,81 @@ const config = inject(kConfig, {});
 const words = ref<string[]>([]);
 
 watch(
-	() => props.modelValue,
-	(value) => {
-		words.value = value.slice();
-	},
-	{ immediate: true, deep: true },
+    () => props.modelValue,
+    (value) => {
+        words.value = value.slice();
+    },
+    { immediate: true, deep: true },
 );
 
 // [排序键, 方向] 二元组（方向图标按位取值，索引访问不再是 undefined）
 const activeSort = computed<[string, string]>(() => {
-	let word = words.value.find((w) => w.startsWith("sort:"));
-	if (!word) return ["default", "desc"];
-	word = word.slice(5);
-	if (word.endsWith("-desc")) {
-		return [word.slice(0, -5), "desc"];
-	} else if (word.endsWith("-asc")) {
-		return [word.slice(0, -4), "asc"];
-	} else {
-		return [word, "desc"];
-	}
+    let word = words.value.find((w) => w.startsWith("sort:"));
+    if (!word) return ["default", "desc"];
+    word = word.slice(5);
+    if (word.endsWith("-desc")) {
+        return [word.slice(0, -5), "desc"];
+    } else if (word.endsWith("-asc")) {
+        return [word.slice(0, -4), "asc"];
+    } else {
+        return [word, "desc"];
+    }
 });
 
 function addWord(word: string) {
-	if (!words.value[words.value.length - 1]) {
-		words.value.pop();
-	}
-	words.value.push(word, "");
+    if (!words.value[words.value.length - 1]) {
+        words.value.pop();
+    }
+    words.value.push(word, "");
 }
 
 // _event 未在函数体内使用，保留参数以维持模板 $event 的传参位置
 function toggleSort(word: string, _event: MouseEvent) {
-	const index = words.value.findIndex((x) =>
-		x.startsWith("sort:"),
-	);
-	if (index === -1) {
-		if (word === "sort:default") {
-			addWord("sort:default-asc");
-		} else {
-			addWord(word);
-		}
-	} else if (
-		words.value[index] === word ||
-		words.value[index] === `${word}-desc`
-	) {
-		words.value[index] = `${word}-asc`;
-	} else if (words.value[index] === `${word}-asc`) {
-		words.value[index] = word;
-	} else {
-		words.value[index] = word;
-	}
-	emit("update:modelValue", words.value);
+    const index = words.value.findIndex((x) => x.startsWith("sort:"));
+    if (index === -1) {
+        if (word === "sort:default") {
+            addWord("sort:default-asc");
+        } else {
+            addWord(word);
+        }
+    } else if (
+        words.value[index] === word ||
+        words.value[index] === `${word}-desc`
+    ) {
+        words.value[index] = `${word}-asc`;
+    } else if (words.value[index] === `${word}-asc`) {
+        words.value[index] = word;
+    } else {
+        words.value[index] = word;
+    }
+    emit("update:modelValue", words.value);
 }
 
 // _event 未在函数体内使用，保留参数以维持模板 $event 的传参位置
 function toggleCategory(word: string, _event: MouseEvent) {
-	const index = words.value.findIndex((x) =>
-		x.startsWith("category:"),
-	);
-	if (index === -1) {
-		addWord(word);
-	} else if (words.value[index] === word) {
-		words.value.splice(index, 1);
-	} else {
-		words.value[index] = word;
-	}
-	emit("update:modelValue", words.value);
+    const index = words.value.findIndex((x) => x.startsWith("category:"));
+    if (index === -1) {
+        addWord(word);
+    } else if (words.value[index] === word) {
+        words.value.splice(index, 1);
+    } else {
+        words.value[index] = word;
+    }
+    emit("update:modelValue", words.value);
 }
 
 // _event 未在函数体内使用，保留参数以维持模板 $event 的传参位置
 function toggleQuery(item: Badge, _event: MouseEvent) {
-	const { query, negate } = item;
-	const index = words.value.findIndex(
-		(x) => x === query || x === negate,
-	);
-	if (index === -1) {
-		addWord(query);
-	} else if (words.value[index] === query) {
-		words.value[index] = negate;
-	} else {
-		words.value.splice(index, 1);
-	}
-	emit("update:modelValue", words.value);
+    const { query, negate } = item;
+    const index = words.value.findIndex((x) => x === query || x === negate);
+    if (index === -1) {
+        addWord(query);
+    } else if (words.value[index] === query) {
+        words.value[index] = negate;
+    } else {
+        words.value.splice(index, 1);
+    }
+    emit("update:modelValue", words.value);
 }
 </script>
 

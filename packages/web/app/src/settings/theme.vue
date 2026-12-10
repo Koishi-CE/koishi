@@ -35,18 +35,15 @@
 
 <script setup lang="ts">
 import { useContext, useI18nText } from "@koishi-ce/client";
-import {
-	type Schema,
-	SchemaBase,
-} from "@koishi-ce/components";
+import { type Schema, SchemaBase } from "@koishi-ce/components";
 import { computed, type PropType, type Ref } from "vue";
 
 defineProps({
-	schema: {} as PropType<Schema>,
-	modelValue: {} as PropType<unknown[]>,
-	disabled: {} as PropType<boolean>,
-	prefix: {} as PropType<string>,
-	initial: {} as PropType<Record<never, never>>,
+    schema: {} as PropType<Schema>,
+    modelValue: {} as PropType<unknown[]>,
+    disabled: {} as PropType<boolean>,
+    prefix: {} as PropType<string>,
+    initial: {} as PropType<Record<never, never>>,
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -59,7 +56,7 @@ const tt = useI18nText();
 // 静态成员，但类型垫片未声明，此处原地断言补全（返回 ref 初始为 undefined，
 // 供 themes 字典索引，类型标为 string 以配合 el-select 的 v-model）
 const { useModel } = SchemaBase as typeof SchemaBase & {
-	useModel: () => Ref<string>;
+    useModel: () => Ref<string>;
 };
 
 const config = useModel();
@@ -67,15 +64,15 @@ const config = useModel();
 // el-select 的双向绑定：get 返回当前主题的显示名（供下拉框回显），
 // set 把选中的主题 id（即 el-option 的 value）透传给父级表单
 const model = computed({
-	get() {
-		const id = config.value;
-		// 无当前主题时回退空串（el-select 的 v-model 不接受 undefined）
-		if (id === undefined) return "";
-		return tt(ctx.internal.themes[id]?.name) ?? "";
-	},
-	set(value) {
-		emit("update:modelValue", value);
-	},
+    get() {
+        const id = config.value;
+        // 无当前主题时回退空串（el-select 的 v-model 不接受 undefined）
+        if (id === undefined) return "";
+        return tt(ctx.internal.themes[id]?.name) ?? "";
+    },
+    set(value) {
+        emit("update:modelValue", value);
+    },
 });
 </script>
 

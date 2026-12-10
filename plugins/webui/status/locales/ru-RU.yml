@@ -3,17 +3,17 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 commands:
-  status:
-    description: Показать статус
-    messages:
-      status:
-        1: Работает
-        0: Не в сети
-        2: Подключение
-        4: Переподключение
-        3: Отключение
-      bot: '<p>{user.name}: <i18n path={"commands.status.messages.status." + status}/></p>'
-      epilog: |-
-        ==========
-        Использование CPU: { (cpu[0] * 100).toFixed() }% / { (cpu[1] * 100).toFixed() }%
-        Использование памяти: { (memory[0] * 100).toFixed() }% / { (memory[1] * 100).toFixed() }%
+    status:
+        description: Показать статус
+        messages:
+            status:
+                1: Работает
+                0: Не в сети
+                2: Подключение
+                4: Переподключение
+                3: Отключение
+            bot: '<p>{user.name}: <i18n path={"commands.status.messages.status." + status}/></p>'
+            epilog: |-
+                ==========
+                Использование CPU: { (cpu[0] * 100).toFixed() }% / { (cpu[1] * 100).toFixed() }%
+                Использование памяти: { (memory[0] * 100).toFixed() }% / { (memory[1] * 100).toFixed() }%

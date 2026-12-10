@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  callme:
-    description: Change your nickname
-    messages:
-      current: Okay, {0}!
-      unnamed: You haven't set a nickname for yourself yet~
-      unchanged: Nickname unchanged.
-      empty: Nickname cannot be empty.
-      invalid: The nickname must not contain anything other than plain text.
-      duplicate: This nickname is already taken by another user.
-      updated: Alright, {0}, nice to meet you!
-      failed: Failed to change your nickname.
+    callme:
+        description: Change your nickname
+        messages:
+            current: Okay, {0}!
+            unnamed: You haven't set a nickname for yourself yet~
+            unchanged: Nickname unchanged.
+            empty: Nickname cannot be empty.
+            invalid: The nickname must not contain anything other than plain text.
+            duplicate: This nickname is already taken by another user.
+            updated: Alright, {0}, nice to meet you!
+            failed: Failed to change your nickname.

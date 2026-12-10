@@ -44,19 +44,14 @@
  * 修改先写入 diff，经右上角"应用更改"统一提交；绑定列表可解绑，
  * 登录历史即 token 会话列表，可逐条移除（登出其它设备）。
  */
-import {
-	message,
-	Schema,
-	send,
-	store,
-} from "@koishi-ce/client";
+import { message, Schema, send, store } from "@koishi-ce/client";
 import type { UserUpdate } from "@koishi-ce/plugin-auth";
 import { computed, ref } from "vue";
 import { postAuth, shared, showLoginDialog } from "./utils";
 
 const types = {
-	platform: "平台账户",
-	password: "用户密码",
+    platform: "平台账户",
+    password: "用户密码",
 };
 
 // 待提交的资料改动（k-form 按 schema 写入，空对象表示无改动）
@@ -64,92 +59,82 @@ const diff = ref<UserUpdate>({});
 
 // 基本资料表单只预填用户名。
 const schema = computed(() => {
-	const result: Schema<UserUpdate> = Schema.object({
-		name: Schema.string()
-			.description("用户名")
-			.default(shared.value.name ?? ""),
-		oldPassword: Schema.string()
-			.role("secret")
-			.description("原密码（已设置密码时修改必填）")
-			.default(""),
-		password: Schema.string()
-			.role("secret")
-			.description("新密码")
-			.default(""),
-	}).description("基本资料");
-	return result;
+    const result: Schema<UserUpdate> = Schema.object({
+        name: Schema.string()
+            .description("用户名")
+            .default(shared.value.name ?? ""),
+        oldPassword: Schema.string()
+            .role("secret")
+            .description("原密码（已设置密码时修改必填）")
+            .default(""),
+        password: Schema.string()
+            .role("secret")
+            .description("新密码")
+            .default(""),
+    }).description("基本资料");
+    return result;
 });
 
 /** 删除服务端会话和 Cookie 后重新加载控制台。 */
 async function logout() {
-	try {
-		await postAuth("logout");
-		location.reload();
-	} catch (cause) {
-		message.error(
-			cause instanceof Error
-				? cause.message
-				: String(cause),
-		);
-	}
+    try {
+        await postAuth("logout");
+        location.reload();
+    } catch (cause) {
+        message.error(cause instanceof Error ? cause.message : String(cause));
+    }
 }
 
 /** 提交资料修改：成功后同步本地 shared 与 store 中的用户信息。 */
 async function update() {
-	const user = store.user;
-	const { name, password, oldPassword } = diff.value;
-	try {
-		await send("user/update", {
-			...(name === undefined ? {} : { name }),
-			...(password
-				? {
-						password,
-						...(oldPassword ? { oldPassword } : {}),
-					}
-				: {}),
-		});
-		if (store.user !== user) return;
-		message.success("修改成功！");
-		if (name !== undefined) {
-			shared.value.name = name;
-			if (user) user.name = name;
-		}
-		diff.value = {};
-	} catch (e) {
-		// catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
-		message.error(
-			e instanceof Error ? e.message : String(e),
-		);
-	}
+    const user = store.user;
+    const { name, password, oldPassword } = diff.value;
+    try {
+        await send("user/update", {
+            ...(name === undefined ? {} : { name }),
+            ...(password
+                ? {
+                      password,
+                      ...(oldPassword ? { oldPassword } : {}),
+                  }
+                : {}),
+        });
+        if (store.user !== user) return;
+        message.success("修改成功！");
+        if (name !== undefined) {
+            shared.value.name = name;
+            if (user) user.name = name;
+        }
+        diff.value = {};
+    } catch (e) {
+        // catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
+        message.error(e instanceof Error ? e.message : String(e));
+    }
 }
 
 // 本账号"自身"的绑定（bid === 自身 id）：仅剩一个自身绑定时禁止解绑
 const original = computed(() => {
-	// 局部变量收窄 store.user;未登录时按无绑定处理
-	const user = store.user;
-	return (
-		user?.bindings.filter((item) => user.id === item.bid) ??
-		[]
-	);
+    // 局部变量收窄 store.user;未登录时按无绑定处理
+    const user = store.user;
+    return user?.bindings.filter((item) => user.id === item.bid) ?? [];
 });
 
 // 右上角操作菜单：应用资料修改 / 退出登录
 const menu = computed(() => [
-	{
-		icon: "check",
-		label: "应用更改",
-		disabled:
-			!diff.value ||
-			(diff.value.name === undefined &&
-				!diff.value.password),
-		action: update,
-	},
-	{
-		type: "danger",
-		icon: "sign-out",
-		label: "退出登录",
-		action: logout,
-	},
+    {
+        icon: "check",
+        label: "应用更改",
+        disabled:
+            !diff.value ||
+            (diff.value.name === undefined && !diff.value.password),
+        action: update,
+    },
+    {
+        type: "danger",
+        icon: "sign-out",
+        label: "退出登录",
+        action: logout,
+    },
 ]);
 </script>
 

@@ -16,46 +16,46 @@ import type { Context } from "./index.ts";
  * 剩余首参即事件名（两个 Impl 共用的约定，见 Context.waterfall / chain 重载）。
  */
 function resolveArgs(args: [unknown, ...unknown[]]) {
-	const first = args[0];
-	const thisArg =
-		typeof first === "object" || typeof first === "function"
-			? (args.shift() as object)
-			: null;
-	const name = args.shift() as string;
-	return { thisArg, name };
+    const first = args[0];
+    const thisArg =
+        typeof first === "object" || typeof first === "function"
+            ? (args.shift() as object)
+            : null;
+    const name = args.shift() as string;
+    return { thisArg, name };
 }
 
 /** @deprecated 已废弃：请改用 `ctx.serial` / `ctx.bail`。 */
 export async function waterfallImpl(
-	ctx: Context,
-	args: [unknown, ...unknown[]],
+    ctx: Context,
+    args: [unknown, ...unknown[]],
 ): Promise<unknown> {
-	const { thisArg, name } = resolveArgs(args);
-	for (const hook of ctx.lifecycle.filterHooks(
-		ctx.lifecycle._hooks[name] || [],
-		// 无 thisArg 时为 null（与 cordis dispatch 的取参逻辑一致，其内部以 ?. 兼容）
-		thisArg as object | undefined,
-	)) {
-		const result = await hook.callback.apply(thisArg, args);
-		// 上一个监听器的返回值作为下一个的首个实参（瀑布语义）
-		args[0] = result;
-	}
-	return args[0];
+    const { thisArg, name } = resolveArgs(args);
+    for (const hook of ctx.lifecycle.filterHooks(
+        ctx.lifecycle._hooks[name] || [],
+        // 无 thisArg 时为 null（与 cordis dispatch 的取参逻辑一致，其内部以 ?. 兼容）
+        thisArg as object | undefined,
+    )) {
+        const result = await hook.callback.apply(thisArg, args);
+        // 上一个监听器的返回值作为下一个的首个实参（瀑布语义）
+        args[0] = result;
+    }
+    return args[0];
 }
 
 /** @deprecated 已废弃：同步版瀑布事件，请改用 `ctx.bail`。 */
 export function chainImpl(
-	ctx: Context,
-	args: [unknown, ...unknown[]],
+    ctx: Context,
+    args: [unknown, ...unknown[]],
 ): unknown {
-	const { thisArg, name } = resolveArgs(args);
-	for (const hook of ctx.lifecycle.filterHooks(
-		ctx.lifecycle._hooks[name] || [],
-		// 无 thisArg 时为 null（与 cordis dispatch 的取参逻辑一致，其内部以 ?. 兼容）
-		thisArg as object | undefined,
-	)) {
-		const result = hook.callback.apply(thisArg, args);
-		args[0] = result;
-	}
-	return args[0];
+    const { thisArg, name } = resolveArgs(args);
+    for (const hook of ctx.lifecycle.filterHooks(
+        ctx.lifecycle._hooks[name] || [],
+        // 无 thisArg 时为 null（与 cordis dispatch 的取参逻辑一致，其内部以 ?. 兼容）
+        thisArg as object | undefined,
+    )) {
+        const result = hook.callback.apply(thisArg, args);
+        args[0] = result;
+    }
+    return args[0];
 }

@@ -6,9 +6,9 @@ Koishi 的请求代理支持，为全部 `ctx.http` 请求提供统一的代理�
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `proxyAgent` | string | - | 默认代理服务器地址（http / https / socks），所有未单独指定代理的请求经此转发 |
+| 字段         | 类型   | 默认值 | 说明                                                                         |
+| ------------ | ------ | ------ | ---------------------------------------------------------------------------- |
+| `proxyAgent` | string | -      | 默认代理服务器地址（http / https / socks），所有未单独指定代理的请求经此转发 |
 
 ## 用法
 
@@ -18,8 +18,8 @@ bun add @koishi-ce/plugin-proxy-agent
 
 ```yaml
 plugins:
-  proxy-agent:
-    proxyAgent: "http://127.0.0.1:7890"
+    proxy-agent:
+        proxyAgent: "http://127.0.0.1:7890"
 ```
 
 启用后 `ctx.http` 的请求默认走配置的代理；单次请求仍可通过 `proxyAgent` 选项覆盖（包括传空串禁用）。
@@ -36,9 +36,9 @@ Proxy agent support for Koishi, providing a unified proxy default for all `ctx.h
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `proxyAgent` | string | - | Default proxy server (http / https / socks) for requests that do not specify their own |
+| Field        | Type   | Default | Description                                                                            |
+| ------------ | ------ | ------- | -------------------------------------------------------------------------------------- |
+| `proxyAgent` | string | -       | Default proxy server (http / https / socks) for requests that do not specify their own |
 
 ## Usage
 
@@ -48,8 +48,8 @@ bun add @koishi-ce/plugin-proxy-agent
 
 ```yaml
 plugins:
-  proxy-agent:
-    proxyAgent: "http://127.0.0.1:7890"
+    proxy-agent:
+        proxyAgent: "http://127.0.0.1:7890"
 ```
 
 Once enabled, `ctx.http` requests go through the configured proxy by default; individual requests may still override it via the `proxyAgent` option (an empty string disables the proxy).

@@ -3,9 +3,9 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 insight:
-  title: Dependency Graph
-  plugin: "Plugin: {0}"
-  services: "Provides services: {0}"
-  linkService: Service
-  linkInvoke: Invocation
-  linkText: "{0}: {1} → {2}"
+    title: Dependency Graph
+    plugin: "Plugin: {0}"
+    services: "Provides services: {0}"
+    linkService: Service
+    linkInvoke: Invocation
+    linkText: "{0}: {1} → {2}"

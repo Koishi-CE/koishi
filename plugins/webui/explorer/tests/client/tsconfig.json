@@ -2,17 +2,15 @@
 // extends tsconfig.client 取得 DOM / Vue 类型；paths 必须内联——Bun 测试运行时只认本文件
 // 直接声明的 paths（不跟随 extends），映射目标按原 client/tsconfig.json 等比例改写。
 {
-	"extends": "../../../../../tsconfig.client",
-	"include": ["."],
-	"compilerOptions": {
-		"paths": {
-			"vue": [
-				"../../../../../packages/web/client/node_modules/vue"
-			],
-			"@koishi-ce/client": [
-				"../../../../../packages/web/client/src/index.ts"
-			]
-		},
-		"types": ["bun"]
-	}
+    "extends": "../../../../../tsconfig.client",
+    "include": ["."],
+    "compilerOptions": {
+        "paths": {
+            "vue": ["../../../../../packages/web/client/node_modules/vue"],
+            "@koishi-ce/client": [
+                "../../../../../packages/web/client/src/index.ts"
+            ]
+        },
+        "types": ["bun"]
+    }
 }

@@ -12,13 +12,13 @@ import type { Context } from "@koishi-ce/client";
 import Home from "./home.vue";
 
 export default function (ctx: Context) {
-	ctx.page({
-		id: "home",
-		path: "/",
-		// name 传 getter：渲染层解析（MaybeRefOrGetter），随界面语言切换
-		name: () => ctx.$i18n.t("pages.home"),
-		icon: "activity:home",
-		order: 1000,
-		component: Home,
-	});
+    ctx.page({
+        id: "home",
+        path: "/",
+        // name 传 getter：渲染层解析（MaybeRefOrGetter），随界面语言切换
+        name: () => ctx.$i18n.t("pages.home"),
+        icon: "activity:home",
+        order: 1000,
+        component: Home,
+    });
 }

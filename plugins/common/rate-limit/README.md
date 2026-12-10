@@ -6,10 +6,10 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `usage [key] [value:posint]` | 1 | 调用次数信息，`-s, --set` 设置调用次数、`-c, --clear` 清空调用次数（两个选项均需权限 4） |
-| `timer [key] [value:date]` | 1 | 定时器信息，`-s, --set` 设置定时器、`-c, --clear` 清空定时器（两个选项均需权限 4） |
+| 指令                         | 权限 | 说明                                                                                     |
+| ---------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| `usage [key] [value:posint]` | 1    | 调用次数信息，`-s, --set` 设置调用次数、`-c, --clear` 清空调用次数（两个选项均需权限 4） |
+| `timer [key] [value:date]`   | 1    | 定时器信息，`-s, --set` 设置定时器、`-c, --clear` 清空定时器（两个选项均需权限 4）       |
 
 - 两个指令不带参数时列出当前用户的全部计数 / 生效中的定时器，带 `key` 时查询对应条目。
 
@@ -19,17 +19,17 @@
 
 ### 指令配置
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `usageName` | string | 取指令名（`.` 换 `:`） | 调用次数的标识符 |
-| `maxUsage` | 计算属性 number | `0` | 每天的调用次数上限，`0` 表示不限制 |
-| `minInterval` | 计算属性 number | `0` | 连续调用的最小间隔（毫秒），`0` 表示不限制 |
-| `bypassAuthority` | 计算属性 number | — | 已废弃，建议改用过滤器放行高权限用户（未注册进控制台 schema，仅手工配置生效） |
+| 字段              | 类型            | 默认值                 | 说明                                                                          |
+| ----------------- | --------------- | ---------------------- | ----------------------------------------------------------------------------- |
+| `usageName`       | string          | 取指令名（`.` 换 `:`） | 调用次数的标识符                                                              |
+| `maxUsage`        | 计算属性 number | `0`                    | 每天的调用次数上限，`0` 表示不限制                                            |
+| `minInterval`     | 计算属性 number | `0`                    | 连续调用的最小间隔（毫秒），`0` 表示不限制                                    |
+| `bypassAuthority` | 计算属性 number | —                      | 已废弃，建议改用过滤器放行高权限用户（未注册进控制台 schema，仅手工配置生效） |
 
 ### 选项配置
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
+| 字段       | 类型    | 默认值  | 说明           |
+| ---------- | ------- | ------- | -------------- |
 | `notUsage` | boolean | `false` | 不计入调用次数 |
 
 ## 用法
@@ -42,7 +42,7 @@ bun add @koishi-ce/plugin-rate-limit
 
 ```yaml
 plugins:
-  rate-limit: {}
+    rate-limit: {}
 ```
 
 启用后即可在任意指令上配置 `maxUsage` 或 `minInterval`，例如给 `echo` 指令设置每日 10 次上限。
@@ -66,10 +66,10 @@ A command rate-limit plugin, ported from `packages/rate-limit` of the upstream [
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `usage [key] [value:posint]` | 1 | Usage info; `-s, --set` sets and `-c, --clear` clears usage counters (both options require authority 4) |
-| `timer [key] [value:date]` | 1 | Timer info; `-s, --set` sets and `-c, --clear` clears timers (both options require authority 4) |
+| Command                      | Authority | Description                                                                                             |
+| ---------------------------- | --------- | ------------------------------------------------------------------------------------------------------- |
+| `usage [key] [value:posint]` | 1         | Usage info; `-s, --set` sets and `-c, --clear` clears usage counters (both options require authority 4) |
+| `timer [key] [value:date]`   | 1         | Timer info; `-s, --set` sets and `-c, --clear` clears timers (both options require authority 4)         |
 
 - Without arguments both commands list all counters / active timers of the current user; with a `key` they query the matching entry.
 
@@ -79,17 +79,17 @@ The plugin itself has no configuration. Once enabled, the following fields appea
 
 ### Command Config
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `usageName` | string | command name (`.` replaced by `:`) | Identifier for usage counting |
-| `maxUsage` | computed number | `0` | Daily usage cap; `0` means unlimited |
-| `minInterval` | computed number | `0` | Minimum interval between calls in ms; `0` means unlimited |
-| `bypassAuthority` | computed number | — | Deprecated; use a filter to exempt high-authority users instead (not registered in the console schema; manual configuration only) |
+| Field             | Type            | Default                            | Description                                                                                                                       |
+| ----------------- | --------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `usageName`       | string          | command name (`.` replaced by `:`) | Identifier for usage counting                                                                                                     |
+| `maxUsage`        | computed number | `0`                                | Daily usage cap; `0` means unlimited                                                                                              |
+| `minInterval`     | computed number | `0`                                | Minimum interval between calls in ms; `0` means unlimited                                                                         |
+| `bypassAuthority` | computed number | —                                  | Deprecated; use a filter to exempt high-authority users instead (not registered in the console schema; manual configuration only) |
 
 ### Option Config
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
+| Field      | Type    | Default | Description           |
+| ---------- | ------- | ------- | --------------------- |
 | `notUsage` | boolean | `false` | Do not count as usage |
 
 ## Usage
@@ -102,7 +102,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  rate-limit: {}
+    rate-limit: {}
 ```
 
 After that, configure `maxUsage` or `minInterval` on any command, e.g. a daily cap of 10 for `echo`.

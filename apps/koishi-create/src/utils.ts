@@ -17,38 +17,33 @@ import { join } from "node:path";
  * 本 CLI 自身以 bun 为运行时（bin shebang），能执行即已具备 bun 环境。
  */
 export function detectAgent(): string {
-	const ua = Bun.env["npm_config_user_agent"] ?? "";
-	if (ua.startsWith("yarn")) return "yarn";
-	if (ua.startsWith("pnpm")) return "pnpm";
-	return "bun";
+    const ua = Bun.env["npm_config_user_agent"] ?? "";
+    if (ua.startsWith("yarn")) return "yarn";
+    if (ua.startsWith("pnpm")) return "pnpm";
+    return "bun";
 }
 
 /** 静默执行命令探测其是否可用（如 git --version），失败即视为不可用 */
 export function supports(command: readonly string[]) {
-	return Bun.spawnSync({
-		cmd: [...command],
-		stdout: "ignore",
-		stderr: "ignore",
-	}).success;
+    return Bun.spawnSync({
+        cmd: [...command],
+        stdout: "ignore",
+        stderr: "ignore",
+    }).success;
 }
 
 /** 读 git 全局配置单项（读不到 → 空串） */
 export function gitConfig(key: string): string {
-	const res = Bun.spawnSync([
-		"git",
-		"config",
-		"--get",
-		key,
-	]);
-	return res.success ? res.stdout.toString().trim() : "";
+    const res = Bun.spawnSync(["git", "config", "--get", key]);
+    return res.success ? res.stdout.toString().trim() : "";
 }
 
 /** 递归清空目录内容（目录本身保留）。 */
 export function emptyDir(root: string) {
-	for (const file of readdirSync(root)) {
-		rmSync(join(root, file), {
-			recursive: true,
-			force: true,
-		});
-	}
+    for (const file of readdirSync(root)) {
+        rmSync(join(root, file), {
+            recursive: true,
+            force: true,
+        });
+    }
 }

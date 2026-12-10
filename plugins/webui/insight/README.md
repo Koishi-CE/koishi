@@ -7,12 +7,12 @@
 ## 功能与页面
 
 - 「依赖图」页面：路由 `/graph`（order 550），用力导向图渲染当前运行时：
-  - 实线边表示插件调用 / fork 关系；
-  - 虚线边表示服务注入（必需依赖）关系。
+    - 实线边表示插件调用 / fork 关系；
+    - 虚线边表示服务注入（必需依赖）关系。
 - 节点属性：
-  - `weight`：取该 scope 的 disposables 数量，影响节点视觉权重；
-  - `isGroup` / `isRoot`：分组节点与根应用（App）标记；
-  - `services`：该节点上下文中注册的服务名列表。
+    - `weight`：取该 scope 的 disposables 数量，影响节点视觉权重；
+    - `isGroup` / `isRoot`：分组节点与根应用（App）标记；
+    - `services`：该节点上下文中注册的服务名列表。
 - 完全可复用、部分可复用与不可复用三类插件按不同的连线形态区分展示。
 
 ## 配置项
@@ -31,7 +31,7 @@ bun add @koishi-ce/plugin-insight
 
 ```yaml
 plugins:
-  insight: {}
+    insight: {}
 ```
 
 ## 备注
@@ -52,8 +52,8 @@ Plugin dependency graph plugin, ported from `plugins/insight` of the upstream [k
 ## Features and Pages
 
 - "Dependency Graph" page: route `/graph` (order 550), a force-directed graph of the current runtime:
-  - Solid edges: plugin call / fork relations.
-  - Dashed edges: service injection (required dependencies).
+    - Solid edges: plugin call / fork relations.
+    - Dashed edges: service injection (required dependencies).
 - Node attributes: `weight` (number of disposables, affecting visual weight), `isGroup` / `isRoot` flags, and `services` (service names registered in that scope).
 - Fully reusable, partially reusable, and non-reusable plugins are drawn with distinct edge patterns.
 
@@ -73,7 +73,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  insight: {}
+    insight: {}
 ```
 
 ## Notes

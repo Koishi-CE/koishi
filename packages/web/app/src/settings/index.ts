@@ -14,31 +14,31 @@ import Settings from "./settings.vue";
 import Theme from "./theme.vue";
 
 export default function (ctx: Context) {
-	ctx.page({
-		path: "/settings/:name*",
-		// name / title 传 getter：渲染层解析，随界面语言切换
-		name: () => ctx.$i18n.t("pages.settings"),
-		icon: "activity:settings",
-		position: "bottom",
-		order: -100,
-		component: Settings,
-	});
+    ctx.page({
+        path: "/settings/:name*",
+        // name / title 传 getter：渲染层解析，随界面语言切换
+        name: () => ctx.$i18n.t("pages.settings"),
+        icon: "activity:settings",
+        position: "bottom",
+        order: -100,
+        component: Settings,
+    });
 
-	ctx.schema({
-		type: "string",
-		role: "theme",
-		component: Theme,
-	});
+    ctx.schema({
+        type: "string",
+        role: "theme",
+        component: Theme,
+    });
 
-	ctx.settings({
-		id: "status",
-		title: () => ctx.$i18n.t("settings.status"),
-		order: 800,
-	});
+    ctx.settings({
+        id: "status",
+        title: () => ctx.$i18n.t("settings.status"),
+        order: 800,
+    });
 
-	// ctx.settings({
-	//   id: 'activity',
-	//   title: '活动栏设置',
-	//   order: 800,
-	// })
+    // ctx.settings({
+    //   id: 'activity',
+    //   title: '活动栏设置',
+    //   order: 800,
+    // })
 }

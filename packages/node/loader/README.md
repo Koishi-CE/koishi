@@ -36,7 +36,7 @@ Koishi 的配置文件驱动插件加载器，移植自上游 [koishijs/koishi](
 import NodeLoader from "@koishi-ce/loader";
 
 const loader = new NodeLoader();
-await loader.init();            // 可传入配置文件名，缺省自动探测
+await loader.init(); // 可传入配置文件名，缺省自动探测
 const app = await loader.createApp();
 await app.start();
 ```
@@ -73,7 +73,7 @@ Normally invoked by `koishi start` of `@koishi-ce/koishi`. Programmatically:
 import NodeLoader from "@koishi-ce/loader";
 
 const loader = new NodeLoader();
-await loader.init();            // an optional config filename, auto-detected by default
+await loader.init(); // an optional config filename, auto-detected by default
 const app = await loader.createApp();
 await app.start();
 ```

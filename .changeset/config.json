@@ -1,18 +1,18 @@
 {
-	"$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
-	"changelog": ["@changesets/cli/changelog", null],
-	"commit": false,
-	"fixed": [],
-	"linked": [],
-	"access": "public",
-	"baseBranch": "main",
-	"updateInternalDependents": "out-of-band",
-	"bumpVersionsWithWorkspaceProtocolOnly": true,
-	"ignore": [
-		"koishi",
-		"@koishi-ce/koishi-shim",
-		"@koishi-ce/console-shim",
-		"@koishi-ce/client-shim",
-		"@koishi-ce/components-shim"
-	]
+    "$schema": "https://unpkg.com/@changesets/config@3.1.1/schema.json",
+    "changelog": ["@changesets/cli/changelog", null],
+    "commit": false,
+    "fixed": [],
+    "linked": [],
+    "access": "public",
+    "baseBranch": "main",
+    "updateInternalDependents": "out-of-band",
+    "bumpVersionsWithWorkspaceProtocolOnly": true,
+    "ignore": [
+        "koishi",
+        "@koishi-ce/koishi-shim",
+        "@koishi-ce/console-shim",
+        "@koishi-ce/client-shim",
+        "@koishi-ce/components-shim"
+    ]
 }

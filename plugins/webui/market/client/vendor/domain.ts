@@ -10,79 +10,72 @@ import type { SearchObject } from "@koishi-ce/registry";
 import type { Dict } from "cosmokit";
 import type { InjectionKey } from "vue";
 
-const aWeekAgo = new Date(
-	Date.now() - 1000 * 3600 * 24 * 7,
-).toISOString();
+const aWeekAgo = new Date(Date.now() - 1000 * 3600 * 24 * 7).toISOString();
 
 export interface Badge {
-	query: string;
-	negate: string;
-	hidden?(
-		config: MarketConfig,
-		type: "card" | "filter",
-	): boolean;
+    query: string;
+    negate: string;
+    hidden?(config: MarketConfig, type: "card" | "filter"): boolean;
 }
 
 export const badges: Dict<Badge> = {
-	installed: {
-		query: "is:installed",
-		negate: "not:installed",
-		hidden(config, type) {
-			return !config.installed || type === "card";
-		},
-	},
-	verified: {
-		query: "is:verified",
-		negate: "not:verified",
-	},
-	insecure: {
-		query: "is:insecure",
-		negate: "not:insecure",
-	},
-	preview: {
-		query: "is:preview",
-		negate: "not:preview",
-	},
-	portable: {
-		query: "is:portable",
-		negate: "not:portable",
-		hidden(config, type) {
-			return !config.portable || type === "card";
-		},
-	},
-	newborn: {
-		query: `created:>${aWeekAgo}`,
-		negate: `created:<${aWeekAgo}`,
-	},
+    installed: {
+        query: "is:installed",
+        negate: "not:installed",
+        hidden(config, type) {
+            return !config.installed || type === "card";
+        },
+    },
+    verified: {
+        query: "is:verified",
+        negate: "not:verified",
+    },
+    insecure: {
+        query: "is:insecure",
+        negate: "not:insecure",
+    },
+    preview: {
+        query: "is:preview",
+        negate: "not:preview",
+    },
+    portable: {
+        query: "is:portable",
+        negate: "not:portable",
+        hidden(config, type) {
+            return !config.portable || type === "card";
+        },
+    },
+    newborn: {
+        query: `created:>${aWeekAgo}`,
+        negate: `created:<${aWeekAgo}`,
+    },
 };
 
 export const categories = [
-	"adapter",
-	"general",
-	"extension",
-	"webui",
-	"manage",
-	"preset",
-	"image",
-	"media",
-	"tool",
-	"life",
-	"ai",
-	"meme",
-	"game",
-	"gametool",
+    "adapter",
+    "general",
+    "extension",
+    "webui",
+    "manage",
+    "preset",
+    "image",
+    "media",
+    "tool",
+    "life",
+    "ai",
+    "meme",
+    "game",
+    "gametool",
 ];
 
 export function resolveCategory(name?: string) {
-	if (name && categories.includes(name)) return name;
-	return "other";
+    if (name && categories.includes(name)) return name;
+    return "other";
 }
 
 export interface MarketConfig {
-	installed?(data: SearchObject): boolean;
-	portable?: boolean;
+    installed?(data: SearchObject): boolean;
+    portable?: boolean;
 }
 
-export const kConfig = Symbol(
-	"market.config",
-) as InjectionKey<MarketConfig>;
+export const kConfig = Symbol("market.config") as InjectionKey<MarketConfig>;

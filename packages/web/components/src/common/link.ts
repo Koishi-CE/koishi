@@ -14,33 +14,30 @@ import { useContext } from "../core/injection";
  * 以页面名称作为链接文案。
  */
 export const KActivityLink = defineComponent({
-	props: {
-		/** 目标 activity 的 id */
-		id: String,
-	},
-	setup(props, { slots }) {
-		const ctx = useContext();
-		return () => {
-			const activity = props.id
-				? ctx.$router.pages[props.id]
-				: undefined;
-			return h(
-				RouterLink,
-				{
-					// /:.+/ 去掉路径中的动态参数段，得到可直接访问的静态前缀
-					to: (ctx.$router.cache[activity?.id ?? ""] ||
-						activity?.path.replace(/:.+/, "")) as string,
-				},
-				{
-					default: () =>
-						slots["default"]?.() ?? activity?.name,
-				},
-			);
-		};
-	},
+    props: {
+        /** 目标 activity 的 id */
+        id: String,
+    },
+    setup(props, { slots }) {
+        const ctx = useContext();
+        return () => {
+            const activity = props.id ? ctx.$router.pages[props.id] : undefined;
+            return h(
+                RouterLink,
+                {
+                    // /:.+/ 去掉路径中的动态参数段，得到可直接访问的静态前缀
+                    to: (ctx.$router.cache[activity?.id ?? ""] ||
+                        activity?.path.replace(/:.+/, "")) as string,
+                },
+                {
+                    default: () => slots["default"]?.() ?? activity?.name,
+                },
+            );
+        };
+    },
 });
 
 /** 注册全局组件 k-activity-link */
 export default function (app: App) {
-	app.component("k-activity-link", KActivityLink);
+    app.component("k-activity-link", KActivityLink);
 }

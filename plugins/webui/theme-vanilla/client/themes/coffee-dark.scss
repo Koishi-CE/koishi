@@ -2,11 +2,11 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-@use './mixins.scss' as *;
+@use "./mixins.scss" as *;
 
 :root,
 .theme-root {
-    &[theme=coffee-dark] {
+    &[theme="coffee-dark"] {
         --bg1: #231F1E;
         --bg2: #262120;
         --bg3: #292423;
@@ -21,7 +21,7 @@
         --k-color-border-light: #47342F;
         --k-color-divider: #181615;
 
-        @include apply-color(primary, #F09176);
+        @include apply-color(primary, #f09176);
         // @include apply-color(secondary, #6EDDD6);
 
         // explorer 编辑器（CodeMirror）的选区与搜索高亮：本主题底色偏暖，

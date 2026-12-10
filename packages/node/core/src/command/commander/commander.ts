@@ -16,15 +16,15 @@ import { CommanderRegister } from "./register.ts";
 import { setupCommander } from "./setup.ts";
 
 export class Commander extends CommanderRegister {
-	constructor(ctx: Context, config: Commander.Config = {}) {
-		super();
-		this.ctx = ctx;
-		this.config = config;
-		setupCommander(this, ctx);
-	}
+    constructor(ctx: Context, config: Commander.Config = {}) {
+        super();
+        this.ctx = ctx;
+        this.config = config;
+        setupCommander(this, ctx);
+    }
 }
 
 export namespace Commander {
-	/** 命令服务配置（App 层传入） */
-	export interface Config extends CommanderConfig {}
+    /** 命令服务配置（App 层传入） */
+    export interface Config extends CommanderConfig {}
 }

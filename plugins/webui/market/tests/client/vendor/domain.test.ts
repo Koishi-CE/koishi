@@ -7,29 +7,29 @@
 
 import { describe, expect, test } from "bun:test";
 import {
-	badges,
-	categories,
-	resolveCategory,
+    badges,
+    categories,
+    resolveCategory,
 } from "../../../client/vendor/domain.ts";
 
 describe("resolveCategory", () => {
-	test("已知分类透传，未知兜底 other", () => {
-		expect(resolveCategory("adapter")).toBe("adapter");
-		expect(resolveCategory("nonexistent")).toBe("other");
-		expect(resolveCategory(undefined)).toBe("other");
-	});
+    test("已知分类透传，未知兜底 other", () => {
+        expect(resolveCategory("adapter")).toBe("adapter");
+        expect(resolveCategory("nonexistent")).toBe("other");
+        expect(resolveCategory(undefined)).toBe("other");
+    });
 });
 
 describe("公共面锁定", () => {
-	test("badges / categories 键序即筛选面板展示序，防误改名", () => {
-		expect(Object.keys(badges)).toEqual([
-			"installed",
-			"verified",
-			"insecure",
-			"preview",
-			"portable",
-			"newborn",
-		]);
-		expect(categories).toHaveLength(14);
-	});
+    test("badges / categories 键序即筛选面板展示序，防误改名", () => {
+        expect(Object.keys(badges)).toEqual([
+            "installed",
+            "verified",
+            "insecure",
+            "preview",
+            "portable",
+            "newborn",
+        ]);
+        expect(categories).toHaveLength(14);
+    });
 });

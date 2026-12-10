@@ -52,9 +52,9 @@ npm 的暂存发布（staged publishing）会在版本公开前插入人工批�
 - **症状**：`npm error code E409` + `Cannot publish over previously staged version "<version>"`，发布链在该包中断（后续包均未发布）。
 - **为何重跑也是错**：暂存版本**不出现在 registry 的 versions 列表**里，`release publish` / `release status` 的比对（`fetchPublishedVersions`）看不到它，于是每次重跑都重新尝试同一版本，每次都 409——这种情形下重跑**不幂等**。
 - **处置（三选一）**：
-  1. npmjs.com → **Staged Packages** 标签页 → 对目标版本 **Approve**（转为正式发布）或 **Reject**（丢弃后重发）；
-  2. npm CLI ≥ 11.15：`npm stage list` / `npm stage view <stage-id>` / `npm stage approve <stage-id>` / `npm stage reject <stage-id>`（npm 11.13 及更早无此子命令）；
-  3. 不处理暂存版本，直接 bump 一个补丁版本重发（旧的暂存版本勿再尝试同版本发布）。
+    1. npmjs.com → **Staged Packages** 标签页 → 对目标版本 **Approve**（转为正式发布）或 **Reject**（丢弃后重发）；
+    2. npm CLI ≥ 11.15：`npm stage list` / `npm stage view <stage-id>` / `npm stage approve <stage-id>` / `npm stage reject <stage-id>`（npm 11.13 及更早无此子命令）；
+    3. 不处理暂存版本，直接 bump 一个补丁版本重发（旧的暂存版本勿再尝试同版本发布）。
 - **同批其余包**：发布链逐包串行，中断点之后的包尚未发布——先在网页 / CLI 处理掉阻断版本（或让它变为已发布），再用 `bun run release publish --only <包名,逗号分隔>` 补发。发布链在失败时会打印这套指引。
 - **排查提示**：`bun run release status` 的比对同样看不见暂存版本，不要据它判断「该版本已发布」；版本是否真的上线以 `npm view <包名> versions --json` 与 npmjs.com 页面为准。
 
@@ -72,11 +72,11 @@ npm 的暂存发布（staged publishing）会在版本公开前插入人工批�
 
 `workflow_dispatch` 另带一个 `skip-version` 布尔输入：changeset 一旦被消费，重跑就再也走不到 publish（version 环无条目可消费 → `changed=false` → publish 被跳过），此时置 `skip-version=true` 可跳过 version 环、直接构建当前 main 并交给 publish，由 registry 比对决定哪些版本真的需要发（已发布的自动跳过）。它不改变审批语义——publish 依旧卡在 `environment: release`。
 
-| job | 职责 | 权限 |
-| --- | --- | --- |
-| `prepare` | `release version --commit` → `release build` → `release test` → 用 GitHub App token 推送版本提交 → 打包 artifact | `contents: write`，**无** `id-token` |
-| `publish` | 解包 artifact → `release publish`（逐包 npm publish） | `id-token: write` + `environment: release` 审批，**无** `contents: write` |
-| `tag` | 每批打 `release/<日期>-<序号>` 轻量 tag；该兼容线首次出现时另打 `milestone/<major>.<minor>` 并建 draft Release | `contents: write`，**无** `id-token` |
+| job       | 职责                                                                                                             | 权限                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `prepare` | `release version --commit` → `release build` → `release test` → 用 GitHub App token 推送版本提交 → 打包 artifact | `contents: write`，**无** `id-token`                                      |
+| `publish` | 解包 artifact → `release publish`（逐包 npm publish）                                                            | `id-token: write` + `environment: release` 审批，**无** `contents: write` |
+| `tag`     | 每批打 `release/<日期>-<序号>` 轻量 tag；该兼容线首次出现时另打 `milestone/<major>.<minor>` 并建 draft Release   | `contents: write`，**无** `id-token`                                      |
 
 设计约束：
 
@@ -88,13 +88,13 @@ npm 的暂存发布（staged publishing）会在版本公开前插入人工批�
 - **artifact 的 retention 必须长于「等人工审批」**：`publish` 的产物来自 `prepare` 上传的 artifact（`release-workspace`），而审批什么时候点没人能保证。原写 `retention-days: 1`，2026-10-07 那次发布等到次日才获批（run 37633548554，`prepare` 完成 14:04Z 到 `publish` 开始 15:10Z 间隔约 25 小时），产物在审批通过前已过期，`publish` 第一步 `download-artifact` 直接 `Unable to download artifact(s): Artifact not found`——版本提交已进 main 而包一个没发，只能走 `skip-version` 补发（输入说明见本节上文，操作路径见 §7.3）。现定为 30 天（= 仓库默认，Settings → Actions → Artifact and log retention，上限 90）。**排查「publish 失败但 prepare 全绿」时，先对照审批时间与产物的 `expires_at`**（`gh api /repos/Koishi-CE/koishi/actions/runs/<run-id>/artifacts`）。
 - **publish 升级 npm 必须走用户级 prefix**：runner 的 npm 是系统级安装（`/usr/local`，属 root），`npm install -g npm@11` 会因写 `/usr/local/share/man/man5` 而 EACCES——2026-09-27 首次跑通 `prepare` 后 publish 即死在这一步（run 36331787266，此前 `publish` 从未真正执行过）。现改为 `npm install -g npm@11 --prefix "$HOME/.npm-global"` 并把该 bin 写进 `GITHUB_PATH`（后者只对后续步骤生效，故安装与写 PATH 必须在同一步）。
 - **publish 报 `ENEEDAUTH need auth` ≠ 没登录**：OIDC 模式下 npm 用 GitHub 的 id_token 换**包级**发布 token（`npm/lib/utils/oidc.js` 的 `/-/npm/v1/oidc/token/exchange/package/<包名>`），而该文件**每个失败分支都只写 `log.verbose`**，随后静默退回「无凭证发布」，registry 才回 ENEEDAUTH——线上日志里一句原因都没有，极易被误读成「npm 登录态丢了」或「token 被人撤了」。2026-10-13 的 run 38395363229 即此：`prepare` 全绿，55 秒后 publish 死在发布序**第一个**包 `@koishi-ce/plugin-console@1.4.2`，报错只有 `need auth`，而发布链打的 E409（暂存区）提示与该故障毫无关系。处置：
-  - publish step 现已设 `NPM_CONFIG_LOGLEVEL=verbose`（见 §7.4 末条），重跑即会打印 npm 的真实报错：`oidc Failed token exchange request with body message: …`（交换被拒 → 信任配置或 claims 不符）或 `oidc Failed to fetch id_token from GitHub: …`（id_token 取不到）。必要时也可读 runner 上的 `/home/runner/.npm/_logs/*.log`——npm 的 debug 文件记录全部级别，含 `verbose` / `silly`。
-  - **按包核对信任配置**：`@koishi-ce/plugin-console` 的 latest（1.4.1，09-25）由人工本机发布、无 provenance，从未经 CI 通道发过；同批的 `plugin-market` 则是 09-28 由 CI 发布并带 provenance。信任配置是**逐包**对象，缺一个就只卡一个包，且卡在它第一次经 CI 发布的时候。
-  - **2026-10-17 实证（run 39008703163）**：开启 verbose 后重跑，日志给出完整链条——`npm http fetch GET …/idtoken/…?audience=npm%3Aregistry.npmjs.org 200`（id_token 取到，权限无误），紧接着 `npm http fetch POST 404 https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@koishi-ce%2fplugin-console`，npm 的 `oidc` 消息为 `Failed token exchange request with body message: OIDC token exchange error - package not found`。**「package not found」不是包不存在，而是该包在 registry 侧没有与本工作流匹配的信任配置**（已存在但与 claims 不符时，registry 同样按「查不到」回应，不区分）。修法见 §7.4 第 5 条。
-  - **同日同形态再犯（run 39013464620，PR #64 合并后）**：`@koishi-ce/console-builder@1.0.5` 正常发出，紧接着 `@koishi-ce/plugin-admin@1.1.3` 换 token 404 并中断，让同批另外 13 个包全部卡住。根因不只是「没配」：npm 新建的信任配置 **2 天内不完成首次发布就失效**（§7.4 第 5 条），所以提前配好的那批包一旦跨过发布窗口就集体作废；而发布链又在首个失败处中断，一轮只能撞出一个缺口。现在 publish 环会在发包前做预检（§7.4 第 6 条）：缺配置一次列全，且一个包都不发。
+    - publish step 现已设 `NPM_CONFIG_LOGLEVEL=verbose`（见 §7.4 末条），重跑即会打印 npm 的真实报错：`oidc Failed token exchange request with body message: …`（交换被拒 → 信任配置或 claims 不符）或 `oidc Failed to fetch id_token from GitHub: …`（id_token 取不到）。必要时也可读 runner 上的 `/home/runner/.npm/_logs/*.log`——npm 的 debug 文件记录全部级别，含 `verbose` / `silly`。
+    - **按包核对信任配置**：`@koishi-ce/plugin-console` 的 latest（1.4.1，09-25）由人工本机发布、无 provenance，从未经 CI 通道发过；同批的 `plugin-market` 则是 09-28 由 CI 发布并带 provenance。信任配置是**逐包**对象，缺一个就只卡一个包，且卡在它第一次经 CI 发布的时候。
+    - **2026-10-17 实证（run 39008703163）**：开启 verbose 后重跑，日志给出完整链条——`npm http fetch GET …/idtoken/…?audience=npm%3Aregistry.npmjs.org 200`（id_token 取到，权限无误），紧接着 `npm http fetch POST 404 https://registry.npmjs.org/-/npm/v1/oidc/token/exchange/package/@koishi-ce%2fplugin-console`，npm 的 `oidc` 消息为 `Failed token exchange request with body message: OIDC token exchange error - package not found`。**「package not found」不是包不存在，而是该包在 registry 侧没有与本工作流匹配的信任配置**（已存在但与 claims 不符时，registry 同样按「查不到」回应，不区分）。修法见 §7.4 第 5 条。
+    - **同日同形态再犯（run 39013464620，PR #64 合并后）**：`@koishi-ce/console-builder@1.0.5` 正常发出，紧接着 `@koishi-ce/plugin-admin@1.1.3` 换 token 404 并中断，让同批另外 13 个包全部卡住。根因不只是「没配」：npm 新建的信任配置 **2 天内不完成首次发布就失效**（§7.4 第 5 条），所以提前配好的那批包一旦跨过发布窗口就集体作废；而发布链又在首个失败处中断，一轮只能撞出一个缺口。现在 publish 环会在发包前做预检（§7.4 第 6 条）：缺配置一次列全，且一个包都不发。
 - **tag 分两类，回答的是两个不同问题**：
-  - `release/<YYYY.MM.DD>-<序号>`：**每批发布一个**，轻量 tag、不建 Release。本仓是 53 条独立版本线的 monorepo，没有整仓版本号——这类 tag 只回答「npm 上这套版本对应哪棵树」，故打在 `prepare` 输出的版本提交 SHA 上。日期按 Asia/Shanghai 取版本提交的 committer 时间，序号取同日最大值 +1：2026-09-14 至 10-25 的 27 个发布提交里单日最多 4 个，纯日期必撞。同一提交已有批次 tag 时跳过（tag job 重跑幂等）。
-  - `milestone/<major>.<minor>`：**该兼容线首次出现时**打 annotated tag 并建 draft Release，跟 core 的 major.minor 走——它正是插件 peer（`^1.0.0`）的兼容边界，频率是几条/年，适合放 GitHub Releases 页面。1.1 线由历史遗留的 `v1.1.5` / `v1.1.8` 代表（按 core 完整版本打的、已 immutable），故不补 `milestone/1.1`；判据在 `prepare`：`milestone/<线>` 或 `v<线>.*` 任一存在即不建。
+    - `release/<YYYY.MM.DD>-<序号>`：**每批发布一个**，轻量 tag、不建 Release。本仓是 53 条独立版本线的 monorepo，没有整仓版本号——这类 tag 只回答「npm 上这套版本对应哪棵树」，故打在 `prepare` 输出的版本提交 SHA 上。日期按 Asia/Shanghai 取版本提交的 committer 时间，序号取同日最大值 +1：2026-09-14 至 10-25 的 27 个发布提交里单日最多 4 个，纯日期必撞。同一提交已有批次 tag 时跳过（tag job 重跑幂等）。
+    - `milestone/<major>.<minor>`：**该兼容线首次出现时**打 annotated tag 并建 draft Release，跟 core 的 major.minor 走——它正是插件 peer（`^1.0.0`）的兼容边界，频率是几条/年，适合放 GitHub Releases 页面。1.1 线由历史遗留的 `v1.1.5` / `v1.1.8` 代表（按 core 完整版本打的、已 immutable），故不补 `milestone/1.1`；判据在 `prepare`：`milestone/<线>` 或 `v<线>.*` 任一存在即不建。
 - **为什么不再按 core 完整版本打整仓 tag**：`v1.1.8`（及更早的 `v1.1.5`）把 `@koishi-ce/core` 一个包的版本说成了整仓版本——`plugin-market@1.4.5` 与它没有对应关系；而 27 个发布提交里只有 3 个升了 core，另外 24 批在旧规则下根本没有 tag 可打。里程碑只保留「线」的语义，批次 tag 承担溯源；两个旧 tag 保留为历史，不再新增同类。
 - **`tag` 必须是独立 job，不能塞进 `publish`**：`publish` 已持 `id-token: write`，再给它 `contents: write` 就等于同一个 job 同时握着「发这 53 个包的任意版本」与「写仓库」两种能力；tag 环只需要后者。该 job 不 checkout、不 install、不构建，只用 `gh` / `jq` / `date` 与下载好的 artifact，攻击面限于「写 tag」。
 - **tag 指向版本提交 SHA，不指向 main 的 tip**：`publish` 可能等审批跨夜（见上一条事故里的 25 小时），期间 main 已前进；打 tip 会把 tag 指到一棵没有发布出去的树。`prepare` 输出 `commit` 供 `tag` job 使用。
@@ -126,30 +126,31 @@ npm 的信任配置把 `repository` / `workflow_ref.file` / `environment` 三个
 3. 主分支 ruleset 的 **bypass 名单里加入发布用的 GitHub App（模式 `Always` 或 `exempt`）**，否则 `prepare` job 推不上去——不能按「放行 GitHub Actions」来配，`GITHUB_TOKEN` 进不了该名单（见 §7.5）；
 4. 开启 `require_code_owner_review`；
 5. npm 侧各包的信任配置与上表一致：`repository=Koishi-CE/koishi`、`workflow_ref.file=release.yml`、`environment=release`、权限仅 `publish`（不含 stage publish，避免引入人工批准环节的暂存流程）。**逐包配置，非仓库级开关**。核对口径（2026-10-25 更新）：53 个包里 **49 个**的 latest 带 provenance（`_npmUser` 为 `GitHub Actions`），即其信任配置已被首次发布验证；**剩下 4 个是刻意留着的**——shim 四包（changesets `ignore`、版本冻结跟随上游线；2026-10-25 核查时上游 latest 恰与四包冻结版本一致，不存在可发的合法下一版），只在该包真正发版的那一轮才需要配置，提前配也活不过两天窗口。vendored 三包（`plugin-http` / `plugin-proxy-agent` / `plugin-server`，预编译产物）原同属此列，已于 2026-10-25 用 patch 清账轮验证（见下条），今后随正常 changeset 发版。自查：`npm view <包名> version` 拿 latest，再看 registry 元数据里该版本的 `dist.attestations`（有＝经 CI 首发验证过），或登录后 `npm trust list <包名>`（OIDC 运行里没有登录态，查不了）。
-   - **一次性清账**：若想让「全部包的配置都验证过」，只能用一个覆盖所有未验证包的 **patch changeset** 发一轮——2026-10-17 实际做过：27 个直接 bump，加上因内部依赖用 `workspace:*`（发出去是精确版本）而联动升版的 18 个依赖方，共 43 个包一轮发完。2026-10-25 复用同法清账 vendored 三包（连带其 `workspace:*` 消费方），此后未验证的只剩 shim 四包。代价是这批包各 +1 patch 且无功能变更；收益是验证过的配置长期有效，属一次性成本。
-   - **两天过期规则（最容易被忽略的一条）**：npm 文档「Trusted publisher configuration expiry」（2026-10-06 补记）——新建的信任配置必须在 **2 天内完成首次成功发布**，才算验证通过并绑定到仓库的不可变身份；逾期即失效，且失效记录**不可编辑**，只能 `npm trust revoke` 后重建。
-   - **所以不要提前把 53 个包一次配齐**：没在本批发布窗口里验证的配置，两天后全部作废，还会制造「明明配过却仍 404」的假象。正确姿势是**按批配置、配完当天就发**：以发布链列出的本批待发名单为准（本地可先 `bun run release status` 预览，OIDC 预检也会列出缺配置的那几个），只给这批建配置，并在 2 天内完成发布——`environment` 的审批也别拖过两天。
-   - 已在 CI 成功发布过的包不受影响：配置一旦被首次发布验证，长期有效。
-   - **补配置 / 重建**（本机 `npm login` 后，npm CLI 必须 ≥ 11.15——`permissions` 字段由 `--allow-publish` 生成，更早版本会被 registry 以 400 拒绝）：
+    - **一次性清账**：若想让「全部包的配置都验证过」，只能用一个覆盖所有未验证包的 **patch changeset** 发一轮——2026-10-17 实际做过：27 个直接 bump，加上因内部依赖用 `workspace:*`（发出去是精确版本）而联动升版的 18 个依赖方，共 43 个包一轮发完。2026-10-25 复用同法清账 vendored 三包（连带其 `workspace:*` 消费方），此后未验证的只剩 shim 四包。代价是这批包各 +1 patch 且无功能变更；收益是验证过的配置长期有效，属一次性成本。
+    - **两天过期规则（最容易被忽略的一条）**：npm 文档「Trusted publisher configuration expiry」（2026-10-06 补记）——新建的信任配置必须在 **2 天内完成首次成功发布**，才算验证通过并绑定到仓库的不可变身份；逾期即失效，且失效记录**不可编辑**，只能 `npm trust revoke` 后重建。
+    - **所以不要提前把 53 个包一次配齐**：没在本批发布窗口里验证的配置，两天后全部作废，还会制造「明明配过却仍 404」的假象。正确姿势是**按批配置、配完当天就发**：以发布链列出的本批待发名单为准（本地可先 `bun run release status` 预览，OIDC 预检也会列出缺配置的那几个），只给这批建配置，并在 2 天内完成发布——`environment` 的审批也别拖过两天。
+    - 已在 CI 成功发布过的包不受影响：配置一旦被首次发布验证，长期有效。
+    - **补配置 / 重建**（本机 `npm login` 后，npm CLI 必须 ≥ 11.15——`permissions` 字段由 `--allow-publish` 生成，更早版本会被 registry 以 400 拒绝）：
 
-     ```bash
-     npm trust list @koishi-ce/plugin-admin        # 有旧记录（含已过期）→ 先 revoke，没有则直接建
-     npm trust revoke @koishi-ce/plugin-admin --id=<id>
-     npm trust github @koishi-ce/plugin-admin \
-       --file release.yml --repo Koishi-CE/koishi --environment release --allow-publish --yes
-     npm trust list @koishi-ce/plugin-admin        # 核对三项 claim 与 permissions
-     ```
+        ```bash
+        npm trust list @koishi-ce/plugin-admin        # 有旧记录（含已过期）→ 先 revoke，没有则直接建
+        npm trust revoke @koishi-ce/plugin-admin --id=<id>
+        npm trust github @koishi-ce/plugin-admin \
+          --file release.yml --repo Koishi-CE/koishi --environment release --allow-publish --yes
+        npm trust list @koishi-ce/plugin-admin        # 核对三项 claim 与 permissions
+        ```
 
-     registry 每包只允许一条信任配置，没有 update 语义：过期或 claim 不符都只能 revoke 后重建。
-   - **按批补**（把 `$names` 换成发布链列出的包；每建一条都要在 2 天内发出去）：
+        registry 每包只允许一条信任配置，没有 update 语义：过期或 claim 不符都只能 revoke 后重建。
+    - **按批补**（把 `$names` 换成发布链列出的包；每建一条都要在 2 天内发出去）：
 
-     ```powershell
-     $names = @('@koishi-ce/plugin-admin', '@koishi-ce/plugin-analytics')
-     foreach ($n in $names) {
-       npm trust list $n   # 先看有没有旧记录：有（或已过期）就先 npm trust revoke $n --id <id>
-       npm trust github $n --file release.yml --repo Koishi-CE/koishi --environment release --allow-publish --yes
-     }
-     ```
+        ```powershell
+        $names = @('@koishi-ce/plugin-admin', '@koishi-ce/plugin-analytics')
+        foreach ($n in $names) {
+          npm trust list $n   # 先看有没有旧记录：有（或已过期）就先 npm trust revoke $n --id <id>
+          npm trust github $n --file release.yml --repo Koishi-CE/koishi --environment release --allow-publish --yes
+        }
+        ```
+
 6. **publish 环在真正发包前做 OIDC 信任预检**（`tooling/release/core/trust.ts`）：用 Actions 的 id_token 逐包换一次发布 token（只换不发，token 用完即弃、不落日志），换不到（404＝没配 / claim 不符 / 已过期）就**整批不发**，并列出名单与处置命令。这修的是旧行为「撞一个、停一个」：2026-10-13 死在 `plugin-console`，10-17 死在 `plugin-admin`，每轮只暴露一个缺口，而且中断前那半批已经推上 npm（`console-builder` 那回就独自发了出去，同批 13 个全卡住）。探测本身失联（非 404 的网络/5xx）只告警不拦截，避免把网络问题误判成配置问题。
 7. publish 步骤必须保留 `NPM_CONFIG_LOGLEVEL=verbose`：npm 的 OIDC 换 token 失败只写 `log.verbose`，退回无凭证发布后只剩一句 `ENEEDAUTH need auth`（机理与判例见 §7.1 末两条）。删掉它等于把这类故障重新变成「看不出原因」。
 

@@ -8,20 +8,20 @@
 // 上游改动按语义评估移植（见 docs/process/upstream.md）。
 
 export {
-	type Badge,
-	badges,
-	categories,
-	kConfig,
-	type MarketConfig,
-	resolveCategory,
+    type Badge,
+    badges,
+    categories,
+    kConfig,
+    type MarketConfig,
+    resolveCategory,
 } from "./domain.ts";
 export { MarketIcon } from "./icons.ts";
 export {
-	getFiltered,
-	getUsers,
-	hasFilter,
-	type MarketUser,
-	validate,
-	validateWord,
+    getFiltered,
+    getUsers,
+    hasFilter,
+    type MarketUser,
+    validate,
+    validateWord,
 } from "./search.ts";
 export { comparators, getSorted } from "./sort.ts";

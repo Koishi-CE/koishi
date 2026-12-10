@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  echo:
-    description: Envoyer des messages
-    options:
-      escape: Envoyer un message échappé
-      unescape: Envoyer un message déséchappé
-      user: Envoyer à l'utilisateur
-      channel: Envoyer au canal
-      guild: Indiquer l'identifiant du groupe
-    messages:
-      expect-text: Veuillez saisir le texte à envoyer.
-      platform-not-found: La plateforme spécifiée est introuvable.
+    echo:
+        description: Envoyer des messages
+        options:
+            escape: Envoyer un message échappé
+            unescape: Envoyer un message déséchappé
+            user: Envoyer à l'utilisateur
+            channel: Envoyer au canal
+            guild: Indiquer l'identifiant du groupe
+        messages:
+            expect-text: Veuillez saisir le texte à envoyer.
+            platform-not-found: La plateforme spécifiée est introuvable.

@@ -12,22 +12,22 @@
  * pack 两模式同样生效。
  */
 import {
-	buildUpstreamOverrides,
-	UPSTREAM_ALIASES,
+    buildUpstreamOverrides,
+    UPSTREAM_ALIASES,
 } from "../../apps/koishi-create/src/template.ts";
 
 /** 打包模式的 tgz 落盘记录（生成 package.json dependencies 用）。 */
 export interface PackEntry {
-	name: string;
-	/** tgz 文件名（如 koishi-ce-core-1.0.0.tgz）。 */
-	file: string;
+    name: string;
+    /** tgz 文件名（如 koishi-ce-core-1.0.0.tgz）。 */
+    file: string;
 }
 
 /** 链接模式预声明的默认插件依赖（与脚手架模板的默认启用集对齐）。 */
 const DEFAULT_DEPS = [
-	"@koishi-ce/plugin-http",
-	"@koishi-ce/plugin-proxy-agent",
-	"@koishi-ce/plugin-server",
+    "@koishi-ce/plugin-http",
+    "@koishi-ce/plugin-proxy-agent",
+    "@koishi-ce/plugin-server",
 ] as const;
 
 /**
@@ -44,37 +44,33 @@ const DEFAULT_DEPS = [
  * 协议），天然覆盖这些键。
  */
 export function buildSandboxPackageJson(
-	mode: "link" | "pack",
-	packed?: PackEntry[],
-	versions?: ReadonlyMap<string, string>,
+    mode: "link" | "pack",
+    packed?: PackEntry[],
+    versions?: ReadonlyMap<string, string>,
 ): Record<string, unknown> {
-	const dependencies: Record<string, string> = {};
-	if (mode === "link") {
-		for (const name of DEFAULT_DEPS) {
-			const version = versions?.get(name);
-			dependencies[name] = version
-				? `^${version}`
-				: "^1.0.0";
-		}
-	} else {
-		for (const entry of packed ?? []) {
-			dependencies[entry.name] =
-				`file:./vendor/${entry.file}`;
-		}
-	}
-	return {
-		name: "koishi-ce-sandbox",
-		version: "0.0.0",
-		private: true,
-		type: "module",
-		scripts: {
-			start:
-				"bun node_modules/@koishi-ce/koishi/lib/cli/index.mjs start",
-		},
-		dependencies: {
-			...dependencies,
-			...UPSTREAM_ALIASES,
-		},
-		overrides: buildUpstreamOverrides(),
-	};
+    const dependencies: Record<string, string> = {};
+    if (mode === "link") {
+        for (const name of DEFAULT_DEPS) {
+            const version = versions?.get(name);
+            dependencies[name] = version ? `^${version}` : "^1.0.0";
+        }
+    } else {
+        for (const entry of packed ?? []) {
+            dependencies[entry.name] = `file:./vendor/${entry.file}`;
+        }
+    }
+    return {
+        name: "koishi-ce-sandbox",
+        version: "0.0.0",
+        private: true,
+        type: "module",
+        scripts: {
+            start: "bun node_modules/@koishi-ce/koishi/lib/cli/index.mjs start",
+        },
+        dependencies: {
+            ...dependencies,
+            ...UPSTREAM_ALIASES,
+        },
+        overrides: buildUpstreamOverrides(),
+    };
 }

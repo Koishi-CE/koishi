@@ -1,0 +1,106 @@
+{
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "ignoreUnknown": true,
+        "includes": [
+            "**",
+            "!!**/node_modules",
+            "!!**/lib",
+            "!!**/dist",
+            "!!**/*.tsbuildinfo"
+        ]
+    },
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 80,
+        "attributePosition": "multiline",
+        "includes": ["**"]
+    },
+    "linter": {
+        "rules": {
+            "preset": "recommended",
+            "suspicious": {
+                "noAssignInExpressions": "off",
+                "useIterableCallbackReturn": "off",
+                "noUnsafeDeclarationMerging": "off",
+                "noRedeclare": "off",
+                "noThenProperty": "off",
+                "noShadowRestrictedNames": "off"
+            },
+            "complexity": {
+                "useLiteralKeys": "off"
+            }
+        }
+    },
+    "assist": {
+        "enabled": true,
+        "actions": {
+            "source": {
+                "organizeImports": "on"
+            }
+        }
+    },
+    "plugins": [
+        {
+            "path": "./tooling/checks/no-double-cast.grit",
+            "includes": [
+                "**",
+                "!**/*.{test,spec}.*",
+                "!**/__tests__/**",
+                "!**/tests/**",
+                "!**/__mocks__/**",
+                "!**/vendor/**",
+                "!**/packages/shim/**",
+                "!**/plugins/infra/{http,proxy,server}/**"
+            ]
+        }
+    ],
+    "overrides": [
+        {
+            "includes": ["**/tests/**", "**/*.{spec,test}.*"],
+            "linter": {
+                "rules": {
+                    "suspicious": {
+                        "noTemplateCurlyInString": "off"
+                    },
+                    "style": {
+                        "noNonNullAssertion": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["**/*.vue"],
+            "linter": {
+                "rules": {
+                    "correctness": {
+                        "noUnusedVariables": "off",
+                        "noUnusedImports": "off",
+                        "noUnusedFunctionParameters": "off"
+                    },
+                    "style": {
+                        "useVueMultiWordComponentNames": "off",
+                        "useImportType": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["packages/web/components/src/shims.d.ts"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "useExportType": "off"
+                    }
+                }
+            }
+        }
+    ]
+}

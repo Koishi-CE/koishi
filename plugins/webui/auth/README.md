@@ -14,21 +14,21 @@
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `admin.enabled` | boolean | true | 启动时确保内置管理员账户存在（id 0，权限 5） |
-| `admin.username` | string | admin | 内置管理员用户名 |
-| `admin.password` | string | （必填） | 内置管理员密码 |
-| `authTokenExpire` | number | 1 周 | 登录令牌有效期（最小 1 小时） |
-| `loginTokenExpire` | number | 10 分钟 | 平台验证码有效期（最小 1 分钟） |
-| `loginRateLimit.window` | number | 60,000 | 登录限流窗口（毫秒） |
-| `loginRateLimit.maxPerIp` | number | 20 | 每个来源 IP 的额度，密码登录与平台验证码共用 |
-| `loginRateLimit.maxPerAccount` | number | 10 | 同一登录方式下每个目标账号的额度 |
-| `passwordHashConcurrency` | number | 2 | 同时执行的密码哈希上限 |
-| `trustedProxies` | string[] | `[]` | 可信直连代理的 IPv4 或 IPv6 地址 |
-| `defaultAuthority` | number | 1 | 未显式声明权限的控制台目标所需权限，公网严格模式可设为 4 |
-| `publicEvents` | string[] | `["ping", "login/*"]` | 可匿名调用的事件名 |
-| `publicServices` | string[] | `["entry"]` | 可匿名读取的数据服务名 |
+| 字段                           | 类型     | 默认值                | 说明                                                     |
+| ------------------------------ | -------- | --------------------- | -------------------------------------------------------- |
+| `admin.enabled`                | boolean  | true                  | 启动时确保内置管理员账户存在（id 0，权限 5）             |
+| `admin.username`               | string   | admin                 | 内置管理员用户名                                         |
+| `admin.password`               | string   | （必填）              | 内置管理员密码                                           |
+| `authTokenExpire`              | number   | 1 周                  | 登录令牌有效期（最小 1 小时）                            |
+| `loginTokenExpire`             | number   | 10 分钟               | 平台验证码有效期（最小 1 分钟）                          |
+| `loginRateLimit.window`        | number   | 60,000                | 登录限流窗口（毫秒）                                     |
+| `loginRateLimit.maxPerIp`      | number   | 20                    | 每个来源 IP 的额度，密码登录与平台验证码共用             |
+| `loginRateLimit.maxPerAccount` | number   | 10                    | 同一登录方式下每个目标账号的额度                         |
+| `passwordHashConcurrency`      | number   | 2                     | 同时执行的密码哈希上限                                   |
+| `trustedProxies`               | string[] | `[]`                  | 可信直连代理的 IPv4 或 IPv6 地址                         |
+| `defaultAuthority`             | number   | 1                     | 未显式声明权限的控制台目标所需权限，公网严格模式可设为 4 |
+| `publicEvents`                 | string[] | `["ping", "login/*"]` | 可匿名调用的事件名                                       |
+| `publicServices`               | string[] | `["entry"]`           | 可匿名读取的数据服务名                                   |
 
 登录失败和平台验证码签发会占用限流额度。启用可信代理后，代理须向 `X-Forwarded-For` 追加直连来源地址。auth 从右向左跳过可信地址，使用首个非可信地址记录会话来源和统计限流。
 
@@ -59,11 +59,11 @@ bun add @koishi-ce/plugin-auth
 
 ```yaml
 plugins:
-  console: {}
-  auth:
-    admin:
-      username: admin
-      password: "你的密码"
+    console: {}
+    auth:
+        admin:
+            username: admin
+            password: "你的密码"
 ```
 
 ## 许可证
@@ -86,21 +86,21 @@ Password hashing uses PBKDF2-HMAC-SHA256 (600k iterations, OWASP 2023); only tha
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `admin.enabled` | boolean | true | Ensure the built-in admin account exists on startup (id 0, authority 5) |
-| `admin.username` | string | admin | Built-in admin username |
-| `admin.password` | string | (required) | Built-in admin password |
-| `authTokenExpire` | number | 1 week | Login token lifetime (min 1 hour) |
-| `loginTokenExpire` | number | 10 min | Platform code lifetime (min 1 minute) |
-| `loginRateLimit.window` | number | 60,000 | Login rate limit window in milliseconds |
-| `loginRateLimit.maxPerIp` | number | 20 | Budget per source IP, shared by password login and platform-code requests |
-| `loginRateLimit.maxPerAccount` | number | 10 | Budget per target account within a login method |
-| `passwordHashConcurrency` | number | 2 | Maximum concurrent password hashes |
-| `trustedProxies` | string[] | `[]` | Trusted direct proxy IPv4 or IPv6 addresses |
-| `defaultAuthority` | number | 1 | Minimum authority for an unannotated console target. Use 4 for stricter deployments |
-| `publicEvents` | string[] | `["ping", "login/*"]` | RPCs available without a session |
-| `publicServices` | string[] | `["entry"]` | Data services available without a session |
+| Field                          | Type     | Default               | Description                                                                         |
+| ------------------------------ | -------- | --------------------- | ----------------------------------------------------------------------------------- |
+| `admin.enabled`                | boolean  | true                  | Ensure the built-in admin account exists on startup (id 0, authority 5)             |
+| `admin.username`               | string   | admin                 | Built-in admin username                                                             |
+| `admin.password`               | string   | (required)            | Built-in admin password                                                             |
+| `authTokenExpire`              | number   | 1 week                | Login token lifetime (min 1 hour)                                                   |
+| `loginTokenExpire`             | number   | 10 min                | Platform code lifetime (min 1 minute)                                               |
+| `loginRateLimit.window`        | number   | 60,000                | Login rate limit window in milliseconds                                             |
+| `loginRateLimit.maxPerIp`      | number   | 20                    | Budget per source IP, shared by password login and platform-code requests           |
+| `loginRateLimit.maxPerAccount` | number   | 10                    | Budget per target account within a login method                                     |
+| `passwordHashConcurrency`      | number   | 2                     | Maximum concurrent password hashes                                                  |
+| `trustedProxies`               | string[] | `[]`                  | Trusted direct proxy IPv4 or IPv6 addresses                                         |
+| `defaultAuthority`             | number   | 1                     | Minimum authority for an unannotated console target. Use 4 for stricter deployments |
+| `publicEvents`                 | string[] | `["ping", "login/*"]` | RPCs available without a session                                                    |
+| `publicServices`               | string[] | `["entry"]`           | Data services available without a session                                           |
 
 Failed logins and platform code requests count toward the budget. Trusted proxies must append their immediate peer to `X-Forwarded-For`. The first untrusted address from the right is used for session records and rate limiting.
 
@@ -129,11 +129,11 @@ bun add @koishi-ce/plugin-auth
 
 ```yaml
 plugins:
-  console: {}
-  auth:
-    admin:
-      username: admin
-      password: "your-password"
+    console: {}
+    auth:
+        admin:
+            username: admin
+            password: "your-password"
 ```
 
 ## License

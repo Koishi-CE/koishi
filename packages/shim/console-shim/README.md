@@ -10,9 +10,9 @@
 
 ```jsonc
 {
-  "dependencies": {
-    "@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11"
-  }
+    "dependencies": {
+        "@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11"
+    }
 }
 ```
 
@@ -38,9 +38,9 @@ Pin the name via an npm alias in `package.json` (preconfigured by the `create-ko
 
 ```jsonc
 {
-  "dependencies": {
-    "@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11"
-  }
+    "dependencies": {
+        "@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11"
+    }
 }
 ```
 

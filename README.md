@@ -1,10 +1,16 @@
-
 <div align="center">
 
 <h1 id="koishi">
-  <a href="https://koishi.chat/" target="_blank">
-    <img src=".github/assets/koishi-ce-wordmark.svg" alt="Koishi-CE" width="514">
-  </a>
+    <a
+        href="https://koishi.chat/"
+        target="_blank"
+    >
+        <img
+            src=".github/assets/koishi-ce-wordmark.svg"
+            alt="Koishi-CE"
+            width="514"
+        >
+    </a>
 </h1>
 
 **高性能、零 Node 依赖的 Koishi 社区再分发版**
@@ -18,8 +24,8 @@
 [![License](https://img.shields.io/badge/license-MIT%20%2F%20AGPL--3.0-blue?style=flat-square)](./NOTICE)
 
 <p>
-  <a href="./docs/README.md">文档</a> •
-  <a href="#english">English</a>
+    <a href="./docs/README.md">文档</a> •
+    <a href="#english">English</a>
 </p>
 
 </div>
@@ -63,9 +69,9 @@ docker run -d --name koishi \
 
 ## 维护
 
-* **文档指南**：[项目架构与包清单](./docs/reference/architecture.md) ｜ [开发与维护流程](./docs/README.md)
-* **代码治理**：[贡献指南](./.github/CONTRIBUTING.md) ｜ [仓库约定](./AGENTS.md) ｜ [安全策略](./.github/SECURITY.md)
-* **授权说明**：MIT 与 AGPL-3.0 分区授权，各目录源码出处见 [NOTICE](./NOTICE)
+- **文档指南**：[项目架构与包清单](./docs/reference/architecture.md) ｜ [开发与维护流程](./docs/README.md)
+- **代码治理**：[贡献指南](./.github/CONTRIBUTING.md) ｜ [仓库约定](./AGENTS.md) ｜ [安全策略](./.github/SECURITY.md)
+- **授权说明**：MIT 与 AGPL-3.0 分区授权，各目录源码出处见 [NOTICE](./NOTICE)
 
 ---
 
@@ -83,5 +89,4 @@ Koishi-CE is a **Bun-first community redistribution** of the [Koishi](https://ko
 bun create koishi-ce
 ```
 
-*Not affiliated with the official Koishijs organization. See [NOTICE](./NOTICE) for license details.*
-
+_Not affiliated with the official Koishijs organization. See [NOTICE](./NOTICE) for license details._

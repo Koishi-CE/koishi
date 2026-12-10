@@ -6,9 +6,9 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `bind` | 0 | 绑定到账号，`-r, --remove` 解除当前平台账号的绑定 |
+| 指令   | 权限 | 说明                                              |
+| ------ | ---- | ------------------------------------------------- |
+| `bind` | 0    | 绑定到账号，`-r, --remove` 解除当前平台账号的绑定 |
 
 绑定流程：
 
@@ -18,10 +18,10 @@
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `tokenPrefix` | string | `koishi/` | 令牌前缀（未注册进控制台 schema，仅手工配置生效） |
-| `generateToken` | function | 内置随机生成 | 自定义令牌生成函数（控制台中隐藏） |
+| 字段            | 类型     | 默认值       | 说明                                              |
+| --------------- | -------- | ------------ | ------------------------------------------------- |
+| `tokenPrefix`   | string   | `koishi/`    | 令牌前缀（未注册进控制台 schema，仅手工配置生效） |
+| `generateToken` | function | 内置随机生成 | 自定义令牌生成函数（控制台中隐藏）                |
 
 ## 用法
 
@@ -33,7 +33,7 @@ bun add @koishi-ce/plugin-bind
 
 ```yaml
 plugins:
-  bind: {}
+    bind: {}
 ```
 
 ## 备注
@@ -55,18 +55,18 @@ A cross-platform account binding plugin, ported from `plugins/common/bind` of th
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `bind` | 0 | Bind to an account; `-r, --remove` unbinds the current platform account |
+| Command | Authority | Description                                                             |
+| ------- | --------- | ----------------------------------------------------------------------- |
+| `bind`  | 0         | Bind to an account; `-r, --remove` unbinds the current platform account |
 
 Binding flow: run `bind` on the target platform (the side whose user data will be overwritten) to get a one-time token (by default `koishi/` plus 6 digits, valid for 5 minutes), then send the token to the bot on the original platform (the side whose data is kept). In direct chat the binding completes in one step; in groups a second token is issued and must be sent back on the target platform.
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `tokenPrefix` | string | `koishi/` | Token prefix (not registered in the console schema; manual configuration only) |
-| `generateToken` | function | built-in generator | Custom token generator (hidden in the console) |
+| Field           | Type     | Default            | Description                                                                    |
+| --------------- | -------- | ------------------ | ------------------------------------------------------------------------------ |
+| `tokenPrefix`   | string   | `koishi/`          | Token prefix (not registered in the console schema; manual configuration only) |
+| `generateToken` | function | built-in generator | Custom token generator (hidden in the console)                                 |
 
 ## Usage
 
@@ -78,7 +78,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  bind: {}
+    bind: {}
 ```
 
 ## Notes

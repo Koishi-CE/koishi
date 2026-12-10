@@ -14,25 +14,25 @@
  * web 侧（client）的对应声明在 packages/web/client/global.d.ts。
  */
 declare module "*.yml" {
-	type YamlNode = string | YamlObject;
+    type YamlNode = string | YamlObject;
 
-	interface YamlObject {
-		[key: string]: YamlNode;
-	}
+    interface YamlObject {
+        [key: string]: YamlNode;
+    }
 
-	const content: YamlObject;
+    const content: YamlObject;
 
-	export default content;
+    export default content;
 }
 
 declare module "*.yaml" {
-	type YamlNode = string | YamlObject;
+    type YamlNode = string | YamlObject;
 
-	interface YamlObject {
-		[key: string]: YamlNode;
-	}
+    interface YamlObject {
+        [key: string]: YamlNode;
+    }
 
-	const content: YamlObject;
+    const content: YamlObject;
 
-	export default content;
+    export default content;
 }

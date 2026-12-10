@@ -36,55 +36,46 @@ Options:
   -v, --version  Display version number`;
 
 async function main() {
-	const [command, ...args] = process.argv.slice(2);
-	if (
-		command === undefined ||
-		command === "-h" ||
-		command === "--help"
-	) {
-		console.log(help);
-		return;
-	}
-	if (command === "-v" || command === "--version") {
-		console.log(`koishi-console/${version}`);
-		return;
-	}
-	if (command === "build") {
-		const quiet =
-			args.includes("-q") ||
-			args.includes("--quiet") ||
-			args.includes("--silent");
-		const viteConfig = quiet
-			? { logLevel: "error" as const }
-			: {};
-		// root 缺省时：cwd 是插件目录则构建它，否则视为宿主总装
-		const root = args.find((arg) => !arg.startsWith("-"));
-		const target =
-			root ?? (existsSync("client") ? "." : undefined);
-		if (target !== undefined) {
-			const built = await build(
-				resolve(process.cwd(), target),
-				viteConfig,
-			);
-			// 目录无 client/ 时 build 跳过构建：显式报错退出，
-			// 不允许 exit 0 的静默假成（排查无从下手）
-			if (!built) {
-				console.error(
-					`目录 ${resolve(process.cwd(), target)} 下没有 client/ 子目录，不是可构建的 webui 插件前端。`,
-				);
-				process.exitCode = 1;
-			}
-			return;
-		}
-		const host = await import("./assemble.ts");
-		await host.default(viteConfig);
-		return;
-	}
-	console.error(
-		`Unknown command ${JSON.stringify(command)}.`,
-	);
-	console.log(help);
-	process.exitCode = 1;
+    const [command, ...args] = process.argv.slice(2);
+    if (command === undefined || command === "-h" || command === "--help") {
+        console.log(help);
+        return;
+    }
+    if (command === "-v" || command === "--version") {
+        console.log(`koishi-console/${version}`);
+        return;
+    }
+    if (command === "build") {
+        const quiet =
+            args.includes("-q") ||
+            args.includes("--quiet") ||
+            args.includes("--silent");
+        const viteConfig = quiet ? { logLevel: "error" as const } : {};
+        // root 缺省时：cwd 是插件目录则构建它，否则视为宿主总装
+        const root = args.find((arg) => !arg.startsWith("-"));
+        const target = root ?? (existsSync("client") ? "." : undefined);
+        if (target !== undefined) {
+            const built = await build(
+                resolve(process.cwd(), target),
+                viteConfig,
+            );
+            // 目录无 client/ 时 build 跳过构建：显式报错退出，
+            // 不允许 exit 0 的静默假成（排查无从下手）
+            if (!built) {
+                console.error(
+                    `目录 ${resolve(process.cwd(), target)} 下没有 client/ 子目录，不是可构建的 webui 插件前端。`,
+                );
+                process.exitCode = 1;
+            }
+            return;
+        }
+        const host = await import("./assemble.ts");
+        await host.default(viteConfig);
+        return;
+    }
+    console.error(`Unknown command ${JSON.stringify(command)}.`);
+    console.log(help);
+    process.exitCode = 1;
 }
 
 await main();

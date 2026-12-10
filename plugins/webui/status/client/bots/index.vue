@@ -35,12 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-	type Dict,
-	router,
-	store,
-	useConfig,
-} from "@koishi-ce/client";
+import { type Dict, router, store, useConfig } from "@koishi-ce/client";
 import { computed } from "vue";
 import StatusLight from "./light.vue";
 import BotPreview from "./preview.vue";
@@ -51,36 +46,32 @@ const config = useConfig();
 // 按状态聚合的计数表（如 { online: 3, offline: 1 }），键名字典序排列保证灯的顺序稳定
 // store.status 在服务端数据未推送前为 undefined，按无机器人计
 const statusMap = computed(() => {
-	const map: Dict<number> = {};
-	for (const bot of Object.values(
-		store.status?.bots ?? {},
-	)) {
-		const key = getStatus(bot.status);
-		// getStatus 对全部 Universal.Status 取值均有映射，此判空仅作类型收窄
-		if (key === undefined) continue;
-		map[key] = (map[key] || 0) + 1;
-	}
-	return Object.fromEntries(
-		Object.entries(map).sort((a, b) =>
-			a[0].localeCompare(b[0]),
-		),
-	);
+    const map: Dict<number> = {};
+    for (const bot of Object.values(store.status?.bots ?? {})) {
+        const key = getStatus(bot.status);
+        // getStatus 对全部 Universal.Status 取值均有映射，此判空仅作类型收窄
+        if (key === undefined) continue;
+        map[key] = (map[key] || 0) + 1;
+    }
+    return Object.fromEntries(
+        Object.entries(map).sort((a, b) => a[0].localeCompare(b[0])),
+    );
 });
 
 // 全部机器人最近一分钟发送消息总量
 const sent = computed(() => {
-	return Object.values(store.status?.bots ?? {}).reduce(
-		(acc, bot) => acc + bot.messageSent,
-		0,
-	);
+    return Object.values(store.status?.bots ?? {}).reduce(
+        (acc, bot) => acc + bot.messageSent,
+        0,
+    );
 });
 
 // 全部机器人最近一分钟接收消息总量
 const received = computed(() => {
-	return Object.values(store.status?.bots ?? {}).reduce(
-		(acc, bot) => acc + bot.messageReceived,
-		0,
-	);
+    return Object.values(store.status?.bots ?? {}).reduce(
+        (acc, bot) => acc + bot.messageReceived,
+        0,
+    );
 });
 </script>
 

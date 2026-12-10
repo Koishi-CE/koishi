@@ -3,32 +3,32 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 commands:
-  user:
-    description: Управление пользователями
-  channel:
-    description: Управление каналами
-  authorize:
-    description: Управление правами
-  assign:
-    description: Аккаунт получателя
-  user.locale:
-    description: Языковые предпочтения
-  channel.locale:
-    description: Языковые предпочтения
+    user:
+        description: Управление пользователями
+    channel:
+        description: Управление каналами
+    authorize:
+        description: Управление правами
+    assign:
+        description: Аккаунт получателя
+    user.locale:
+        description: Языковые предпочтения
+    channel.locale:
+        description: Языковые предпочтения
 admin:
-  user-option: Указать целевого пользователя
-  user-not-found: Указанный пользователь не найден.
-  user-unchanged: Данные пользователя не изменены.
-  user-updated: Данные пользователя изменены.
-  channel-option: Указать целевой канал
-  channel-not-found: Указанный канал не найден.
-  channel-unchanged: Данные канала не изменены.
-  channel-updated: Данные канала изменены.
-  not-in-group: Сейчас вы не находитесь в контексте группы. Используйте параметр -c, чтобы указать целевой канал.
-  user-expected: Укажите целевого пользователя.
-  channel-expected: Укажите целевой канал.
-  invalid-assignee-platform: Получатель должен находиться на той же платформе, что и целевой канал.
-  current-locale: "Текущее языковое предпочтение: {0}."
-  no-locale: Языковое предпочтение не задано.
-  options:
-    remove: Сбросить настройки
+    user-option: Указать целевого пользователя
+    user-not-found: Указанный пользователь не найден.
+    user-unchanged: Данные пользователя не изменены.
+    user-updated: Данные пользователя изменены.
+    channel-option: Указать целевой канал
+    channel-not-found: Указанный канал не найден.
+    channel-unchanged: Данные канала не изменены.
+    channel-updated: Данные канала изменены.
+    not-in-group: Сейчас вы не находитесь в контексте группы. Используйте параметр -c, чтобы указать целевой канал.
+    user-expected: Укажите целевого пользователя.
+    channel-expected: Укажите целевой канал.
+    invalid-assignee-platform: Получатель должен находиться на той же платформе, что и целевой канал.
+    current-locale: "Текущее языковое предпочтение: {0}."
+    no-locale: Языковое предпочтение не задано.
+    options:
+        remove: Сбросить настройки

@@ -67,69 +67,51 @@
 
 <script lang="ts" setup>
 import {
-	global,
-	message,
-	send,
-	store,
-	useConfig,
-	useContext,
+    global,
+    message,
+    send,
+    store,
+    useConfig,
+    useContext,
 } from "@koishi-ce/client";
 import type {} from "@koishi-ce/plugin-config";
-import {
-	type ComputedRef,
-	computed,
-	inject,
-	ref,
-} from "vue";
+import { type ComputedRef, computed, inject, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import {
-	type InstallTexts,
-	install,
-} from "../components/utils";
+import { type InstallTexts, install } from "../components/utils";
 import { decodeOverrideEntry } from "../dependencies/dependency-helpers.ts";
 import { safeHttpUrl } from "../url.ts";
 import { hasUpdate } from "../utils";
 import {
-	buildUninstallPayload,
-	cancelRemoval,
-	resolveButtonState,
-	stageRemoval,
+    buildUninstallPayload,
+    cancelRemoval,
+    resolveButtonState,
+    stageRemoval,
 } from "./uninstall.ts";
 
 // inject 失败时回退空名，各查询均落空、区块整体不渲染
-const name =
-	inject<ComputedRef<string>>("plugin:name") ??
-	computed(() => "");
+const name = inject<ComputedRef<string>>("plugin:name") ?? computed(() => "");
 
 const local = computed(() => store.packages?.[name.value]);
-const object = computed(
-	() => store.market?.data?.[name.value],
-);
-const dep = computed(
-	() => store.dependencies?.[name.value],
-);
-const versions = computed(
-	() => store.registry?.[name.value],
-);
+const object = computed(() => store.market?.data?.[name.value]);
+const dep = computed(() => store.dependencies?.[name.value]);
+const versions = computed(() => store.registry?.[name.value]);
 
 const homepageLink = computed(() =>
-	safeHttpUrl(object.value?.package.links?.["homepage"]),
+    safeHttpUrl(object.value?.package.links?.["homepage"]),
 );
 const npmVersionLink = computed(() => {
-	const base = safeHttpUrl(
-		object.value?.package.links?.["npm"],
-	);
-	const version = local.value?.package.version;
-	if (!base || !version) return undefined;
-	return safeHttpUrl(
-		`${base.replace(/\/+$/, "")}/v/${encodeURIComponent(version)}`,
-	);
+    const base = safeHttpUrl(object.value?.package.links?.["npm"]);
+    const version = local.value?.package.version;
+    if (!base || !version) return undefined;
+    return safeHttpUrl(
+        `${base.replace(/\/+$/, "")}/v/${encodeURIComponent(version)}`,
+    );
 });
 const repositoryLink = computed(() =>
-	safeHttpUrl(object.value?.package.links?.["repository"]),
+    safeHttpUrl(object.value?.package.links?.["repository"]),
 );
 const bugsLink = computed(() =>
-	safeHttpUrl(object.value?.package.links?.["bugs"]),
+    safeHttpUrl(object.value?.package.links?.["bugs"]),
 );
 
 const ctx = useContext();
@@ -142,62 +124,50 @@ const showDialog = ref(false);
 
 /** 宿主运行所必需的依赖(webui 骨架),不提供卸载入口。 */
 const PROTECTED_DEPS = new Set([
-	"@koishi-ce/plugin-console",
-	"@koishi-ce/plugin-config",
-	"@koishi-ce/plugin-server",
+    "@koishi-ce/plugin-console",
+    "@koishi-ce/plugin-config",
+    "@koishi-ce/plugin-server",
 ]);
 
 /** 展示用的短名(剥插件前缀,编解码规则与依赖页一致)。 */
 const shortName = computed(() =>
-	name.value.replace(
-		/(koishi-|^@(?:koishijs|koishi-ce)\/)plugin-/,
-		"",
-	),
+    name.value.replace(/(koishi-|^@(?:koishijs|koishi-ce)\/)plugin-/, ""),
 );
 
 /** 该包已暂存移除(override 值为空串,与依赖页同一解码)。 */
 const pendingRemove = computed(
-	() =>
-		decodeOverrideEntry(
-			config.value.market.override?.[name.value],
-		)?.type === "remove",
+    () =>
+        decodeOverrideEntry(config.value.market.override?.[name.value])
+            ?.type === "remove",
 );
 
 /** 发起态要求有安装记录(依赖表条目或本地包);已暂存移除恒可撤销。 */
 const showUninstall = computed(() => {
-	if (global.static || PROTECTED_DEPS.has(name.value))
-		return false;
-	if (local.value?.workspace || dep.value?.workspace)
-		return false;
-	if (pendingRemove.value) return true;
-	if (store.dependencies) return !!dep.value;
-	return !!local.value;
+    if (global.static || PROTECTED_DEPS.has(name.value)) return false;
+    if (local.value?.workspace || dep.value?.workspace) return false;
+    if (pendingRemove.value) return true;
+    if (store.dependencies) return !!dep.value;
+    return !!local.value;
 });
 
 const buttonState = computed(() =>
-	resolveButtonState(
-		pendingRemove.value,
-		uninstalling.value,
-	),
+    resolveButtonState(pendingRemove.value, uninstalling.value),
 );
 
 /** 探测该包的配置节点:移除与查询走 configWriter 同一套查找,查不到时移除是静默空操作,故查不到就不给该选项。 */
 const hasConfigEntries = computed(
-	() => !!ctx.configWriter?.get(name.value)?.length,
+    () => !!ctx.configWriter?.get(name.value)?.length,
 );
 
 /** 按钮分流:已暂存移除时点击 = 撤销暂存;否则弹确认对话框。 */
 function onUninstallClick() {
-	if (uninstalling.value) return;
-	if (pendingRemove.value) {
-		cancelRemoval(
-			config.value.market.override ?? {},
-			name.value,
-		);
-		message.success(t("extensions.uninstall.cancelled"));
-		return;
-	}
-	showDialog.value = true;
+    if (uninstalling.value) return;
+    if (pendingRemove.value) {
+        cancelRemoval(config.value.market.override ?? {}, name.value);
+        message.success(t("extensions.uninstall.cancelled"));
+        return;
+    }
+    showDialog.value = true;
 }
 
 /**
@@ -207,30 +177,29 @@ function onUninstallClick() {
  * 卸载」供撤销。
  */
 async function confirmUninstall(withConfig: boolean) {
-	if (!name.value || uninstalling.value) return;
-	showDialog.value = false;
-	uninstalling.value = true;
-	try {
-		const override = (config.value.market.override ??= {});
-		stageRemoval(override, name.value);
-		const texts: InstallTexts = {
-			loading: t("extensions.uninstall.progress"),
-			success: t("extensions.uninstall.successToast"),
-			error: t("extensions.uninstall.failedToast"),
-			timeout: t("extensions.uninstall.timeoutToast"),
-		};
-		await install(
-			buildUninstallPayload(name.value),
-			async () => {
-				if (withConfig)
-					ctx.configWriter?.remove(name.value);
-			},
-			undefined,
-			texts,
-		);
-	} finally {
-		uninstalling.value = false;
-	}
+    if (!name.value || uninstalling.value) return;
+    showDialog.value = false;
+    uninstalling.value = true;
+    try {
+        const override = (config.value.market.override ??= {});
+        stageRemoval(override, name.value);
+        const texts: InstallTexts = {
+            loading: t("extensions.uninstall.progress"),
+            success: t("extensions.uninstall.successToast"),
+            error: t("extensions.uninstall.failedToast"),
+            timeout: t("extensions.uninstall.timeoutToast"),
+        };
+        await install(
+            buildUninstallPayload(name.value),
+            async () => {
+                if (withConfig) ctx.configWriter?.remove(name.value);
+            },
+            undefined,
+            texts,
+        );
+    } finally {
+        uninstalling.value = false;
+    }
 }
 </script>
 

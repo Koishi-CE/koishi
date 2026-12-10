@@ -6,9 +6,9 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `broadcast <message:text>` | 4 | 全服广播 |
+| 指令                       | 权限 | 说明     |
+| -------------------------- | ---- | -------- |
+| `broadcast <message:text>` | 4    | 全服广播 |
 
 - `-f, --forced`：无视 silent 标签进行广播。
 - `-o, --only`：仅向当前账号负责的群进行广播。
@@ -27,7 +27,7 @@ bun add @koishi-ce/plugin-broadcast
 
 ```yaml
 plugins:
-  broadcast: {}
+    broadcast: {}
 ```
 
 ## 备注
@@ -48,9 +48,9 @@ A global broadcast plugin, ported from `plugins/common/broadcast` of the upstrea
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `broadcast <message:text>` | 4 | Broadcast to all channels |
+| Command                    | Authority | Description               |
+| -------------------------- | --------- | ------------------------- |
+| `broadcast <message:text>` | 4         | Broadcast to all channels |
 
 - `-f, --forced`: broadcast even to channels marked as silent.
 - `-o, --only`: broadcast only to the channels assigned to the current account.
@@ -69,7 +69,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  broadcast: {}
+    broadcast: {}
 ```
 
 ## Notes

@@ -3,9 +3,9 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 insight:
-  title: Graphe de dépendances
-  plugin: "Plugin : {0}"
-  services: "Fournit les services : {0}"
-  linkService: Service
-  linkInvoke: Appel
-  linkText: "{0} : {1} → {2}"
+    title: Graphe de dépendances
+    plugin: "Plugin : {0}"
+    services: "Fournit les services : {0}"
+    linkService: Service
+    linkInvoke: Appel
+    linkText: "{0} : {1} → {2}"

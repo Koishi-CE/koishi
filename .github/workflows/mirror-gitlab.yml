@@ -3,64 +3,64 @@
 name: Mirror to GitLab
 
 on:
-  push:
-    branches: [main]
-    tags: ['**']
-  schedule:
-    # 每日 03:17（Asia/Shanghai）兜底对账；cron 一律按 UTC 解释
-    - cron: '17 19 * * *'
-  workflow_dispatch:
+    push:
+        branches: [main]
+        tags: ["**"]
+    schedule:
+        # 每日 03:17（Asia/Shanghai）兜底对账；cron 一律按 UTC 解释
+        - cron: "17 19 * * *"
+    workflow_dispatch:
 
 # 同步是「全量重推」，并发跑没有意义还会互抢引用锁。排队串行即可，不取消在跑的
 # 那次：取消会让本轮半途而废，而它本来只有几秒。
 concurrency:
-  group: mirror-gitlab
-  cancel-in-progress: false
+    group: mirror-gitlab
+    cancel-in-progress: false
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  mirror:
-    name: 推送 main 与全部 tag
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      # fetch-depth: 0 = 全历史 + 全部分支 + 全部 tag（`git push --tags` 依赖本地
-      # 真有这些 tag，浅克隆下会静默少推，故这里不能省）。
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: 同步到 GitLab
-        env:
-          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
-          GITLAB_REPO: ${{ vars.GITLAB_REPO }}
-          GITLAB_USER: ${{ vars.GITLAB_USER }}
-        run: |
-          set -euo pipefail
+    mirror:
+        name: 推送 main 与全部 tag
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            # fetch-depth: 0 = 全历史 + 全部分支 + 全部 tag（`git push --tags` 依赖本地
+            # 真有这些 tag，浅克隆下会静默少推，故这里不能省）。
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - name: 同步到 GitLab
+              env:
+                  GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+                  GITLAB_REPO: ${{ vars.GITLAB_REPO }}
+                  GITLAB_USER: ${{ vars.GITLAB_USER }}
+              run: |
+                  set -euo pipefail
 
-          if [ -z "${GITLAB_TOKEN}" ]; then
-            echo '::error::缺少 GITLAB_TOKEN secret（Settings → Secrets and variables → Actions）'
-            exit 1
-          fi
-          if [ -z "${GITLAB_REPO}" ]; then
-            echo '::error::缺少 GITLAB_REPO variable（形如 <namespace>/<project>）'
-            exit 1
-          fi
+                  if [ -z "${GITLAB_TOKEN}" ]; then
+                    echo '::error::缺少 GITLAB_TOKEN secret（Settings → Secrets and variables → Actions）'
+                    exit 1
+                  fi
+                  if [ -z "${GITLAB_REPO}" ]; then
+                    echo '::error::缺少 GITLAB_REPO variable（形如 <namespace>/<project>）'
+                    exit 1
+                  fi
 
-          # HTTPS 用户名位：PAT / Project Access Token 走 oauth2 即可，但 GitLab 对
-          # 各类 token 的用户名要求变过（部分文档示例用 token 的名字），故留
-          # GITLAB_USER variable 作逃生舱——认证失败时把它设成 token 名，无需再改本
-          # 文件。密码位始终是 token 本身，鉴权实际由 token 决定。
-          user="${GITLAB_USER:-oauth2}"
-          remote="https://${user}:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git"
+                  # HTTPS 用户名位：PAT / Project Access Token 走 oauth2 即可，但 GitLab 对
+                  # 各类 token 的用户名要求变过（部分文档示例用 token 的名字），故留
+                  # GITLAB_USER variable 作逃生舱——认证失败时把它设成 token 名，无需再改本
+                  # 文件。密码位始终是 token 本身，鉴权实际由 token 决定。
+                  user="${GITLAB_USER:-oauth2}"
+                  remote="https://${user}:${GITLAB_TOKEN}@gitlab.com/${GITLAB_REPO}.git"
 
-          echo "main → $(git rev-parse --short refs/remotes/origin/main)"
-          # core.hooksPath 指向空处禁用 hook：与 release.yml 的推送同理，避免
-          # .git/hooks 里的东西在持有 token 的这一步被触发。
-          git -c core.hooksPath=/dev/null push --force "$remote" \
-            refs/remotes/origin/main:refs/heads/main
+                  echo "main → $(git rev-parse --short refs/remotes/origin/main)"
+                  # core.hooksPath 指向空处禁用 hook：与 release.yml 的推送同理，避免
+                  # .git/hooks 里的东西在持有 token 的这一步被触发。
+                  git -c core.hooksPath=/dev/null push --force "$remote" \
+                    refs/remotes/origin/main:refs/heads/main
 
-          echo "tag → 共 $(git tag | wc -l) 个"
-          git -c core.hooksPath=/dev/null push --force --tags "$remote"
+                  echo "tag → 共 $(git tag | wc -l) 个"
+                  git -c core.hooksPath=/dev/null push --force --tags "$remote"

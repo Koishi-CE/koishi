@@ -12,48 +12,41 @@
  */
 import { expect } from "bun:test";
 
-function isSubsetOf(
-	actual: unknown,
-	expected: unknown,
-): boolean {
-	if (expected === actual) return true;
-	if (Array.isArray(expected)) {
-		if (!Array.isArray(actual)) return false;
-		// 超集匹配：仅校验期望侧的索引
-		return expected.every((item, index) =>
-			isSubsetOf(actual[index], item),
-		);
-	}
-	if (
-		typeof expected === "object" &&
-		expected !== null &&
-		typeof actual === "object" &&
-		actual !== null
-	) {
-		const source = expected as Record<string, unknown>;
-		const target = actual as Record<string, unknown>;
-		return Object.keys(source).every(
-			(key) =>
-				key in target &&
-				isSubsetOf(target[key], source[key]),
-		);
-	}
-	return false;
+function isSubsetOf(actual: unknown, expected: unknown): boolean {
+    if (expected === actual) return true;
+    if (Array.isArray(expected)) {
+        if (!Array.isArray(actual)) return false;
+        // 超集匹配：仅校验期望侧的索引
+        return expected.every((item, index) => isSubsetOf(actual[index], item));
+    }
+    if (
+        typeof expected === "object" &&
+        expected !== null &&
+        typeof actual === "object" &&
+        actual !== null
+    ) {
+        const source = expected as Record<string, unknown>;
+        const target = actual as Record<string, unknown>;
+        return Object.keys(source).every(
+            (key) => key in target && isSubsetOf(target[key], source[key]),
+        );
+    }
+    return false;
 }
 
 declare module "bun:test" {
-	interface Matchers<T> {
-		/** 期望为实际的递归子集（数组按期望侧索引、对象按键） */
-		toHaveShape(expected: object): T;
-	}
+    interface Matchers<T> {
+        /** 期望为实际的递归子集（数组按期望侧索引、对象按键） */
+        toHaveShape(expected: object): T;
+    }
 }
 
 expect.extend({
-	toHaveShape(actual: unknown, expected: object) {
-		return {
-			pass: isSubsetOf(actual, expected),
-			message: () =>
-				`期望目标具有给定形状（期望应为实际的递归子集）\n实际: ${JSON.stringify(actual)}\n期望: ${JSON.stringify(expected)}`,
-		};
-	},
+    toHaveShape(actual: unknown, expected: object) {
+        return {
+            pass: isSubsetOf(actual, expected),
+            message: () =>
+                `期望目标具有给定形状（期望应为实际的递归子集）\n实际: ${JSON.stringify(actual)}\n期望: ${JSON.stringify(expected)}`,
+        };
+    },
 });

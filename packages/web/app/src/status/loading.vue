@@ -23,10 +23,7 @@ const ctx = useContext();
 const { t } = useI18n();
 
 const progress = computed(() => {
-	const states = Object.values(ctx.$loader.extensions);
-	return (
-		states.filter((state) => state.done.value).length /
-		states.length
-	);
+    const states = Object.values(ctx.$loader.extensions);
+    return states.filter((state) => state.done.value).length / states.length;
 });
 </script>

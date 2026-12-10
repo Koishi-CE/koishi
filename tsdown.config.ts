@@ -26,16 +26,16 @@ import { defineConfig } from "tsdown";
 // 模块解析扩展名顺序：显式包含 .yml，让无扩展名的 locale 相对导入
 // （如 `../locales/zh-CN`）能在构建时解析到 .yml 文件并触发 copy loader
 const extensions = [
-	".tsx",
-	".ts",
-	".jsx",
-	".js",
-	".mjs",
-	".cjs",
-	".mts",
-	".cts",
-	".json",
-	".yml",
+    ".tsx",
+    ".ts",
+    ".jsx",
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".mts",
+    ".cts",
+    ".json",
+    ".yml",
 ];
 
 // tsdown workspace 模式的包发现范围：覆盖全部 node 侧子包；
@@ -46,72 +46,72 @@ const extensions = [
 // （app 是宿主 SPA，src/ 即 vite root；client / components 的浏览器库源码
 // 同在各自 src/ 下；其 node 侧构建器已拆至 packages/web/builder），同样排除
 const workspace = {
-	include: [
-		"packages/node/*",
-		"packages/web/*",
-		"apps/koishi-scripts",
-		"apps/koishi-create",
-		"plugins/common/*",
-		"plugins/infra/*",
-		"plugins/webui/*",
-	],
-	// tsdown 的 exclude 是「整体替换」语义：显式写 exclude 会让内置默认
-	// （**/node_modules/**、**/dist/** 等）全部失效，而 include 都是单层
-	// 通配，于是 glob 父层上的 node_modules（如 packages/node/node_modules）
-	// 也会被当成一个包，生成 entry=src/index.ts 的构建配置并以
-	// UNRESOLVED_ENTRY 失败（2026-10-30 实证）。首行补回该默认值。
-	exclude: [
-		"**/node_modules/**",
-		"plugins/infra/http",
-		"plugins/infra/proxy",
-		"plugins/infra/server",
-		"plugins/infra/file-type-compat",
-		"packages/web/app",
-		"packages/web/components",
-		"packages/web/client",
-		// packages/shim/* 全部是上游包名占位 shim（纯 JS 预编译、无 src/，
-		// 单行 re-export @koishi-ce 对应包，见各包 index.mjs 注释）：
-		// workspace 占位（koishi 裸名 / upstream-core / upstream-loader /
-		// upstream-plugin-console，private）与发布版（koishi-shim /
-		// console-shim，供下游项目 npm alias 占名）
-		"packages/shim/*",
-	],
+    include: [
+        "packages/node/*",
+        "packages/web/*",
+        "apps/koishi-scripts",
+        "apps/koishi-create",
+        "plugins/common/*",
+        "plugins/infra/*",
+        "plugins/webui/*",
+    ],
+    // tsdown 的 exclude 是「整体替换」语义：显式写 exclude 会让内置默认
+    // （**/node_modules/**、**/dist/** 等）全部失效，而 include 都是单层
+    // 通配，于是 glob 父层上的 node_modules（如 packages/node/node_modules）
+    // 也会被当成一个包，生成 entry=src/index.ts 的构建配置并以
+    // UNRESOLVED_ENTRY 失败（2026-10-30 实证）。首行补回该默认值。
+    exclude: [
+        "**/node_modules/**",
+        "plugins/infra/http",
+        "plugins/infra/proxy",
+        "plugins/infra/server",
+        "plugins/infra/file-type-compat",
+        "packages/web/app",
+        "packages/web/components",
+        "packages/web/client",
+        // packages/shim/* 全部是上游包名占位 shim（纯 JS 预编译、无 src/，
+        // 单行 re-export @koishi-ce 对应包，见各包 index.mjs 注释）：
+        // workspace 占位（koishi 裸名 / upstream-core / upstream-loader /
+        // upstream-plugin-console，private）与发布版（koishi-shim /
+        // console-shim，供下游项目 npm alias 占名）
+        "packages/shim/*",
+    ],
 };
 
 const outDir = "lib";
 const config: UserConfig = {
-	workspace,
-	entry: "src/index.ts",
-	platform: "node" as const,
-	outDir,
-	format: "esm",
-	dts: true,
-	deps: {
-		neverBundle: [/^@koishi-ce\//],
-		// 声明文件不内联外部包类型，仅保留 import 引用
-		dts: { neverBundle: true },
-	},
-	// locale 位于包根目录，源码中的相对导入会触发 yml 原样复制
-	loader: { ".yml": "copy" },
-	// pluginTimings 是 rolldown 默认开启的插件耗时统计：workspace 并行构建时
-	// 几十个包各刷一段 PLUGIN_TIMINGS（构建热身期 resolveId 占比高），纯噪音，关闭
-	inputOptions: {
-		resolve: { extensions },
-		checks: { pluginTimings: false },
-	},
-	// ESM 产物用 .mjs 扩展名（不依赖各包的 "type": "module" 逐步到位），
-	// 声明文件保持 .d.ts（各包 exports 的 types 条件均指向它）
-	outExtensions: () => ({ js: ".mjs", dts: ".d.ts" }),
+    workspace,
+    entry: "src/index.ts",
+    platform: "node" as const,
+    outDir,
+    format: "esm",
+    dts: true,
+    deps: {
+        neverBundle: [/^@koishi-ce\//],
+        // 声明文件不内联外部包类型，仅保留 import 引用
+        dts: { neverBundle: true },
+    },
+    // locale 位于包根目录，源码中的相对导入会触发 yml 原样复制
+    loader: { ".yml": "copy" },
+    // pluginTimings 是 rolldown 默认开启的插件耗时统计：workspace 并行构建时
+    // 几十个包各刷一段 PLUGIN_TIMINGS（构建热身期 resolveId 占比高），纯噪音，关闭
+    inputOptions: {
+        resolve: { extensions },
+        checks: { pluginTimings: false },
+    },
+    // ESM 产物用 .mjs 扩展名（不依赖各包的 "type": "module" 逐步到位），
+    // 声明文件保持 .d.ts（各包 exports 的 types 条件均指向它）
+    outExtensions: () => ({ js: ".mjs", dts: ".d.ts" }),
 };
 
 export default defineConfig((inlineConfig) => ({
-	...config,
-	// tsdown 0.23.7 在 Windows 上用不同的路径分隔符比较输出目录，
-	// clean: true 会并行删除 lib 本身及其后代。只匹配直接子项，
-	// 由 tsdown 递归清理各子目录，让 Rolldown 复用 lib。
-	clean:
-		process.platform === "win32" &&
-		(inlineConfig.outDir ?? outDir) === outDir
-			? [`${outDir}/*`]
-			: true,
+    ...config,
+    // tsdown 0.23.7 在 Windows 上用不同的路径分隔符比较输出目录，
+    // clean: true 会并行删除 lib 本身及其后代。只匹配直接子项，
+    // 由 tsdown 递归清理各子目录，让 Rolldown 复用 lib。
+    clean:
+        process.platform === "win32" &&
+        (inlineConfig.outDir ?? outDir) === outDir
+            ? [`${outDir}/*`]
+            : true,
 }));

@@ -12,17 +12,17 @@ npm create koishi-ce my-app
 
 ## 选项
 
-| 选项 | 默认值 | 说明 |
-| --- | --- | --- |
-| `[名称]` | 交互询问（初始值 koishi-app） | 项目名，同时作为目标目录名 |
-| `-t, --template <名称>` | 内置模板 | 改用 npm registry 上的远程模板包（逃生舱） |
-| `-r, --ref <引用>` | latest | 远程模板的版本引用 |
-| `-f, --forced` | - | 强制清空目标目录 |
-| `-g, --git` | - | 初始化 git 仓库（分支取 init.defaultBranch，未配置则 main） |
-| `--registry <地址>` | 参数 > npm_config_registry > .npmrc > 官方源 | npm registry |
-| `-p, --prod` | - | 生产模式：删除模板的 workspaces 与 devDependencies |
-| `--docker` | - | 生成 Docker 部署文件（Dockerfile / docker-entrypoint.sh / compose.yaml / .dockerignore） |
-| `-y, --yes` | - | 跳过全部询问（含跳过依赖安装） |
+| 选项                    | 默认值                                       | 说明                                                                                     |
+| ----------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `[名称]`                | 交互询问（初始值 koishi-app）                | 项目名，同时作为目标目录名                                                               |
+| `-t, --template <名称>` | 内置模板                                     | 改用 npm registry 上的远程模板包（逃生舱）                                               |
+| `-r, --ref <引用>`      | latest                                       | 远程模板的版本引用                                                                       |
+| `-f, --forced`          | -                                            | 强制清空目标目录                                                                         |
+| `-g, --git`             | -                                            | 初始化 git 仓库（分支取 init.defaultBranch，未配置则 main）                              |
+| `--registry <地址>`     | 参数 > npm_config_registry > .npmrc > 官方源 | npm registry                                                                             |
+| `-p, --prod`            | -                                            | 生产模式：删除模板的 workspaces 与 devDependencies                                       |
+| `--docker`              | -                                            | 生成 Docker 部署文件（Dockerfile / docker-entrypoint.sh / compose.yaml / .dockerignore） |
+| `-y, --yes`             | -                                            | 跳过全部询问（含跳过依赖安装）                                                           |
 
 交互流程：项目名；目标目录非空时确认是否清空；最后确认是否立即安装依赖并启动（包管理器一律使用 Bun）。
 
@@ -53,17 +53,17 @@ npm create koishi-ce my-app
 
 ## Options
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `[name]` | prompted (initial koishi-app) | Project name, also the target directory |
-| `-t, --template <name>` | built-in template | Use a remote template package from the npm registry (escape hatch) |
-| `-r, --ref <ref>` | latest | Version ref of the remote template |
-| `-f, --forced` | - | Force-clean the target directory |
-| `-g, --git` | - | Initialize a git repository (branch from init.defaultBranch, fallback main) |
-| `--registry <url>` | arg > npm_config_registry > .npmrc > official | npm registry |
-| `-p, --prod` | - | Production mode: drop workspaces and devDependencies from the template |
-| `--docker` | - | Generate Docker deployment files (Dockerfile / docker-entrypoint.sh / compose.yaml / .dockerignore) |
-| `-y, --yes` | - | Skip all prompts (including dependency installation) |
+| Option                  | Default                                       | Description                                                                                         |
+| ----------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `[name]`                | prompted (initial koishi-app)                 | Project name, also the target directory                                                             |
+| `-t, --template <name>` | built-in template                             | Use a remote template package from the npm registry (escape hatch)                                  |
+| `-r, --ref <ref>`       | latest                                        | Version ref of the remote template                                                                  |
+| `-f, --forced`          | -                                             | Force-clean the target directory                                                                    |
+| `-g, --git`             | -                                             | Initialize a git repository (branch from init.defaultBranch, fallback main)                         |
+| `--registry <url>`      | arg > npm_config_registry > .npmrc > official | npm registry                                                                                        |
+| `-p, --prod`            | -                                             | Production mode: drop workspaces and devDependencies from the template                              |
+| `--docker`              | -                                             | Generate Docker deployment files (Dockerfile / docker-entrypoint.sh / compose.yaml / .dockerignore) |
+| `-y, --yes`             | -                                             | Skip all prompts (including dependency installation)                                                |
 
 Interactive flow: project name; confirm cleaning a non-empty target directory; confirm installing dependencies and starting right away (Bun is always the package manager).
 

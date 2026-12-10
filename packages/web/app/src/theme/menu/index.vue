@@ -21,10 +21,10 @@ const ctx = useContext();
 
 // useEventListener 会随组件卸载自动解绑，无需手动清理
 useEventListener("click", () => {
-	ctx.internal.activeMenus.splice(0);
+    ctx.internal.activeMenus.splice(0);
 });
 
 useEventListener("contextmenu", () => {
-	ctx.internal.activeMenus.splice(0);
+    ctx.internal.activeMenus.splice(0);
 });
 </script>

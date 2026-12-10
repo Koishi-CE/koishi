@@ -1,56 +1,56 @@
 {
-	"name": "@koishi-ce/plugin-http",
-	"description": "HTTP and WebSocket client for Koishi",
-	"version": "1.0.2",
-	"type": "module",
-	"exports": {
-		".": {
-			"types": "./index.d.ts",
-			"default": "./index.mjs"
-		},
-		"./package.json": "./package.json"
-	},
-	"files": [
-		"index.mjs",
-		"index.d.ts"
-	],
-	"contributors": [
-		"Shigma <shigma10826@gmail.com>",
-		"Oppenheymu <oppenheymu@gmail.com>"
-	],
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Koishi-CE/koishi.git",
-		"directory": "plugins/infra/http"
-	},
-	"bugs": {
-		"url": "https://github.com/Koishi-CE/koishi/issues"
-	},
-	"homepage": "https://github.com/Koishi-CE/koishi/tree/main/plugins/infra/http",
-	"keywords": [
-		"http",
-		"fetch",
-		"axios",
-		"undici",
-		"client",
-		"request",
-		"cordis",
-		"plugin"
-	],
-	"koishi": {
-		"description": {
-			"en": "HTTP and WebSocket client for Koishi",
-			"zh": "HTTP 与 WebSocket 基础服务"
-		}
-	},
-	"peerDependencies": {
-		"@koishi-ce/koishi": "^1.0.0"
-	},
-	"devDependencies": {
-		"@koishi-ce/koishi": "workspace:*"
-	},
-	"dependencies": {
-		"@cordisjs/plugin-http": "^0.6.3"
-	}
+    "name": "@koishi-ce/plugin-http",
+    "description": "HTTP and WebSocket client for Koishi",
+    "version": "1.0.2",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts",
+            "default": "./index.mjs"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "index.mjs",
+        "index.d.ts"
+    ],
+    "contributors": [
+        "Shigma <shigma10826@gmail.com>",
+        "Oppenheymu <oppenheymu@gmail.com>"
+    ],
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Koishi-CE/koishi.git",
+        "directory": "plugins/infra/http"
+    },
+    "bugs": {
+        "url": "https://github.com/Koishi-CE/koishi/issues"
+    },
+    "homepage": "https://github.com/Koishi-CE/koishi/tree/main/plugins/infra/http",
+    "keywords": [
+        "http",
+        "fetch",
+        "axios",
+        "undici",
+        "client",
+        "request",
+        "cordis",
+        "plugin"
+    ],
+    "koishi": {
+        "description": {
+            "en": "HTTP and WebSocket client for Koishi",
+            "zh": "HTTP 与 WebSocket 基础服务"
+        }
+    },
+    "peerDependencies": {
+        "@koishi-ce/koishi": "^1.0.0"
+    },
+    "devDependencies": {
+        "@koishi-ce/koishi": "workspace:*"
+    },
+    "dependencies": {
+        "@cordisjs/plugin-http": "^0.6.3"
+    }
 }

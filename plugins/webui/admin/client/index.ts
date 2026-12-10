@@ -18,12 +18,12 @@ icons.register("trash-can", TrashCan);
 icons.register("activity:group", Activity);
 
 export default (ctx: Context) => {
-	ctx.page({
-		path: "/admin/:path*",
-		name: "权限管理",
-		icon: "activity:group",
-		order: 400,
-		authority: 4,
-		component: UserGroup,
-	});
+    ctx.page({
+        path: "/admin/:path*",
+        name: "权限管理",
+        icon: "activity:group",
+        order: 400,
+        authority: 4,
+        component: UserGroup,
+    });
 };

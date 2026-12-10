@@ -17,24 +17,24 @@ import "./icons.ts";
 import "virtual:uno.css";
 
 export default (ctx: Context) => {
-	// 注入本扩展的 UI 语言包（各语种键均收纳在 dataview.* 命名空间下）
-	for (const [locale, dict] of Object.entries(messages)) {
-		ctx.$i18n.extend(locale, dict as Dict);
-	}
+    // 注入本扩展的 UI 语言包（各语种键均收纳在 dataview.* 命名空间下）
+    for (const [locale, dict] of Object.entries(messages)) {
+        ctx.$i18n.extend(locale, dict as Dict);
+    }
 
-	ctx.settings({
-		id: "dataview",
-		title: () => ctx.$i18n.t("dataview.settingsTitle"),
-		schema,
-	});
+    ctx.settings({
+        id: "dataview",
+        title: () => ctx.$i18n.t("dataview.settingsTitle"),
+        schema,
+    });
 
-	ctx.page({
-		path: "/database/:name*",
-		name: () => ctx.$i18n.t("dataview.title"),
-		icon: "database",
-		order: 410,
-		authority: 4,
-		fields: ["database"],
-		component: Database,
-	});
+    ctx.page({
+        path: "/database/:name*",
+        name: () => ctx.$i18n.t("dataview.title"),
+        icon: "database",
+        order: 410,
+        authority: 4,
+        fields: ["database"],
+        component: Database,
+    });
 };

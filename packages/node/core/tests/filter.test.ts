@@ -33,109 +33,71 @@ session2.channelId = "123";
 session2.isDirect = true;
 
 describe("Selector API", () => {
-	it("root context", () => {
-		// 根上下文默认放行所有会话
-		expect(app.filter(session1)).toBe(true);
-		expect(app.filter(session2)).toBe(true);
-	});
+    it("root context", () => {
+        // 根上下文默认放行所有会话
+        expect(app.filter(session1)).toBe(true);
+        expect(app.filter(session2)).toBe(true);
+    });
 
-	it("context.prototype.user", () => {
-		// 不带参数只要求有 userId；带参数则要求 userId 命中白名单
-		expect(app.user().filter(session1)).toBe(true);
-		expect(app.user().filter(session2)).toBe(true);
-		expect(app.user("123").filter(session1)).toBe(true);
-		expect(app.user("123").filter(session2)).toBe(true);
-		expect(app.user("456").filter(session1)).toBe(false);
-		expect(app.user("456").filter(session2)).toBe(false);
-	});
+    it("context.prototype.user", () => {
+        // 不带参数只要求有 userId；带参数则要求 userId 命中白名单
+        expect(app.user().filter(session1)).toBe(true);
+        expect(app.user().filter(session2)).toBe(true);
+        expect(app.user("123").filter(session1)).toBe(true);
+        expect(app.user("123").filter(session2)).toBe(true);
+        expect(app.user("456").filter(session1)).toBe(false);
+        expect(app.user("456").filter(session2)).toBe(false);
+    });
 
-	it("context.prototype.private", () => {
-		// private 只放行私聊会话，可与 user 组合
-		expect(app.private().filter(session1)).toBe(false);
-		expect(app.private().filter(session2)).toBe(true);
-		expect(app.private().user("123").filter(session1)).toBe(
-			false,
-		);
-		expect(app.private().user("123").filter(session2)).toBe(
-			true,
-		);
-		expect(app.private().user("456").filter(session1)).toBe(
-			false,
-		);
-		expect(app.private().user("456").filter(session2)).toBe(
-			false,
-		);
-	});
+    it("context.prototype.private", () => {
+        // private 只放行私聊会话，可与 user 组合
+        expect(app.private().filter(session1)).toBe(false);
+        expect(app.private().filter(session2)).toBe(true);
+        expect(app.private().user("123").filter(session1)).toBe(false);
+        expect(app.private().user("123").filter(session2)).toBe(true);
+        expect(app.private().user("456").filter(session1)).toBe(false);
+        expect(app.private().user("456").filter(session2)).toBe(false);
+    });
 
-	it("context.prototype.guild", () => {
-		// 不带参数要求群聊；带参数要求 guildId 命中（私聊无 guildId 不通过）
-		expect(app.guild().filter(session1)).toBe(true);
-		expect(app.guild().filter(session2)).toBe(false);
-		expect(app.guild("123").filter(session1)).toBe(false);
-		expect(app.guild("123").filter(session2)).toBe(false);
-		expect(app.guild("456").filter(session1)).toBe(true);
-		expect(app.guild("456").filter(session2)).toBe(false);
-	});
+    it("context.prototype.guild", () => {
+        // 不带参数要求群聊；带参数要求 guildId 命中（私聊无 guildId 不通过）
+        expect(app.guild().filter(session1)).toBe(true);
+        expect(app.guild().filter(session2)).toBe(false);
+        expect(app.guild("123").filter(session1)).toBe(false);
+        expect(app.guild("123").filter(session2)).toBe(false);
+        expect(app.guild("456").filter(session1)).toBe(true);
+        expect(app.guild("456").filter(session2)).toBe(false);
+    });
 
-	it("context chaining", () => {
-		// 链式调用为交集语义，且与顺序无关
-		expect(
-			app.guild("456").user("123").filter(session1),
-		).toBe(true);
-		expect(
-			app.guild("456").user("456").filter(session1),
-		).toBe(false);
-		expect(
-			app.guild("123").user("123").filter(session1),
-		).toBe(false);
-		expect(
-			app.user("123").guild("456").filter(session1),
-		).toBe(true);
-		expect(
-			app.user("456").guild("456").filter(session1),
-		).toBe(false);
-		expect(
-			app.user("123").guild("123").filter(session1),
-		).toBe(false);
-	});
+    it("context chaining", () => {
+        // 链式调用为交集语义，且与顺序无关
+        expect(app.guild("456").user("123").filter(session1)).toBe(true);
+        expect(app.guild("456").user("456").filter(session1)).toBe(false);
+        expect(app.guild("123").user("123").filter(session1)).toBe(false);
+        expect(app.user("123").guild("456").filter(session1)).toBe(true);
+        expect(app.user("456").guild("456").filter(session1)).toBe(false);
+        expect(app.user("123").guild("123").filter(session1)).toBe(false);
+    });
 
-	it("context intersection", () => {
-		// 同名选择器多次调用同样取交集（白名单的交集）
-		expect(
-			app
-				.guild("456", "789")
-				.guild("123", "456")
-				.filter(session1),
-		).toBe(true);
-		expect(
-			app
-				.guild("456", "789")
-				.guild("123", "789")
-				.filter(session1),
-		).toBe(false);
-		expect(
-			app
-				.guild("123", "789")
-				.guild("123", "456")
-				.filter(session1),
-		).toBe(false);
-		expect(
-			app
-				.user("123", "789")
-				.user("123", "456")
-				.filter(session1),
-		).toBe(true);
-		expect(
-			app
-				.user("456", "789")
-				.user("123", "456")
-				.filter(session1),
-		).toBe(false);
-		expect(
-			app
-				.user("123", "789")
-				.user("456", "789")
-				.filter(session1),
-		).toBe(false);
-	});
+    it("context intersection", () => {
+        // 同名选择器多次调用同样取交集（白名单的交集）
+        expect(
+            app.guild("456", "789").guild("123", "456").filter(session1),
+        ).toBe(true);
+        expect(
+            app.guild("456", "789").guild("123", "789").filter(session1),
+        ).toBe(false);
+        expect(
+            app.guild("123", "789").guild("123", "456").filter(session1),
+        ).toBe(false);
+        expect(app.user("123", "789").user("123", "456").filter(session1)).toBe(
+            true,
+        );
+        expect(app.user("456", "789").user("123", "456").filter(session1)).toBe(
+            false,
+        );
+        expect(app.user("123", "789").user("456", "789").filter(session1)).toBe(
+            false,
+        );
+    });
 });

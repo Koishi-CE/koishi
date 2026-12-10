@@ -10,5 +10,5 @@ import { defineConfig } from "tsdown";
  * bin 字段指向它（范式同 apps/koishi-scripts）。
  */
 export default defineConfig({
-	entry: ["src/index.ts", "src/bin.ts"],
+    entry: ["src/index.ts", "src/bin.ts"],
 });

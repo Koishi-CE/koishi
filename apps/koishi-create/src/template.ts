@@ -36,11 +36,7 @@
  *   自动出现）；
  * - 依赖版本统一 ^1.0.0 区间（安装时取最新 1.x），shim 版本例外（冻结线）。
  */
-import {
-	existsSync,
-	readdirSync,
-	readFileSync,
-} from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "./manifest.ts";
 
@@ -50,16 +46,11 @@ import type { Manifest } from "./manifest.ts";
  * 恒存在）。
  */
 function locateTemplateDir(): string {
-	const base = import.meta.dir;
-	for (const dir of [
-		join(base, "template"),
-		join(base, "../src/template"),
-	]) {
-		if (existsSync(dir)) return dir;
-	}
-	throw new Error(
-		"create-koishi-ce 内置模板目录缺失（src/template）",
-	);
+    const base = import.meta.dir;
+    for (const dir of [join(base, "template"), join(base, "../src/template")]) {
+        if (existsSync(dir)) return dir;
+    }
+    throw new Error("create-koishi-ce 内置模板目录缺失（src/template）");
 }
 
 const templateDir = locateTemplateDir();
@@ -70,20 +61,19 @@ const templateDir = locateTemplateDir();
  * git 当真），模板目录里一律存无点文件名。
  */
 const dotFiles: Record<string, string> = {
-	env: ".env",
-	gitignore: ".gitignore",
+    env: ".env",
+    gitignore: ".gitignore",
 };
 
 /** 模板静态文件（相对项目根的路径 → 文件内容），package.json 另行渲染 */
-export const templateFiles: Record<string, string> =
-	Object.fromEntries(
-		readdirSync(templateDir)
-			.filter((file) => !file.startsWith("."))
-			.map((file) => [
-				dotFiles[file] ?? file,
-				readFileSync(join(templateDir, file), "utf8"),
-			]),
-	);
+export const templateFiles: Record<string, string> = Object.fromEntries(
+    readdirSync(templateDir)
+        .filter((file) => !file.startsWith("."))
+        .map((file) => [
+            dotFiles[file] ?? file,
+            readFileSync(join(templateDir, file), "utf8"),
+        ]),
+);
 
 /**
  * 上游名 → CE 对应包的 overrides 兜底映射（值统一 npm:<目标>@^1.0.0，
@@ -106,54 +96,54 @@ export const templateFiles: Record<string, string> =
  * 经 buildUpstreamOverrides 同源复用，无须另行同步。
  */
 const UPSTREAM_OVERRIDES: Record<string, string> = {
-	koishi: "@koishi-ce/koishi",
-	"@koishijs/core": "@koishi-ce/koishi",
-	"@koishijs/loader": "@koishi-ce/koishi",
-	"@koishijs/utils": "@koishi-ce/utils",
-	"@koishijs/i18n-utils": "@koishi-ce/i18n-utils",
-	"@koishijs/client": "@koishi-ce/client",
-	"@koishijs/components": "@koishi-ce/components",
-	"@koishijs/console": "@koishi-ce/console",
-	"@koishijs/registry": "@koishi-ce/registry",
-	"@koishijs/plugin-console": "@koishi-ce/plugin-console",
-	"@koishijs/plugin-assets": "@koishi-ce/assets",
+    koishi: "@koishi-ce/koishi",
+    "@koishijs/core": "@koishi-ce/koishi",
+    "@koishijs/loader": "@koishi-ce/koishi",
+    "@koishijs/utils": "@koishi-ce/utils",
+    "@koishijs/i18n-utils": "@koishi-ce/i18n-utils",
+    "@koishijs/client": "@koishi-ce/client",
+    "@koishijs/components": "@koishi-ce/components",
+    "@koishijs/console": "@koishi-ce/console",
+    "@koishijs/registry": "@koishi-ce/registry",
+    "@koishijs/plugin-console": "@koishi-ce/plugin-console",
+    "@koishijs/plugin-assets": "@koishi-ce/assets",
 };
 
 // CE 与上游同名再分发的 plugin-*：机械一一对应
 for (const name of [
-	"actions",
-	"admin",
-	"analytics",
-	"assets-local",
-	"auth",
-	"bind",
-	"broadcast",
-	"callme",
-	"commands",
-	"config",
-	"database-sqlite",
-	"dataview",
-	"echo",
-	"explorer",
-	"help",
-	"hmr",
-	"insight",
-	"inspect",
-	"locales",
-	"logger",
-	"market",
-	"mock",
-	"notifier",
-	"oobe",
-	"proxy-agent",
-	"rate-limit",
-	"sandbox",
-	"server",
-	"server-temp",
-	"status",
+    "actions",
+    "admin",
+    "analytics",
+    "assets-local",
+    "auth",
+    "bind",
+    "broadcast",
+    "callme",
+    "commands",
+    "config",
+    "database-sqlite",
+    "dataview",
+    "echo",
+    "explorer",
+    "help",
+    "hmr",
+    "insight",
+    "inspect",
+    "locales",
+    "logger",
+    "market",
+    "mock",
+    "notifier",
+    "oobe",
+    "proxy-agent",
+    "rate-limit",
+    "sandbox",
+    "server",
+    "server-temp",
+    "status",
 ]) {
-	UPSTREAM_OVERRIDES[`@koishijs/plugin-${name}`] =
-		`@koishi-ce/plugin-${name}`;
+    UPSTREAM_OVERRIDES[`@koishijs/plugin-${name}`] =
+        `@koishi-ce/plugin-${name}`;
 }
 
 /**
@@ -175,26 +165,18 @@ for (const name of [
  * `koishi-plugin-puppeteer` 静默替换为 CE 包——即本模板项目里装不上官方
  * 同名实现。这是 CE 生态的取舍得当与否，改本表前须一并权衡。
  */
-const RENAMED_COMMUNITY_OVERRIDES: Record<string, string> =
-	{
-		"koishi-plugin-puppeteer":
-			"@koishi-ce/plugin-puppeteer",
-	};
+const RENAMED_COMMUNITY_OVERRIDES: Record<string, string> = {
+    "koishi-plugin-puppeteer": "@koishi-ce/plugin-puppeteer",
+};
 
 /** 生成模板 overrides 块：键为上游名，值统一 npm:<CE 包>@^1.0.0。 */
-export function buildUpstreamOverrides(): Record<
-	string,
-	string
-> {
-	return Object.fromEntries(
-		Object.entries({
-			...UPSTREAM_OVERRIDES,
-			...RENAMED_COMMUNITY_OVERRIDES,
-		}).map(([name, target]) => [
-			name,
-			`npm:${target}@^1.0.0`,
-		]),
-	);
+export function buildUpstreamOverrides(): Record<string, string> {
+    return Object.fromEntries(
+        Object.entries({
+            ...UPSTREAM_OVERRIDES,
+            ...RENAMED_COMMUNITY_OVERRIDES,
+        }).map(([name, target]) => [name, `npm:${target}@^1.0.0`]),
+    );
 }
 
 /**
@@ -211,29 +193,27 @@ export function buildUpstreamOverrides(): Record<
  * workspace: 同等保护）。
  */
 export const UPSTREAM_ALIASES: Record<string, string> = {
-	// 上游裸名占位：npm alias 钉到 @koishi-ce 的 koishi shim（勿删，
-	// 语义见上方）；版本必须保持 4.18.x 冻结线以满足 ^4 peer
-	koishi: "npm:@koishi-ce/koishi-shim@^4.18.11",
-	// 上游 console 名占位：CE 插件的 peer 声明上游名，无归属时 Bun
-	// 会自动装下 npm 官方 console 全家桶形成双实例；版本冻结 5.30.x
-	"@koishijs/plugin-console":
-		"npm:@koishi-ce/console-shim@^5.30.11",
-	// 上游 core 名占位：@koishi-ce/loader 的 peer 精确锁 4.18.11，
-	// alias 须逐字相等（不带 ^），版本冻结勿 bump。core 与 loader
-	// 两个名字共用 koishi-shim：@koishi-ce/koishi 是 core + loader
-	// 的合并再导出（与上游 koishi 主包同构），named 导出全覆盖
-	"@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
-	// 上游 loader 名占位：config / hmr 插件的 peer；同样指向
-	// koishi-shim（4.18.11 满足 ^4.6.11），勿指回已废弃的 loader-shim
-	"@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11",
-	// 上游 client 名占位：第三方 webui 插件常把 @koishijs/client 写进
-	// dependencies（非 peer），无归属时 Bun 装下官方 client 并连带官方
-	// components 全家桶；版本冻结 5.30.x 线满足 ^5.x
-	"@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11",
-	// 上游 components 名占位：官方 client 的硬依赖，插件生态亦常直接
-	// 依赖（element-plus 系共享组件库）；版本冻结 1.5.x 线满足 ^1.5
-	"@koishijs/components":
-		"npm:@koishi-ce/components-shim@^1.5.22",
+    // 上游裸名占位：npm alias 钉到 @koishi-ce 的 koishi shim（勿删，
+    // 语义见上方）；版本必须保持 4.18.x 冻结线以满足 ^4 peer
+    koishi: "npm:@koishi-ce/koishi-shim@^4.18.11",
+    // 上游 console 名占位：CE 插件的 peer 声明上游名，无归属时 Bun
+    // 会自动装下 npm 官方 console 全家桶形成双实例；版本冻结 5.30.x
+    "@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11",
+    // 上游 core 名占位：@koishi-ce/loader 的 peer 精确锁 4.18.11，
+    // alias 须逐字相等（不带 ^），版本冻结勿 bump。core 与 loader
+    // 两个名字共用 koishi-shim：@koishi-ce/koishi 是 core + loader
+    // 的合并再导出（与上游 koishi 主包同构），named 导出全覆盖
+    "@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
+    // 上游 loader 名占位：config / hmr 插件的 peer；同样指向
+    // koishi-shim（4.18.11 满足 ^4.6.11），勿指回已废弃的 loader-shim
+    "@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11",
+    // 上游 client 名占位：第三方 webui 插件常把 @koishijs/client 写进
+    // dependencies（非 peer），无归属时 Bun 装下官方 client 并连带官方
+    // components 全家桶；版本冻结 5.30.x 线满足 ^5.x
+    "@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11",
+    // 上游 components 名占位：官方 client 的硬依赖，插件生态亦常直接
+    // 依赖（element-plus 系共享组件库）；版本冻结 1.5.x 线满足 ^1.5
+    "@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22",
 };
 
 /**
@@ -241,90 +221,90 @@ export const UPSTREAM_ALIASES: Record<string, string> = {
  * prod 模式下 workspaces 与 devDependencies 会被移除）。
  */
 export function baseManifest(): Manifest {
-	return {
-		type: "module",
-		// 本项目只用 Bun：钉住创建时的 Bun 版本（bun run 亦据此选择解释器）
-		packageManager: `bun@${Bun.version}`,
-		// globstar + 负向排除（Bun workspaces 支持完整 glob 语法）：external
-		// 下任意深度的插件包（含克隆来的 monorepo 形态 packages/ 子包）都是
-		// workspace 成员；node_modules 排除搬迁残留的依赖目录（包管理器
-		// 对其另有管理，混入成员会污染解析）。配置页的「添加插件」列表按
-		// 同一份声明展开收录，声明写多深列表就能看多深
-		workspaces: [
-			"plugins/*",
-			"external/**",
-			"!external/**/node_modules/**",
-		],
-		scripts: {
-			start: "koishi start",
-			// bun run 走 Bun Shell，`NODE_ENV=...` 前缀天然跨平台，无需 cross-env
-			dev: "NODE_ENV=development koishi start",
-			// 插件开发链（devDep @koishi-ce/scripts 的 koishi-scripts CLI，操作
-			// 本工作区 plugins/ 与 external/；纯运行 bot 的项目用不到这些入口，
-			// prod 模式删 devDependencies 后它们自然失效）：
-			// new 生成插件骨架到 external/，clone 克隆已有插件仓库本地联动，
-			// update 白名单更新本项目的 @koishi-ce/* 依赖（裸 bun update 是
-			// 全树更新语义，会拉动第三方插件与全部传递依赖，勿用），
-			// build / release* 构建并发布 external/ 下的插件（version → build
-			// → publish 三环，dry-run 为演练形态）
-			new: "koishi-scripts setup",
-			clone: "koishi-scripts clone",
-			update: "koishi-scripts update",
-			build: "koishi-scripts build",
-			"release:version": "koishi-scripts version",
-			"release:dryrun":
-				"bun run release:version && bun run build && koishi-scripts publish --dry-run",
-			release:
-				"bun run release:version && bun run build && koishi-scripts publish",
-		},
-		dependencies: {
-			"@koishi-ce/koishi": "^1.0.0",
-			"@koishi-ce/plugin-actions": "^1.0.0",
-			"@koishi-ce/plugin-admin": "^1.0.0",
-			"@koishi-ce/plugin-analytics": "^1.0.0",
-			"@koishi-ce/plugin-assets-local": "^1.0.0",
-			"@koishi-ce/plugin-auth": "^1.0.0",
-			"@koishi-ce/plugin-bind": "^1.0.0",
-			"@koishi-ce/plugin-broadcast": "^1.0.0",
-			"@koishi-ce/plugin-callme": "^1.0.0",
-			"@koishi-ce/plugin-commands": "^1.0.0",
-			"@koishi-ce/plugin-config": "^1.0.0",
-			"@koishi-ce/plugin-console": "^1.0.0",
-			"@koishi-ce/plugin-database-sqlite": "^1.0.0",
-			"@koishi-ce/plugin-dataview": "^1.0.0",
-			"@koishi-ce/plugin-echo": "^1.0.0",
-			"@koishi-ce/plugin-explorer": "^1.0.0",
-			"@koishi-ce/plugin-help": "^1.0.0",
-			"@koishi-ce/plugin-http": "^1.0.0",
-			"@koishi-ce/plugin-insight": "^1.0.0",
-			"@koishi-ce/plugin-inspect": "^1.0.0",
-			"@koishi-ce/plugin-locales": "^1.0.0",
-			"@koishi-ce/plugin-logger": "^1.0.0",
-			"@koishi-ce/plugin-market": "^1.0.0",
-			"@koishi-ce/plugin-notifier": "^1.0.0",
-			"@koishi-ce/plugin-oobe": "^1.0.0",
-			"@koishi-ce/plugin-proxy-agent": "^1.0.0",
-			"@koishi-ce/plugin-rate-limit": "^1.0.0",
-			"@koishi-ce/plugin-sandbox": "^1.0.0",
-			"@koishi-ce/plugin-server": "^1.0.0",
-			"@koishi-ce/plugin-server-temp": "^1.0.0",
-			"@koishi-ce/plugin-status": "^1.0.0",
-			"@koishi-ce/plugin-theme-vanilla": "^1.0.0",
-			"@koishi-ce/plugin-welcome": "^1.0.0",
-			...UPSTREAM_ALIASES,
-		},
-		// overrides 兜底层（语义见 UPSTREAM_OVERRIDES 与
-		// RENAMED_COMMUNITY_OVERRIDES 注释）：不看版本
-		// 满足性强制重写整棵依赖树，拦住钉名覆盖面之外的上游声明
-		overrides: buildUpstreamOverrides(),
-		devDependencies: {
-			"@koishi-ce/client": "^1.0.0",
-			"@koishi-ce/console-app": "^1.0.0",
-			"@koishi-ce/console-builder": "^1.0.0",
-			"@koishi-ce/plugin-hmr": "^1.0.0",
-			"@koishi-ce/plugin-mock": "^1.0.0",
-			"@koishi-ce/scripts": "^1.0.0",
-			"@types/bun": "^1.4.0",
-		},
-	};
+    return {
+        type: "module",
+        // 本项目只用 Bun：钉住创建时的 Bun 版本（bun run 亦据此选择解释器）
+        packageManager: `bun@${Bun.version}`,
+        // globstar + 负向排除（Bun workspaces 支持完整 glob 语法）：external
+        // 下任意深度的插件包（含克隆来的 monorepo 形态 packages/ 子包）都是
+        // workspace 成员；node_modules 排除搬迁残留的依赖目录（包管理器
+        // 对其另有管理，混入成员会污染解析）。配置页的「添加插件」列表按
+        // 同一份声明展开收录，声明写多深列表就能看多深
+        workspaces: [
+            "plugins/*",
+            "external/**",
+            "!external/**/node_modules/**",
+        ],
+        scripts: {
+            start: "koishi start",
+            // bun run 走 Bun Shell，`NODE_ENV=...` 前缀天然跨平台，无需 cross-env
+            dev: "NODE_ENV=development koishi start",
+            // 插件开发链（devDep @koishi-ce/scripts 的 koishi-scripts CLI，操作
+            // 本工作区 plugins/ 与 external/；纯运行 bot 的项目用不到这些入口，
+            // prod 模式删 devDependencies 后它们自然失效）：
+            // new 生成插件骨架到 external/，clone 克隆已有插件仓库本地联动，
+            // update 白名单更新本项目的 @koishi-ce/* 依赖（裸 bun update 是
+            // 全树更新语义，会拉动第三方插件与全部传递依赖，勿用），
+            // build / release* 构建并发布 external/ 下的插件（version → build
+            // → publish 三环，dry-run 为演练形态）
+            new: "koishi-scripts setup",
+            clone: "koishi-scripts clone",
+            update: "koishi-scripts update",
+            build: "koishi-scripts build",
+            "release:version": "koishi-scripts version",
+            "release:dryrun":
+                "bun run release:version && bun run build && koishi-scripts publish --dry-run",
+            release:
+                "bun run release:version && bun run build && koishi-scripts publish",
+        },
+        dependencies: {
+            "@koishi-ce/koishi": "^1.0.0",
+            "@koishi-ce/plugin-actions": "^1.0.0",
+            "@koishi-ce/plugin-admin": "^1.0.0",
+            "@koishi-ce/plugin-analytics": "^1.0.0",
+            "@koishi-ce/plugin-assets-local": "^1.0.0",
+            "@koishi-ce/plugin-auth": "^1.0.0",
+            "@koishi-ce/plugin-bind": "^1.0.0",
+            "@koishi-ce/plugin-broadcast": "^1.0.0",
+            "@koishi-ce/plugin-callme": "^1.0.0",
+            "@koishi-ce/plugin-commands": "^1.0.0",
+            "@koishi-ce/plugin-config": "^1.0.0",
+            "@koishi-ce/plugin-console": "^1.0.0",
+            "@koishi-ce/plugin-database-sqlite": "^1.0.0",
+            "@koishi-ce/plugin-dataview": "^1.0.0",
+            "@koishi-ce/plugin-echo": "^1.0.0",
+            "@koishi-ce/plugin-explorer": "^1.0.0",
+            "@koishi-ce/plugin-help": "^1.0.0",
+            "@koishi-ce/plugin-http": "^1.0.0",
+            "@koishi-ce/plugin-insight": "^1.0.0",
+            "@koishi-ce/plugin-inspect": "^1.0.0",
+            "@koishi-ce/plugin-locales": "^1.0.0",
+            "@koishi-ce/plugin-logger": "^1.0.0",
+            "@koishi-ce/plugin-market": "^1.0.0",
+            "@koishi-ce/plugin-notifier": "^1.0.0",
+            "@koishi-ce/plugin-oobe": "^1.0.0",
+            "@koishi-ce/plugin-proxy-agent": "^1.0.0",
+            "@koishi-ce/plugin-rate-limit": "^1.0.0",
+            "@koishi-ce/plugin-sandbox": "^1.0.0",
+            "@koishi-ce/plugin-server": "^1.0.0",
+            "@koishi-ce/plugin-server-temp": "^1.0.0",
+            "@koishi-ce/plugin-status": "^1.0.0",
+            "@koishi-ce/plugin-theme-vanilla": "^1.0.0",
+            "@koishi-ce/plugin-welcome": "^1.0.0",
+            ...UPSTREAM_ALIASES,
+        },
+        // overrides 兜底层（语义见 UPSTREAM_OVERRIDES 与
+        // RENAMED_COMMUNITY_OVERRIDES 注释）：不看版本
+        // 满足性强制重写整棵依赖树，拦住钉名覆盖面之外的上游声明
+        overrides: buildUpstreamOverrides(),
+        devDependencies: {
+            "@koishi-ce/client": "^1.0.0",
+            "@koishi-ce/console-app": "^1.0.0",
+            "@koishi-ce/console-builder": "^1.0.0",
+            "@koishi-ce/plugin-hmr": "^1.0.0",
+            "@koishi-ce/plugin-mock": "^1.0.0",
+            "@koishi-ce/scripts": "^1.0.0",
+            "@types/bun": "^1.4.0",
+        },
+    };
 }

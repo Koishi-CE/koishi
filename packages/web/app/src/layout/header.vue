@@ -38,38 +38,27 @@
 </template>
 
 <script lang="ts" setup>
-import {
-	type ActionContext,
-	useMenu,
-} from "@koishi-ce/client";
+import { type ActionContext, useMenu } from "@koishi-ce/client";
 import { useRoute } from "vue-router";
 
 const props = defineProps<{
-	isLeftAsideOpen: boolean;
-	isRightAsideOpen: boolean;
-	menuKey?: string;
-	menuData?: unknown;
+    isLeftAsideOpen: boolean;
+    isRightAsideOpen: boolean;
+    menuKey?: string;
+    menuData?: unknown;
 }>();
 
 // 溢出菜单按钮的点击触发器：打开 menuKey 对应的上下文菜单
 // （menuKey 为运行期字符串，这里断言为菜单键类型以复用字面量重载）
-const trigger = useMenu(
-	props.menuKey as keyof ActionContext,
-);
+const trigger = useMenu(props.menuKey as keyof ActionContext);
 
 // menuData 是调用方按菜单键动态提供的附加数据（静态类型无从约束），
 // 与上方 menuKey 同理以断言对齐触发器的载荷签名
 function triggerMenu(event: MouseEvent) {
-	trigger(
-		event,
-		props.menuData as ActionContext[keyof ActionContext],
-	);
+    trigger(event, props.menuData as ActionContext[keyof ActionContext]);
 }
 
-defineEmits([
-	"update:isLeftAsideOpen",
-	"update:isRightAsideOpen",
-]);
+defineEmits(["update:isLeftAsideOpen", "update:isRightAsideOpen"]);
 
 const route = useRoute();
 </script>

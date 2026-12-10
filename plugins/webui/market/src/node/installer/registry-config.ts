@@ -11,6 +11,6 @@
  * endpoint 可拼接相对 URL——缺省时相对请求会在 resolveURL 抛 Invalid URL。
  */
 export {
-	getLocalRegistry,
-	NPM_OFFICIAL_REGISTRY,
+    getLocalRegistry,
+    NPM_OFFICIAL_REGISTRY,
 } from "@koishi-ce/utils";

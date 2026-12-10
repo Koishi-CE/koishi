@@ -14,32 +14,32 @@ import { listTables } from "./schema.ts";
  * 枚举（见 schema.ts 的 listTables），注册面中无物理表的条目不统计。
  */
 export async function collectStats(
-	driver: SQLiteDriver,
+    driver: SQLiteDriver,
 ): Promise<Driver.Stats> {
-	const tables = listTables(driver);
-	const pageCount = driver._get(`PRAGMA page_count`) as {
-		page_count?: number | bigint;
-	};
-	const pageSize = driver._get(`PRAGMA page_size`) as {
-		page_size?: number | bigint;
-	};
-	const stats: Driver.Stats = {
-		size:
-			Number(pageCount?.page_count ?? 0) *
-			Number(pageSize?.page_size ?? 0),
-		tables: {},
-	};
-	const dbstats = driver._all(
-		'SELECT name, pgsize as size FROM "dbstat" WHERE aggregate=TRUE;',
-	) as { name: string; size: number }[];
-	for (const name of tables) {
-		const { count } = driver._get(
-			`SELECT COUNT(*) as count FROM ${escapeId(name)};`,
-		) as { count: number };
-		stats.tables[name] = {
-			count,
-			size: dbstats.find((o) => o.name === name)?.size ?? 0,
-		};
-	}
-	return stats;
+    const tables = listTables(driver);
+    const pageCount = driver._get(`PRAGMA page_count`) as {
+        page_count?: number | bigint;
+    };
+    const pageSize = driver._get(`PRAGMA page_size`) as {
+        page_size?: number | bigint;
+    };
+    const stats: Driver.Stats = {
+        size:
+            Number(pageCount?.page_count ?? 0) *
+            Number(pageSize?.page_size ?? 0),
+        tables: {},
+    };
+    const dbstats = driver._all(
+        'SELECT name, pgsize as size FROM "dbstat" WHERE aggregate=TRUE;',
+    ) as { name: string; size: number }[];
+    for (const name of tables) {
+        const { count } = driver._get(
+            `SELECT COUNT(*) as count FROM ${escapeId(name)};`,
+        ) as { count: number };
+        stats.tables[name] = {
+            count,
+            size: dbstats.find((o) => o.name === name)?.size ?? 0,
+        };
+    }
+    return stats;
 }

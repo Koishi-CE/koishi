@@ -13,137 +13,132 @@ import { spawnSync } from "node:child_process";
 
 /** win32 下把 .cmd 型命令（npm）包装为经 cmd.exe 执行的形式。 */
 export function wrapCmdShim(
-	cmd: string,
-	args: readonly string[],
+    cmd: string,
+    args: readonly string[],
 ): [string, string[]] {
-	if (process.platform !== "win32") {
-		return [cmd, [...args]];
-	}
-	return ["cmd.exe", ["/d", "/s", "/c", cmd, ...args]];
+    if (process.platform !== "win32") {
+        return [cmd, [...args]];
+    }
+    return ["cmd.exe", ["/d", "/s", "/c", cmd, ...args]];
 }
 
 /** 执行命令（bun / git 等真实可执行文件），三路 stdio 直通；返回退出码。 */
 export async function run(
-	cmd: string,
-	args: readonly string[],
-	cwd: string,
-	stdin?: "ignore" | "inherit",
+    cmd: string,
+    args: readonly string[],
+    cwd: string,
+    stdin?: "ignore" | "inherit",
 ): Promise<number> {
-	const proc = Bun.spawn([cmd, ...args], {
-		cwd,
-		stdin: stdin ?? "ignore",
-		stdout: "inherit",
-		stderr: "inherit",
-	});
-	return await proc.exited;
+    const proc = Bun.spawn([cmd, ...args], {
+        cwd,
+        stdin: stdin ?? "ignore",
+        stdout: "inherit",
+        stderr: "inherit",
+    });
+    return await proc.exited;
 }
 
 /** 执行 npm 命令（win32 经 cmd.exe 包装），stdio 直通；返回退出码。 */
 export async function runNpm(
-	args: readonly string[],
-	cwd: string,
-	stdin?: "ignore" | "inherit",
+    args: readonly string[],
+    cwd: string,
+    stdin?: "ignore" | "inherit",
 ): Promise<number> {
-	const [cmd, wrapped] = wrapCmdShim("npm", args);
-	return await run(cmd, wrapped, cwd, stdin);
+    const [cmd, wrapped] = wrapCmdShim("npm", args);
+    return await run(cmd, wrapped, cwd, stdin);
 }
 
 /** 捕获型执行的结果。 */
 export interface ExecResult {
-	/** 退出码（进程被信号杀死或启动失败时为 null）。 */
-	status: number | null;
-	stdout: string;
-	stderr: string;
-	/** 启动失败（命令不存在等）的原始错误。 */
-	error: Error | undefined;
-	/** 启动成功且退出码为 0。 */
-	ok: boolean;
+    /** 退出码（进程被信号杀死或启动失败时为 null）。 */
+    status: number | null;
+    stdout: string;
+    stderr: string;
+    /** 启动失败（命令不存在等）的原始错误。 */
+    error: Error | undefined;
+    /** 启动成功且退出码为 0。 */
+    ok: boolean;
 }
 
 export interface ExecOptions {
-	/** 追加覆盖的环境变量（在继承的进程环境之上合并）。 */
-	env?: Record<string, string>;
-	/** stdout 缓冲上限，默认 64MB（tsc 错误清单的常规规模远低于此）。 */
-	maxBuffer?: number;
+    /** 追加覆盖的环境变量（在继承的进程环境之上合并）。 */
+    env?: Record<string, string>;
+    /** stdout 缓冲上限，默认 64MB（tsc 错误清单的常规规模远低于此）。 */
+    maxBuffer?: number;
 }
 
 /** 执行命令并捕获 stdout / stderr（查询与解析用，同步阻塞）。 */
 export function execCapture(
-	cmd: string,
-	args: readonly string[],
-	cwd: string,
-	options?: ExecOptions,
+    cmd: string,
+    args: readonly string[],
+    cwd: string,
+    options?: ExecOptions,
 ): ExecResult {
-	const res = spawnSync(cmd, [...args], {
-		cwd,
-		encoding: "utf8",
-		env: options?.env
-			? { ...process.env, ...options.env }
-			: undefined,
-		maxBuffer: options?.maxBuffer ?? 64 * 1024 * 1024,
-	});
-	return {
-		status: res.status,
-		stdout: res.stdout ?? "",
-		stderr: res.stderr ?? "",
-		error: res.error,
-		ok: res.error === undefined && res.status === 0,
-	};
+    const res = spawnSync(cmd, [...args], {
+        cwd,
+        encoding: "utf8",
+        env: options?.env ? { ...process.env, ...options.env } : undefined,
+        maxBuffer: options?.maxBuffer ?? 64 * 1024 * 1024,
+    });
+    return {
+        status: res.status,
+        stdout: res.stdout ?? "",
+        stderr: res.stderr ?? "",
+        error: res.error,
+        ok: res.error === undefined && res.status === 0,
+    };
 }
 
 /** 执行命令并捕获 stdout（查询用）；非零退出或启动失败 → null。 */
 export function capture(
-	cmd: string,
-	args: readonly string[],
-	cwd: string,
+    cmd: string,
+    args: readonly string[],
+    cwd: string,
 ): string | null {
-	const res = execCapture(cmd, args, cwd);
-	return res.ok ? res.stdout.trim() : null;
+    const res = execCapture(cmd, args, cwd);
+    return res.ok ? res.stdout.trim() : null;
 }
 
 /** 执行 npm 查询命令（win32 经 cmd.exe 包装）并捕获 stdout；失败 → null。 */
 export function captureNpm(
-	args: readonly string[],
-	cwd: string,
+    args: readonly string[],
+    cwd: string,
 ): string | null {
-	const [cmd, wrapped] = wrapCmdShim("npm", args);
-	return capture(cmd, wrapped, cwd);
+    const [cmd, wrapped] = wrapCmdShim("npm", args);
+    return capture(cmd, wrapped, cwd);
 }
 
 /** 有界并发池：失败即停止调度新任务，等在跑任务收尾后抛出首个错误。 */
 export async function runPool<T>(
-	items: readonly T[],
-	limit: number,
-	worker: (item: T) => Promise<void>,
+    items: readonly T[],
+    limit: number,
+    worker: (item: T) => Promise<void>,
 ): Promise<void> {
-	let next = 0;
-	let failed = false;
-	let firstError: unknown;
-	const lane = async (): Promise<void> => {
-		while (!failed) {
-			const item = items[next];
-			next += 1;
-			if (item === undefined) {
-				return;
-			}
-			try {
-				await worker(item);
-			} catch (err) {
-				if (!failed) {
-					failed = true;
-					firstError = err;
-				}
-				return;
-			}
-		}
-	};
-	await Promise.all(
-		Array.from(
-			{ length: Math.min(limit, items.length) },
-			() => lane(),
-		),
-	);
-	if (firstError !== undefined) {
-		throw firstError;
-	}
+    let next = 0;
+    let failed = false;
+    let firstError: unknown;
+    const lane = async (): Promise<void> => {
+        while (!failed) {
+            const item = items[next];
+            next += 1;
+            if (item === undefined) {
+                return;
+            }
+            try {
+                await worker(item);
+            } catch (err) {
+                if (!failed) {
+                    failed = true;
+                    firstError = err;
+                }
+                return;
+            }
+        }
+    };
+    await Promise.all(
+        Array.from({ length: Math.min(limit, items.length) }, () => lane()),
+    );
+    if (firstError !== undefined) {
+        throw firstError;
+    }
 }

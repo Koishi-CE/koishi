@@ -10,9 +10,9 @@
 
 ```jsonc
 {
-  "dependencies": {
-    "@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22"
-  }
+    "dependencies": {
+        "@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22"
+    }
 }
 ```
 
@@ -38,9 +38,9 @@ Pin the name via an npm alias in `package.json` (preconfigured by the `create-ko
 
 ```jsonc
 {
-  "dependencies": {
-    "@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22"
-  }
+    "dependencies": {
+        "@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22"
+    }
 }
 ```
 

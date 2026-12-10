@@ -6,14 +6,14 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `user` | 3 | 用户管理父指令 |
-| `user/authorize <value:natural>`（别名 `auth`） | 4 | 设置用户权限等级 |
-| `user/locale <lang>` | 1 | 设置、查询（`-r` 清除）用户语言 |
-| `channel` | 3 | 频道管理父指令 |
-| `channel/assign [bot:user]` | 4 | 指定接管频道的机器人，`-r` 取消接管 |
-| `channel/locale <lang>` | 3 | 设置频道语言 |
+| 指令                                            | 权限 | 说明                                |
+| ----------------------------------------------- | ---- | ----------------------------------- |
+| `user`                                          | 3    | 用户管理父指令                      |
+| `user/authorize <value:natural>`（别名 `auth`） | 4    | 设置用户权限等级                    |
+| `user/locale <lang>`                            | 1    | 设置、查询（`-r` 清除）用户语言     |
+| `channel`                                       | 3    | 频道管理父指令                      |
+| `channel/assign [bot:user]`                     | 4    | 指定接管频道的机器人，`-r` 取消接管 |
+| `channel/locale <lang>`                         | 3    | 设置频道语言                        |
 
 声明了 `config.admin` 的指令还会被注入 `-u [user:user]` 与 `-c [channel:channel]` 选项，用于代其他用户 / 频道执行（目标权限不低于操作者时拒绝）。
 
@@ -39,7 +39,7 @@ bun add @koishi-ce/plugin-admin
 
 ```yaml
 plugins:
-  admin: {}
+    admin: {}
 ```
 
 ## 许可证
@@ -54,14 +54,14 @@ User, channel and permission management for Koishi, ported from `plugins/admin` 
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `user` | 3 | Parent command for user management |
-| `user/authorize <value:natural>` (alias `auth`) | 4 | Set a user's authority level |
-| `user/locale <lang>` | 1 | Set, query (`-r` to clear) a user's locale |
-| `channel` | 3 | Parent command for channel management |
-| `channel/assign [bot:user]` | 4 | Assign the bot taking over a channel; `-r` unassigns |
-| `channel/locale <lang>` | 3 | Set a channel's locale |
+| Command                                         | Authority | Description                                          |
+| ----------------------------------------------- | --------- | ---------------------------------------------------- |
+| `user`                                          | 3         | Parent command for user management                   |
+| `user/authorize <value:natural>` (alias `auth`) | 4         | Set a user's authority level                         |
+| `user/locale <lang>`                            | 1         | Set, query (`-r` to clear) a user's locale           |
+| `channel`                                       | 3         | Parent command for channel management                |
+| `channel/assign [bot:user]`                     | 4         | Assign the bot taking over a channel; `-r` unassigns |
+| `channel/locale <lang>`                         | 3         | Set a channel's locale                               |
 
 Commands declaring `config.admin` additionally get `-u [user:user]` and `-c [channel:channel]` options to act on behalf of another user / channel (rejected when the target's authority is not lower than the operator's).
 
@@ -87,7 +87,7 @@ bun add @koishi-ce/plugin-admin
 
 ```yaml
 plugins:
-  admin: {}
+    admin: {}
 ```
 
 ## License

@@ -2,24 +2,24 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  help:
-    description: Hilfe anzeigen
-    shortcuts:
-      help: Hilfe
-    options:
-      help: Diese Meldung anzeigen
-      authority: Berechtigungsanforderungen anzeigen
-      showHidden: Versteckte Optionen und Befehle anzeigen
-    messages:
-      not-found: Befehl nicht gefunden.
-      hint-authority: die minimale Berechtigung ist in Klammern angegeben
-      hint-subcommand: mit einem Sternchen markierte Befehle besitzen Unterbefehle
-      command-title: 'Befehl: {0}'
-      command-aliases: 'Aliase: {0}.'
-      command-examples: 'Beispiele:'
-      command-authority: 'Minimale Berechtigung: {0}.'
-      subcommand-prolog: 'Verfügbare Unterbefehle{0}:'
-      global-prolog: 'Verfügbare Befehle{0}:'
-      global-epilog: Geben Sie „{0}help <Befehl>“ ein, um Syntax und Beispiele für einen bestimmten Befehl anzuzeigen.
-      available-options: 'Verfügbare Optionen:'
-      available-options-with-authority: 'Verfügbare Optionen (in Klammern angegebene zusätzlich erforderliche Berechtigung):'
+    help:
+        description: Hilfe anzeigen
+        shortcuts:
+            help: Hilfe
+        options:
+            help: Diese Meldung anzeigen
+            authority: Berechtigungsanforderungen anzeigen
+            showHidden: Versteckte Optionen und Befehle anzeigen
+        messages:
+            not-found: Befehl nicht gefunden.
+            hint-authority: die minimale Berechtigung ist in Klammern angegeben
+            hint-subcommand: mit einem Sternchen markierte Befehle besitzen Unterbefehle
+            command-title: "Befehl: {0}"
+            command-aliases: "Aliase: {0}."
+            command-examples: "Beispiele:"
+            command-authority: "Minimale Berechtigung: {0}."
+            subcommand-prolog: "Verfügbare Unterbefehle{0}:"
+            global-prolog: "Verfügbare Befehle{0}:"
+            global-epilog: Geben Sie „{0}help <Befehl>“ ein, um Syntax und Beispiele für einen bestimmten Befehl anzuzeigen.
+            available-options: "Verfügbare Optionen:"
+            available-options-with-authority: "Verfügbare Optionen (in Klammern angegebene zusätzlich erforderliche Berechtigung):"

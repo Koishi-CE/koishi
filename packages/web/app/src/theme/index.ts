@@ -8,39 +8,35 @@
  * - 注册活动栏右键菜单 "theme.activity" 及其动作（重置活动栏自定义配置）。
  */
 
-import {
-	type Context,
-	router,
-	useConfig,
-} from "@koishi-ce/client";
+import { type Context, router, useConfig } from "@koishi-ce/client";
 import App from "./index.vue";
 
 export default function (ctx: Context) {
-	ctx.slot({
-		type: "root",
-		component: App,
-		order: -1000,
-	});
+    ctx.slot({
+        type: "root",
+        component: App,
+        order: -1000,
+    });
 
-	const config = useConfig();
+    const config = useConfig();
 
-	ctx.action("theme.activity.settings", {
-		action: () => router.push("/settings/activity"),
-	});
+    ctx.action("theme.activity.settings", {
+        action: () => router.push("/settings/activity"),
+    });
 
-	ctx.action("theme.activity.reset", {
-		// 清空 activities 覆盖配置，活动栏恢复默认排序与分组
-		action: () => (config.value.activities = {}),
-	});
+    ctx.action("theme.activity.reset", {
+        // 清空 activities 覆盖配置，活动栏恢复默认排序与分组
+        action: () => (config.value.activities = {}),
+    });
 
-	ctx.menu("theme.activity", [
-		{
-			//   id: '.settings',
-			//   label: '活动栏设置',
-			// }, {
-			id: ".reset",
-			// label 支持 getter（menu-item 渲染层 toValue 解析），随界面语言切换
-			label: () => ctx.$i18n.t("menu.resetActivity"),
-		},
-	]);
+    ctx.menu("theme.activity", [
+        {
+            //   id: '.settings',
+            //   label: '活动栏设置',
+            // }, {
+            id: ".reset",
+            // label 支持 getter（menu-item 渲染层 toValue 解析），随界面语言切换
+            label: () => ctx.$i18n.t("menu.resetActivity"),
+        },
+    ]);
 }

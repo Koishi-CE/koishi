@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  echo:
-    description: メッセージを送信する
-    options:
-      escape: エスケープされたメッセージを送信する
-      unescape: アンエスケープされたメッセージを送信する
-      user: ユーザーに送信する
-      channel: チャンネルに送信する
-      guild: グループ番号を指定する
-    messages:
-      expect-text: 送信するテキストを入力してください。
-      platform-not-found: 指定されたプラットフォームが見つかりません。
+    echo:
+        description: メッセージを送信する
+        options:
+            escape: エスケープされたメッセージを送信する
+            unescape: アンエスケープされたメッセージを送信する
+            user: ユーザーに送信する
+            channel: チャンネルに送信する
+            guild: グループ番号を指定する
+        messages:
+            expect-text: 送信するテキストを入力してください。
+            platform-not-found: 指定されたプラットフォームが見つかりません。

@@ -6,13 +6,13 @@
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `registry.endpoint` | string | 本地 npmrc 回落官方源 | npm registry 地址 |
-| `registry.timeout` | number | 5 秒 | registry 请求超时 |
-| `search.endpoint` | string | 无（需手填） | 市场搜索端点，可用官方 `https://registry.koishi.chat/index.json` 或社区镜像 |
-| `search.timeout` | number | 30 秒 | 搜索请求超时 |
-| `search.proxyAgent` | string | - | 搜索请求的代理地址 |
+| 字段                | 类型   | 默认值                | 说明                                                                        |
+| ------------------- | ------ | --------------------- | --------------------------------------------------------------------------- |
+| `registry.endpoint` | string | 本地 npmrc 回落官方源 | npm registry 地址                                                           |
+| `registry.timeout`  | number | 5 秒                  | registry 请求超时                                                           |
+| `search.endpoint`   | string | 无（需手填）          | 市场搜索端点，可用官方 `https://registry.koishi.chat/index.json` 或社区镜像 |
+| `search.timeout`    | number | 30 秒                 | 搜索请求超时                                                                |
+| `search.proxyAgent` | string | -                     | 搜索请求的代理地址                                                          |
 
 `search.endpoint` 不配置时会退化为 npm 原始搜索（逐页爬取全量包，极慢），建议配置镜像端点。
 
@@ -25,11 +25,11 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `plugin.install <name>`（别名 `.i`） | 4 | 安装插件 |
-| `plugin.uninstall <name>`（别名 `.r`） | 4 | 卸载插件 |
-| `plugin.upgrade [name...]`（别名 `.update` / `.up`） | 4 | 升级插件，`-s, --koishi` 升级框架自身 |
+| 指令                                                 | 权限 | 说明                                  |
+| ---------------------------------------------------- | ---- | ------------------------------------- |
+| `plugin.install <name>`（别名 `.i`）                 | 4    | 安装插件                              |
+| `plugin.uninstall <name>`（别名 `.r`）               | 4    | 卸载插件                              |
+| `plugin.upgrade [name...]`（别名 `.update` / `.up`） | 4    | 升级插件，`-s, --koishi` 升级框架自身 |
 
 ## CE 相对上游的调整
 
@@ -50,13 +50,13 @@ The plugin market and dependency installer for the console, ported from `plugins
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `registry.endpoint` | string | local npmrc, falling back to the official registry | npm registry endpoint |
-| `registry.timeout` | number | 5s | Registry request timeout |
-| `search.endpoint` | string | none (must be set) | Market search endpoint, e.g. the official `https://registry.koishi.chat/index.json` or a community mirror |
-| `search.timeout` | number | 30s | Search request timeout |
-| `search.proxyAgent` | string | - | Proxy for search requests |
+| Field               | Type   | Default                                            | Description                                                                                               |
+| ------------------- | ------ | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `registry.endpoint` | string | local npmrc, falling back to the official registry | npm registry endpoint                                                                                     |
+| `registry.timeout`  | number | 5s                                                 | Registry request timeout                                                                                  |
+| `search.endpoint`   | string | none (must be set)                                 | Market search endpoint, e.g. the official `https://registry.koishi.chat/index.json` or a community mirror |
+| `search.timeout`    | number | 30s                                                | Search request timeout                                                                                    |
+| `search.proxyAgent` | string | -                                                  | Proxy for search requests                                                                                 |
 
 Without `search.endpoint` the plugin falls back to raw npm search, which crawls the whole registry page by page and is extremely slow — configuring a mirror endpoint is strongly recommended.
 
@@ -69,11 +69,11 @@ Without `search.endpoint` the plugin falls back to raw npm search, which crawls 
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `plugin.install <name>` (alias `.i`) | 4 | Install a plugin |
-| `plugin.uninstall <name>` (alias `.r`) | 4 | Uninstall a plugin |
-| `plugin.upgrade [name...]` (aliases `.update` / `.up`) | 4 | Upgrade plugins; `-s, --koishi` upgrades the framework itself |
+| Command                                                | Authority | Description                                                   |
+| ------------------------------------------------------ | --------- | ------------------------------------------------------------- |
+| `plugin.install <name>` (alias `.i`)                   | 4         | Install a plugin                                              |
+| `plugin.uninstall <name>` (alias `.r`)                 | 4         | Uninstall a plugin                                            |
+| `plugin.upgrade [name...]` (aliases `.update` / `.up`) | 4         | Upgrade plugins; `-s, --koishi` upgrades the framework itself |
 
 ## CE adjustments
 

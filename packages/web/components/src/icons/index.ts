@@ -12,12 +12,12 @@
  * 新图标可随时经 register() 补充注册。
  */
 import {
-	type App,
-	type Component,
-	defineComponent,
-	h,
-	markRaw,
-	reactive,
+    type App,
+    type Component,
+    defineComponent,
+    h,
+    markRaw,
+    reactive,
 } from "vue";
 import Default from "~icons/k/activity-default";
 import Ellipsis from "~icons/k/activity-ellipsis";
@@ -117,27 +117,22 @@ register("undo", Undo);
 register("user", User);
 
 /** 向注册表登记一个图标（markRaw 避免组件被响应式代理） */
-export function register(
-	name: string,
-	component: Component,
-) {
-	registry[name] = markRaw(component);
+export function register(name: string, component: Component) {
+    registry[name] = markRaw(component);
 }
 
 /** <k-icon> 全局组件实体：按 name 从注册表查找并渲染对应图标 */
 export const KIcon = defineComponent({
-	props: {
-		name: String,
-	},
-	render(props: { name?: string }) {
-		const component = props.name
-			? registry[props.name]
-			: undefined;
-		return component && h(component);
-	},
+    props: {
+        name: String,
+    },
+    render(props: { name?: string }) {
+        const component = props.name ? registry[props.name] : undefined;
+        return component && h(component);
+    },
 });
 
 /** 注册 <k-icon> 全局组件 */
 export function install(app: App) {
-	app.component("k-icon", KIcon);
+    app.component("k-icon", KIcon);
 }

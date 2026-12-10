@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  echo:
-    description: Nachrichten senden
-    options:
-      escape: Escapte Nachricht senden
-      unescape: Unescapte Nachricht senden
-      user: An Benutzer senden
-      channel: An Kanal senden
-      guild: Gruppen-ID angeben
-    messages:
-      expect-text: Bitte geben Sie den zu sendenden Text ein.
-      platform-not-found: Die angegebene Plattform wurde nicht gefunden.
+    echo:
+        description: Nachrichten senden
+        options:
+            escape: Escapte Nachricht senden
+            unescape: Unescapte Nachricht senden
+            user: An Benutzer senden
+            channel: An Kanal senden
+            guild: Gruppen-ID angeben
+        messages:
+            expect-text: Bitte geben Sie den zu sendenden Text ein.
+            platform-not-found: Die angegebene Plattform wurde nicht gefunden.

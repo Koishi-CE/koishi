@@ -89,4 +89,3 @@ bun packages/web/builder/src/bin.ts build <插件目录> [--quiet]  # 单个 web
 5. 等 CI 三个 job（`gate` / `client` / `fallow`）全绿后停在 ready 状态，把 PR 链接与验证证据汇报给用户，由用户合并；**AI 不自行合并**（用户明确指示合并时按指示办）。
 6. 例外只有一条：`bun run release pipeline` 的版本提交与推送 `main`（见 `docs/process/release.md`）——那是发布链的既定行为，不构成「人可以直推 main」的许可。
 7. PR 合并后同步本地产物：`git switch main` → `git pull --ff-only` → 删除已合并的本地 / 远程分支，再汇报最终状态。
-

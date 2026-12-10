@@ -48,108 +48,100 @@ import type { MemoryStore } from "./types.ts";
  * 保持一致。
  */
 export class MemoryDriver extends Driver<MemoryDriver.Config> {
-	static override name = "memory";
+    static override name = "memory";
 
-	static Config: z<MemoryDriver.Config> = z.object({});
+    static Config: z<MemoryDriver.Config> = z.object({});
 
-	_store: MemoryStore = { _fields: [] };
+    _store: MemoryStore = { _fields: [] };
 
-	_indexes: Map<string, Map<string, Driver.Index>> =
-		new Map();
+    _indexes: Map<string, Map<string, Driver.Index>> = new Map();
 
-	// ---- 生命周期：内存库无 IO，均为空操作（$save 为上游保留挂点） ----
+    // ---- 生命周期：内存库无 IO，均为空操作（$save 为上游保留挂点） ----
 
-	async prepare(_name: string) {}
+    async prepare(_name: string) {}
 
-	async start() {}
+    async start() {}
 
-	async $save(_name: string) {}
+    async $save(_name: string) {}
 
-	async stop() {}
+    async stop() {}
 
-	// ---- 查询求值与 Driver 抽象方法的薄委托 ----
+    // ---- 查询求值与 Driver 抽象方法的薄委托 ----
 
-	table(
-		sel:
-			| string
-			| Selection.Immutable
-			| Record<string, string | Selection.Immutable>,
-		env: Dict = {},
-	): Dict[] {
-		return executeTable(this, sel, env);
-	}
+    table(
+        sel:
+            | string
+            | Selection.Immutable
+            | Record<string, string | Selection.Immutable>,
+        env: Dict = {},
+    ): Dict[] {
+        return executeTable(this, sel, env);
+    }
 
-	async drop(table: string) {
-		delete this._store[table];
-	}
+    async drop(table: string) {
+        delete this._store[table];
+    }
 
-	async dropAll() {
-		this._store = { _fields: [] };
-	}
+    async dropAll() {
+        this._store = { _fields: [] };
+    }
 
-	async stats() {
-		return stats(this);
-	}
+    async stats() {
+        return stats(this);
+    }
 
-	async get(sel: Selection.Immutable) {
-		return crud.get(this, sel);
-	}
+    async get(sel: Selection.Immutable) {
+        return crud.get(this, sel);
+    }
 
-	async eval(sel: Selection.Immutable, expr: Eval.Expr) {
-		return crud.evaluate(this, sel, expr);
-	}
+    async eval(sel: Selection.Immutable, expr: Eval.Expr) {
+        return crud.evaluate(this, sel, expr);
+    }
 
-	async set(sel: Selection.Mutable, data: object) {
-		return crud.set(this, sel, data);
-	}
+    async set(sel: Selection.Mutable, data: object) {
+        return crud.set(this, sel, data);
+    }
 
-	async remove(sel: Selection.Mutable) {
-		return crud.remove(this, sel);
-	}
+    async remove(sel: Selection.Mutable) {
+        return crud.remove(this, sel);
+    }
 
-	async create(sel: Selection.Mutable, data: Dict) {
-		return crud.create(this, sel, data);
-	}
+    async create(sel: Selection.Mutable, data: Dict) {
+        return crud.create(this, sel, data);
+    }
 
-	async upsert(
-		sel: Selection.Mutable,
-		data: Dict[],
-		keys: string[],
-	) {
-		return crud.upsert(this, sel, data, keys);
-	}
+    async upsert(sel: Selection.Mutable, data: Dict[], keys: string[]) {
+        return crud.upsert(this, sel, data, keys);
+    }
 
-	executeSelection(
-		sel: Selection.Immutable,
-		env: Dict | Dict[] = {},
-	) {
-		return crud.executeSelection(this, sel, env);
-	}
+    executeSelection(sel: Selection.Immutable, env: Dict | Dict[] = {}) {
+        return crud.executeSelection(this, sel, env);
+    }
 
-	async withTransaction(callback: () => Promise<void>) {
-		const data = clone(this._store);
-		await callback().catch((e) => {
-			this._store = data;
-			throw e;
-		});
-	}
+    async withTransaction(callback: () => Promise<void>) {
+        const data = clone(this._store);
+        await callback().catch((e) => {
+            this._store = data;
+            throw e;
+        });
+    }
 
-	async getIndexes(table: string) {
-		return indexes.getIndexes(this, table);
-	}
+    async getIndexes(table: string) {
+        return indexes.getIndexes(this, table);
+    }
 
-	async createIndex(table: string, index: Driver.Index) {
-		return indexes.createIndex(this, table, index);
-	}
+    async createIndex(table: string, index: Driver.Index) {
+        return indexes.createIndex(this, table, index);
+    }
 
-	async dropIndex(table: string, name: string) {
-		return indexes.dropIndex(this, table, name);
-	}
+    async dropIndex(table: string, name: string) {
+        return indexes.dropIndex(this, table, name);
+    }
 }
 
 export namespace MemoryDriver {
-	// biome-ignore lint/suspicious/noEmptyInterface: 与上游保持一致，声明可被下游扩展的空配置
-	export interface Config {}
+    // biome-ignore lint/suspicious/noEmptyInterface: 与上游保持一致，声明可被下游扩展的空配置
+    export interface Config {}
 }
 
 export default MemoryDriver;

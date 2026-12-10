@@ -21,33 +21,30 @@ const logger = new Logger("market");
  * 输出按行转发到 market 日志：未成行的尾段暂存到下一次数据到来时补齐，
  * 避免半行日志刷屏。
  */
-export function runBun(
-	args: string[],
-	cwd: string,
-): Promise<number> {
-	return new Promise<number>((resolve) => {
-		const child = spawnBun(args, cwd);
-		child.on("exit", (code) => resolve(code ?? -1));
-		child.on("error", () => resolve(-1));
+export function runBun(args: string[], cwd: string): Promise<number> {
+    return new Promise<number>((resolve) => {
+        const child = spawnBun(args, cwd);
+        child.on("exit", (code) => resolve(code ?? -1));
+        child.on("error", () => resolve(-1));
 
-		let stderr = "";
-		child.stderr?.on("data", (data) => {
-			stderr += data.toString();
-			const lines = stderr.split("\n");
-			stderr = lines.pop() ?? "";
-			for (const line of lines) {
-				logger.warn(line);
-			}
-		});
+        let stderr = "";
+        child.stderr?.on("data", (data) => {
+            stderr += data.toString();
+            const lines = stderr.split("\n");
+            stderr = lines.pop() ?? "";
+            for (const line of lines) {
+                logger.warn(line);
+            }
+        });
 
-		let stdout = "";
-		child.stdout?.on("data", (data) => {
-			stdout += data.toString();
-			const lines = stdout.split("\n");
-			stdout = lines.pop() ?? "";
-			for (const line of lines) {
-				logger.info(line);
-			}
-		});
-	});
+        let stdout = "";
+        child.stdout?.on("data", (data) => {
+            stdout += data.toString();
+            const lines = stdout.split("\n");
+            stdout = lines.pop() ?? "";
+            for (const line of lines) {
+                logger.info(line);
+            }
+        });
+    });
 }

@@ -6,18 +6,18 @@ Koishi 控制台的共享前端组件库——**全仓唯一的 UI 组件库**�
 
 ## 组件清单
 
-| 组件 | 用途 |
-| --- | --- |
-| `k-button` / `k-hint` / `k-tab` | 基础组件：按钮、提示、选项卡 |
-| `k-card` / `k-content` / `k-empty` / `k-tab-group` / `k-tab-item` | 布局组件 |
-| `k-slot`（及快捷形态 `k-layout` / `k-status`） | 具名插槽渲染，合并模板内 k-slot-item 与 `ctx.slot()` 注册的外部视图 |
-| `k-activity-link` | activity 页面链接 |
-| `k-icon` | 图标中心：字符串名渲染全部内置图标，`register()` 可运行时补充 |
-| `k-markdown` | Markdown 渲染（含白名单消毒层） |
-| `k-comment` | 通知条，type 取 primary / secondary / warning / success / error |
-| `k-image-viewer` | 图片查看器，支持缩小、放大、复原、旋转 |
-| `k-filter` | 条件过滤器编辑器，内部由单条件行 k-filter-expr 与 k-filter-button 组成 |
-| `virtual-list` | 虚拟列表（长列表按需渲染） |
+| 组件                                                              | 用途                                                                   |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `k-button` / `k-hint` / `k-tab`                                   | 基础组件：按钮、提示、选项卡                                           |
+| `k-card` / `k-content` / `k-empty` / `k-tab-group` / `k-tab-item` | 布局组件                                                               |
+| `k-slot`（及快捷形态 `k-layout` / `k-status`）                    | 具名插槽渲染，合并模板内 k-slot-item 与 `ctx.slot()` 注册的外部视图    |
+| `k-activity-link`                                                 | activity 页面链接                                                      |
+| `k-icon`                                                          | 图标中心：字符串名渲染全部内置图标，`register()` 可运行时补充          |
+| `k-markdown`                                                      | Markdown 渲染（含白名单消毒层）                                        |
+| `k-comment`                                                       | 通知条，type 取 primary / secondary / warning / success / error        |
+| `k-image-viewer`                                                  | 图片查看器，支持缩小、放大、复原、旋转                                 |
+| `k-filter`                                                        | 条件过滤器编辑器，内部由单条件行 k-filter-expr 与 k-filter-button 组成 |
+| `virtual-list`                                                    | 虚拟列表（长列表按需渲染）                                             |
 
 同时装配 element-plus、启用 schemastery-vue 表单并注册 schema 扩展：union + computed 角色的「计算属性」编辑器、any + dynamic 角色的动态表单、array + perms 角色的权限选择器，以及 `Schema.intersect` 下默认收起的 `.collapse()` 分组。包内还承载虚拟子路径 `schemastery-vue/client` 的运行时与类型载体，并再导出 cosmokit 与 schemastery-vue/client。
 
@@ -29,7 +29,7 @@ Koishi 控制台的共享前端组件库——**全仓唯一的 UI 组件库**�
 
 ```vue
 <template>
-  <k-comment type="success">已连接到控制台</k-comment>
+    <k-comment type="success">已连接到控制台</k-comment>
 </template>
 ```
 
@@ -45,18 +45,18 @@ Shared frontend components for the Koishi console — **the single UI component 
 
 ## Components
 
-| Component | Purpose |
-| --- | --- |
-| `k-button` / `k-hint` / `k-tab` | Primitives: button, hint, tabs |
-| `k-card` / `k-content` / `k-empty` / `k-tab-group` / `k-tab-item` | Layout components |
-| `k-slot` (plus shortcuts `k-layout` / `k-status`) | Named-slot renderer merging inline k-slot-item nodes with views registered via `ctx.slot()` |
-| `k-activity-link` | Activity page link |
-| `k-icon` | Icon hub: renders any built-in icon by string name, extensible at runtime via `register()` |
-| `k-markdown` | Markdown rendering (with whitelist sanitizer) |
-| `k-comment` | Notification strip; type is one of primary / secondary / warning / success / error |
-| `k-image-viewer` | Image viewer with zoom, restore and rotate |
-| `k-filter` | Condition-filter editor, composed of k-filter-expr rows and k-filter-button |
-| `virtual-list` | Virtualized list for long datasets |
+| Component                                                         | Purpose                                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `k-button` / `k-hint` / `k-tab`                                   | Primitives: button, hint, tabs                                                              |
+| `k-card` / `k-content` / `k-empty` / `k-tab-group` / `k-tab-item` | Layout components                                                                           |
+| `k-slot` (plus shortcuts `k-layout` / `k-status`)                 | Named-slot renderer merging inline k-slot-item nodes with views registered via `ctx.slot()` |
+| `k-activity-link`                                                 | Activity page link                                                                          |
+| `k-icon`                                                          | Icon hub: renders any built-in icon by string name, extensible at runtime via `register()`  |
+| `k-markdown`                                                      | Markdown rendering (with whitelist sanitizer)                                               |
+| `k-comment`                                                       | Notification strip; type is one of primary / secondary / warning / success / error          |
+| `k-image-viewer`                                                  | Image viewer with zoom, restore and rotate                                                  |
+| `k-filter`                                                        | Condition-filter editor, composed of k-filter-expr rows and k-filter-button                 |
+| `virtual-list`                                                    | Virtualized list for long datasets                                                          |
 
 It also wires up element-plus, enables schemastery-vue forms and registers schema extensions: a "computed value" editor (union + computed), a dynamic server-driven form (any + dynamic), a permission picker (array + perms), and initially closed `.collapse()` groups inside `Schema.intersect`. It hosts the virtual `schemastery-vue/client` subpath and re-exports cosmokit and schemastery-vue/client.
 
@@ -68,7 +68,7 @@ Consumed as source (exports expose the `src` source code for both the `source` a
 
 ```vue
 <template>
-  <k-comment type="success">Connected to the console</k-comment>
+    <k-comment type="success">Connected to the console</k-comment>
 </template>
 ```
 

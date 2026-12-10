@@ -23,7 +23,7 @@ import type Admin from "@koishi-ce/plugin-admin/src";
 // id 必传：调用方（权限表行 / 权限下拉选项）均传入非空字符串，
 // 改用类型声明使模板内 id 不再是 string | undefined
 defineProps<{
-	id: string;
+    id: string;
 }>();
 
 const data = useRpc<Admin.Data>();

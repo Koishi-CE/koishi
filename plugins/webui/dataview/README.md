@@ -10,15 +10,15 @@
 - 展示 `ctx.model.tables` 中的全部表（本插件不建表）。
 - RPC 接口（把前端的调用代理到本地数据库，均要求权限 4）：
 
-| RPC | 说明 |
-| --- | --- |
-| `database/get` | 查询表数据 |
-| `database/set` | 按主键更新行 |
-| `database/create` | 插入行 |
-| `database/remove` | 删除行 |
-| `database/upsert` | 插入或更新行 |
-| `database/eval` | 执行聚合表达式 |
-| `database/stats` | 采集全库统计信息 |
+| RPC               | 说明             |
+| ----------------- | ---------------- |
+| `database/get`    | 查询表数据       |
+| `database/set`    | 按主键更新行     |
+| `database/create` | 插入行           |
+| `database/remove` | 删除行           |
+| `database/upsert` | 插入或更新行     |
+| `database/eval`   | 执行聚合表达式   |
+| `database/stats`  | 采集全库统计信息 |
 
 - 模型结构变化（建表 / 扩展字段等）时节流刷新全库概览。
 - 以 `database` 数据服务向浏览器下发全库概览：总体统计与各表的结构定义（字段、主键、索引等）。
@@ -27,11 +27,11 @@
 
 Node 侧无配置。客户端本地设置（控制台「用户设置」中的「数据库设置」面板）：
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `autoStats` | boolean | `true` | 刷新数据时是否自动同步统计信息 |
-| `color` | boolean | `false` | 是否默认启用类型染色 |
-| `colors` | table | 6 条默认规则 | 各类型分组的染色规则，默认按 minato 字段类型分六组着色 |
+| 配置项      | 类型    | 默认值       | 说明                                                   |
+| ----------- | ------- | ------------ | ------------------------------------------------------ |
+| `autoStats` | boolean | `true`       | 刷新数据时是否自动同步统计信息                         |
+| `color`     | boolean | `false`      | 是否默认启用类型染色                                   |
+| `colors`    | table   | 6 条默认规则 | 各类型分组的染色规则，默认按 minato 字段类型分六组着色 |
 
 ## 用法
 
@@ -45,7 +45,7 @@ bun add @koishi-ce/plugin-dataview
 
 ```yaml
 plugins:
-  dataview: {}
+    dataview: {}
 ```
 
 ## 备注
@@ -70,15 +70,15 @@ Database viewer plugin, ported from the upstream [koishijs/koishi-plugin-datavie
 - Shows every table in `ctx.model.tables` (this plugin creates no tables).
 - RPC endpoints (proxied to the local database, all authority 4):
 
-| RPC | Description |
-| --- | --- |
-| `database/get` | Query rows |
-| `database/set` | Update rows by key |
-| `database/create` | Insert rows |
-| `database/remove` | Remove rows |
-| `database/upsert` | Insert or update rows |
-| `database/eval` | Evaluate aggregate expressions |
-| `database/stats` | Collect database statistics |
+| RPC               | Description                    |
+| ----------------- | ------------------------------ |
+| `database/get`    | Query rows                     |
+| `database/set`    | Update rows by key             |
+| `database/create` | Insert rows                    |
+| `database/remove` | Remove rows                    |
+| `database/upsert` | Insert or update rows          |
+| `database/eval`   | Evaluate aggregate expressions |
+| `database/stats`  | Collect database statistics    |
 
 - Refreshes the overview (throttled) when model structures change.
 - Pushes the full database overview (overall stats plus per-table structure definitions) via the `database` data service.
@@ -87,11 +87,11 @@ Database viewer plugin, ported from the upstream [koishijs/koishi-plugin-datavie
 
 No Node-side config. Client-side local settings (the "Database Settings" panel in the console):
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `autoStats` | boolean | `true` | Sync statistics automatically when refreshing |
-| `color` | boolean | `false` | Enable type coloring by default |
-| `colors` | table | 6 default rules | Color rules per field-type group (default: six minato type groups) |
+| Option      | Type    | Default         | Description                                                        |
+| ----------- | ------- | --------------- | ------------------------------------------------------------------ |
+| `autoStats` | boolean | `true`          | Sync statistics automatically when refreshing                      |
+| `color`     | boolean | `false`         | Enable type coloring by default                                    |
+| `colors`    | table   | 6 default rules | Color rules per field-type group (default: six minato type groups) |
 
 ## Usage
 
@@ -105,7 +105,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  dataview: {}
+    dataview: {}
 ```
 
 ## Notes

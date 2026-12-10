@@ -4,13 +4,13 @@
 language js(typescript)
 
 or {
-	`$expr as unknown as $type` where {
-		register_diagnostic(span=$expr, message="禁止新增双重断言（as unknown as）：先穷尽根除 / 上移修法，确属务实妥协的用 biome-ignore lint/plugin/no-double-cast 附一行理由豁免")
-	},
-	`($expr as unknown) as $type` where {
-		register_diagnostic(span=$expr, message="禁止新增双重断言：先穷尽根除 / 上移修法，确属务实妥协的用 biome-ignore lint/plugin/no-double-cast 附一行理由豁免")
-	},
-	`$expr as any as $type` where {
-		register_diagnostic(span=$expr, message="禁止新增双重断言（as any as）：先穷尽根除 / 上移修法，确属务实妥协的用 biome-ignore lint/plugin/no-double-cast 附一行理由豁免")
-	}
+    `$expr as unknown as $type` where {
+        register_diagnostic(span=$expr, message="禁止新增双重断言（as unknown as）：先穷尽根除 / 上移修法，确属务实妥协的用 biome-ignore lint/plugin/no-double-cast 附一行理由豁免")
+    },
+    `($expr as unknown) as $type` where {
+        register_diagnostic(span=$expr, message="禁止新增双重断言：先穷尽根除 / 上移修法，确属务实妥协的用 biome-ignore lint/plugin/no-double-cast 附一行理由豁免")
+    },
+    `$expr as any as $type` where {
+        register_diagnostic(span=$expr, message="禁止新增双重断言（as any as）：先穷尽根除 / 上移修法，确属务实妥协的用 biome-ignore lint/plugin/no-double-cast 附一行理由豁免")
+    }
 }

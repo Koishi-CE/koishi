@@ -39,38 +39,33 @@
 </template>
 
 <script lang="ts" setup>
-import {
-	type Activity,
-	useConfig,
-	useMenu,
-} from "@koishi-ce/client";
+import { type Activity, useConfig, useMenu } from "@koishi-ce/client";
 import type { Placement } from "element-plus";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import ActivityButton from "./button.vue";
 import {
-	createOverrideAccessor,
-	parseActivityDrag,
-	UNSAFE_KEYS,
-	useDragOver,
+    createOverrideAccessor,
+    parseActivityDrag,
+    UNSAFE_KEYS,
+    useDragOver,
 } from "./utils";
 
 const route = useRoute();
 
 const props = defineProps<{
-	children: Activity[];
-	placement: Placement;
+    children: Activity[];
+    placement: Placement;
 }>();
 
 const isActive = computed(() => {
-	// 组内任一成员命中当前路由即整组高亮
-	return Object.values(props.children).some(
-		(child) => route.meta?.activity?.id === child.id,
-	);
+    // 组内任一成员命中当前路由即整组高亮
+    return Object.values(props.children).some(
+        (child) => route.meta?.activity?.id === child.id,
+    );
 });
 
-const { hasDragOver, handleDragEnter, handleDragLeave } =
-	useDragOver();
+const { hasDragOver, handleDragEnter, handleDragLeave } = useDragOver();
 
 const trigger = useMenu("theme.activity");
 
@@ -81,44 +76,44 @@ const primary = computed(() => props.children[0]);
 const hoverIndex = ref(0);
 
 watch(
-	() => props.children,
-	() => {
-		hoverIndex.value = 0;
-	},
+    () => props.children,
+    () => {
+        hoverIndex.value = 0;
+    },
 );
 
 const config = useConfig();
 const ensureOverride = createOverrideAccessor(config);
 
 function handleDrop(event: DragEvent) {
-	hasDragOver.value = false;
-	// 只响应活动栏自身的拖拽协议，忽略外部拖入内容
-	const id = parseActivityDrag(event);
-	if (id === undefined) return;
-	// 组必有其主图标；缺失（理论不可能）时无从归组，放弃本次落点
-	const target = props.children[0]?.id;
-	if (target === undefined || target === id) return;
-	event.preventDefault();
+    hasDragOver.value = false;
+    // 只响应活动栏自身的拖拽协议，忽略外部拖入内容
+    const id = parseActivityDrag(event);
+    if (id === undefined) return;
+    // 组必有其主图标；缺失（理论不可能）时无从归组，放弃本次落点
+    const target = props.children[0]?.id;
+    if (target === undefined || target === id) return;
+    event.preventDefault();
 
-	const override = ensureOverride(id);
-	if (override.parent === target) {
-		// 原本 id 已是 target 的子项：视为"拖出"，反转父子关系，
-		// 并让原父项（及其它子项）改挂到新的父项 id 之下
-		delete override.parent;
-		ensureOverride(target).parent = id;
-		for (const key in config.value.activities) {
-			// 跳过原型链保留键：JSON 配置可携带自有 "__proto__" 属性，
-			// 普通对象对其 [] 读取会命中原型链存取器
-			if (UNSAFE_KEYS.has(key)) continue;
-			const override = config.value.activities[key];
-			if (override?.parent === target) {
-				override.parent = id;
-			}
-		}
-	} else {
-		// 常规情形：把拖入项并到 target 组
-		override.parent = target;
-	}
+    const override = ensureOverride(id);
+    if (override.parent === target) {
+        // 原本 id 已是 target 的子项：视为"拖出"，反转父子关系，
+        // 并让原父项（及其它子项）改挂到新的父项 id 之下
+        delete override.parent;
+        ensureOverride(target).parent = id;
+        for (const key in config.value.activities) {
+            // 跳过原型链保留键：JSON 配置可携带自有 "__proto__" 属性，
+            // 普通对象对其 [] 读取会命中原型链存取器
+            if (UNSAFE_KEYS.has(key)) continue;
+            const override = config.value.activities[key];
+            if (override?.parent === target) {
+                override.parent = id;
+            }
+        }
+    } else {
+        // 常规情形：把拖入项并到 target 组
+        override.parent = target;
+    }
 }
 </script>
 

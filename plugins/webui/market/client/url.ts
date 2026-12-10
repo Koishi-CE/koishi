@@ -7,22 +7,17 @@
  * javascript:、data:、vbscript: 等危险协议注入。
  * 不合法或为空时返回 undefined。
  */
-export function safeHttpUrl(
-	raw?: string,
-): string | undefined {
-	if (!raw) return undefined;
-	const trimmed = raw.trim();
-	if (!trimmed) return undefined;
-	try {
-		const url = new URL(trimmed);
-		if (
-			url.protocol === "http:" ||
-			url.protocol === "https:"
-		) {
-			return url.href;
-		}
-	} catch {
-		// 非法 URL 静默降级为无链接
-	}
-	return undefined;
+export function safeHttpUrl(raw?: string): string | undefined {
+    if (!raw) return undefined;
+    const trimmed = raw.trim();
+    if (!trimmed) return undefined;
+    try {
+        const url = new URL(trimmed);
+        if (url.protocol === "http:" || url.protocol === "https:") {
+            return url.href;
+        }
+    } catch {
+        // 非法 URL 静默降级为无链接
+    }
+    return undefined;
 }

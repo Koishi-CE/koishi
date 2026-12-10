@@ -12,35 +12,28 @@
  *
  * 用法：bun docker/official/prepare.ts
  */
-import {
-	copyFileSync,
-	mkdirSync,
-	writeFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderManifest } from "../../apps/koishi-create/src/manifest.ts";
 import { baseManifest } from "../../apps/koishi-create/src/template.ts";
 
-const root = import.meta.dir;
+const root = import.meta.dirname;
 const repo = join(root, "../..");
 const seed = join(root, "seed");
 
 mkdirSync(seed, { recursive: true });
 writeFileSync(
-	join(seed, "package.json"),
-	renderManifest(baseManifest(), "koishi-ce", true),
+    join(seed, "package.json"),
+    renderManifest(baseManifest(), "koishi-ce", true),
 );
 copyFileSync(
-	join(repo, "apps/koishi-create/src/template/koishi.yml"),
-	join(seed, "koishi.yml"),
+    join(repo, "apps/koishi-create/src/template/koishi.yml"),
+    join(seed, "koishi.yml"),
 );
 // entrypoint 以 create-koishi-ce 的 --docker 模板为唯一源，官方镜像只复制
 copyFileSync(
-	join(
-		repo,
-		"apps/koishi-create/src/docker/docker-entrypoint.sh",
-	),
-	join(root, "docker-entrypoint.sh"),
+    join(repo, "apps/koishi-create/src/docker/docker-entrypoint.sh"),
+    join(root, "docker-entrypoint.sh"),
 );
 
 console.log("官方镜像 seed 已生成：docker/official/seed");

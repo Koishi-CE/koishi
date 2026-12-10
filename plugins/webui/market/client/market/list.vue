@@ -54,122 +54,90 @@
 <script lang="ts" setup>
 import type { SearchObject } from "@koishi-ce/registry";
 import { useResizeObserver } from "@vueuse/core";
-import {
-	computed,
-	inject,
-	ref,
-	useTemplateRef,
-	watch,
-} from "vue";
+import { computed, inject, ref, useTemplateRef, watch } from "vue";
 import { Translation, useI18n } from "vue-i18n";
-import {
-	getFiltered,
-	getSorted,
-	hasFilter,
-	kConfig,
-} from "../vendor";
+import { getFiltered, getSorted, hasFilter, kConfig } from "../vendor";
 import MarketPackage from "./package.vue";
 
 const props = defineProps<{
-	modelValue: string[];
-	data: SearchObject[];
-	installed?: (data: SearchObject) => boolean;
-	gravatar?: string;
+    modelValue: string[];
+    data: SearchObject[];
+    installed?: (data: SearchObject) => boolean;
+    gravatar?: string;
 }>();
 
-const emit = defineEmits([
-	"update:modelValue",
-	"update:page",
-]);
+const emit = defineEmits(["update:modelValue", "update:page"]);
 
 const config = inject(kConfig, {});
 const { t, locale } = useI18n();
-const countFormatter = computed(
-	() => new Intl.NumberFormat(locale.value),
-);
-const formatCount = (value: number) =>
-	countFormatter.value.format(value);
-const filtered = computed(() =>
-	hasFilter(props.modelValue),
-);
+const countFormatter = computed(() => new Intl.NumberFormat(locale.value));
+const formatCount = (value: number) => countFormatter.value.format(value);
+const filtered = computed(() => hasFilter(props.modelValue));
 
-const all = computed(() =>
-	getSorted(props.data, props.modelValue),
-);
+const all = computed(() => getSorted(props.data, props.modelValue));
 
 const packages = computed(() =>
-	getFiltered(all.value, props.modelValue, config),
+    getFiltered(all.value, props.modelValue, config),
 );
 
 const queryLimit = computed(() => {
-	for (const word of props.modelValue) {
-		if (word.startsWith("limit:")) {
-			const size = parseInt(word.slice(6), 10);
-			if (Number.isFinite(size) && size > 0) return size;
-		}
-	}
+    for (const word of props.modelValue) {
+        if (word.startsWith("limit:")) {
+            const size = parseInt(word.slice(6), 10);
+            if (Number.isFinite(size) && size > 0) return size;
+        }
+    }
 });
 
 const grid = useTemplateRef<HTMLDivElement>("grid");
-const fittedGrid = computed(() =>
-	queryLimit.value ? null : grid.value,
-);
+const fittedGrid = computed(() => (queryLimit.value ? null : grid.value));
 const columns = ref(1);
 const rows = ref(1);
 
 useResizeObserver(fittedGrid, ([entry]) => {
-	if (!entry?.contentRect.width) return;
-	const style = getComputedStyle(entry.target);
-	const gap = Number.parseFloat(style.rowGap);
-	const minHeight = Number.parseFloat(style.minHeight);
-	columns.value =
-		style.gridTemplateColumns.split(" ").length;
-	rows.value = Math.min(
-		4,
-		Math.max(
-			1,
-			Math.floor(
-				(entry.contentRect.height + gap) /
-					(minHeight + gap),
-			),
-		),
-	);
+    if (!entry?.contentRect.width) return;
+    const style = getComputedStyle(entry.target);
+    const gap = Number.parseFloat(style.rowGap);
+    const minHeight = Number.parseFloat(style.minHeight);
+    columns.value = style.gridTemplateColumns.split(" ").length;
+    rows.value = Math.min(
+        4,
+        Math.max(
+            1,
+            Math.floor((entry.contentRect.height + gap) / (minHeight + gap)),
+        ),
+    );
 });
 
 // 多列时给右下角留一个空位，单列时把每一行都留给卡片。
 const limit = computed(
-	() =>
-		queryLimit.value ??
-		columns.value * rows.value - Number(columns.value > 1),
+    () =>
+        queryLimit.value ??
+        columns.value * rows.value - Number(columns.value > 1),
 );
 const page = ref(1);
 const pageCount = computed(() =>
-	Math.ceil(packages.value.length / limit.value),
+    Math.ceil(packages.value.length / limit.value),
 );
 const pageItems = computed(() => {
-	const start = (page.value - 1) * limit.value;
-	return packages.value.slice(start, start + limit.value);
+    const start = (page.value - 1) * limit.value;
+    return packages.value.slice(start, start + limit.value);
 });
 
 watch(page, (page) => emit("update:page", page));
 
-watch(
-	[limit, pageCount],
-	([size, count], [previousSize]) => {
-		// 窗口改变每页容量时，尽量保留当前页第一张卡片。
-		const next =
-			Math.floor(((page.value - 1) * previousSize) / size) +
-			1;
-		page.value = next <= count ? next : 1;
-	},
-);
+watch([limit, pageCount], ([size, count], [previousSize]) => {
+    // 窗口改变每页容量时，尽量保留当前页第一张卡片。
+    const next = Math.floor(((page.value - 1) * previousSize) / size) + 1;
+    page.value = next <= count ? next : 1;
+});
 
 function onQuery(word: string) {
-	const words = props.modelValue.slice();
-	if (!words[words.length - 1]) words.pop();
-	if (!words.includes(word)) words.push(word);
-	words.push("");
-	emit("update:modelValue", words);
+    const words = props.modelValue.slice();
+    if (!words[words.length - 1]) words.pop();
+    if (!words.includes(word)) words.push(word);
+    words.push("");
+    emit("update:modelValue", words);
 }
 </script>
 

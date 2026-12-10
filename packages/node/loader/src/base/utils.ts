@@ -13,11 +13,8 @@ import type { Dict } from "@koishi-ce/core";
  * 动态模块的导出形态无法静态约束，统一以 unknown 返回，由调用方按需收窄。
  */
 export function unwrapExports(module: unknown): unknown {
-	const record = module as
-		| { default?: unknown }
-		| null
-		| undefined;
-	return record?.default || module;
+    const record = module as { default?: unknown } | null | undefined;
+    return record?.default || module;
 }
 
 /**
@@ -29,24 +26,21 @@ export function unwrapExports(module: unknown): unknown {
  * @returns 二元组 [配置体, 元属性表]
  */
 export function separate(
-	source: unknown,
-	isGroup = false,
+    source: unknown,
+    isGroup = false,
 ): [Dict<unknown>, Dict<unknown>] {
-	const config: Dict<unknown> = {};
-	const meta: Dict<unknown> = {};
-	for (const [key, value] of Object.entries(
-		(source ?? {}) as Record<string, unknown>,
-	)) {
-		if (key.startsWith("$")) {
-			meta[key] = value;
-		} else {
-			config[key] = value;
-		}
-	}
-	return [
-		isGroup ? ((source ?? {}) as Dict<unknown>) : config,
-		meta,
-	];
+    const config: Dict<unknown> = {};
+    const meta: Dict<unknown> = {};
+    for (const [key, value] of Object.entries(
+        (source ?? {}) as Record<string, unknown>,
+    )) {
+        if (key.startsWith("$")) {
+            meta[key] = value;
+        } else {
+            config[key] = value;
+        }
+    }
+    return [isGroup ? ((source ?? {}) as Dict<unknown>) : config, meta];
 }
 
 /**
@@ -54,15 +48,15 @@ export function separate(
  * 用于在重命名插件时保持键的相对顺序。
  */
 export function insertKey(
-	object: Dict<unknown>,
-	temp: Dict<unknown>,
-	rest: string[],
+    object: Dict<unknown>,
+    temp: Dict<unknown>,
+    rest: string[],
 ) {
-	for (const key of rest) {
-		temp[key] = object[key];
-		delete object[key];
-	}
-	Object.assign(object, temp);
+    for (const key of rest) {
+        temp[key] = object[key];
+        delete object[key];
+    }
+    Object.assign(object, temp);
 }
 
 /**
@@ -70,18 +64,16 @@ export function insertKey(
  * 用于插件卸载时把配置键加上 `~` 前缀（保留配置以便恢复）。
  */
 export function rename(
-	object: Dict<unknown>,
-	old: string,
-	neo: string,
-	value: unknown,
+    object: Dict<unknown>,
+    old: string,
+    neo: string,
+    value: unknown,
 ) {
-	const keys = Object.keys(object);
-	const index = keys.findIndex(
-		(key) => key === old || key === `~${old}`,
-	);
-	const rest = index < 0 ? [] : keys.slice(index + 1);
-	const temp: Dict<unknown> = { [neo]: value };
-	delete object[old];
-	delete object[`~${old}`];
-	insertKey(object, temp, rest);
+    const keys = Object.keys(object);
+    const index = keys.findIndex((key) => key === old || key === `~${old}`);
+    const rest = index < 0 ? [] : keys.slice(index + 1);
+    const temp: Dict<unknown> = { [neo]: value };
+    delete object[old];
+    delete object[`~${old}`];
+    insertKey(object, temp, rest);
 }

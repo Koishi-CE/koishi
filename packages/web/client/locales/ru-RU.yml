@@ -3,36 +3,36 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 pages:
-  home: Главная
-  settings: Настройки пользователя
+    home: Главная
+    settings: Настройки пользователя
 home:
-  connecting: Подключение к серверу Koishi...
+    connecting: Подключение к серверу Koishi...
 settings:
-  general: Общие настройки
-  appearance: Оформление
-  status: Настройки строки состояния
+    general: Общие настройки
+    appearance: Оформление
+    status: Настройки строки состояния
 loading:
-  page: Загрузка компонентов страницы
-  data: Загрузка данных...
+    page: Загрузка компонентов страницы
+    data: Загрузка данных...
 blank:
-  hint: Если вы видите эту страницу, плагин консоли загрузился успешно, но расширения консоли ещё не установлены.
+    hint: Если вы видите эту страницу, плагин консоли загрузился успешно, но расширения консоли ещё не установлены.
 menu:
-  resetActivity: Сбросить панель активности
+    resetActivity: Сбросить панель активности
 overlay:
-  zoomOut: Уменьшить
-  zoomIn: Увеличить
-  reset: Сбросить
-  rotateLeft: Повернуть против часовой стрелки
-  rotateRight: Повернуть по часовой стрелке
+    zoomOut: Уменьшить
+    zoomIn: Увеличить
+    reset: Сбросить
+    rotateLeft: Повернуть против часовой стрелки
+    rotateRight: Повернуть по часовой стрелке
 schema:
-  settings:
-    $description: Общие настройки
-    locale: Настройки языка.
-  theme:
-    $description: Настройки темы
-    mode: Предпочтительная тема.
-    mode-auto: Как в системе
-    mode-dark: Тёмная
-    mode-light: Светлая
-    dark: Тёмная тема.
-    light: Светлая тема.
+    settings:
+        $description: Общие настройки
+        locale: Настройки языка.
+    theme:
+        $description: Настройки темы
+        mode: Предпочтительная тема.
+        mode-auto: Как в системе
+        mode-dark: Тёмная
+        mode-light: Светлая
+        dark: Тёмная тема.
+        light: Светлая тема.

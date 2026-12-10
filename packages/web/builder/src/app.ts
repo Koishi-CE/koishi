@@ -41,10 +41,10 @@ const APP_OWNER = "@koishi-ce/console-app";
  * @throws 宿主包不可解析时抛出（说明安装不完整，须显式失败而非静默回退）
  */
 export function locateApp(): string {
-	const manifest = Bun.resolveSync(
-		`${APP_OWNER}/package.json`,
-		import.meta.dir,
-	);
-	// 应用源码在包的 src/ 下（`<包根>/src/index.html` 是 vite 的默认入口）
-	return resolve(manifest, "../src").replace(/\\/g, "/");
+    const manifest = Bun.resolveSync(
+        `${APP_OWNER}/package.json`,
+        import.meta.dir,
+    );
+    // 应用源码在包的 src/ 下（`<包根>/src/index.html` 是 vite 的默认入口）
+    return resolve(manifest, "../src").replace(/\\/g, "/");
 }

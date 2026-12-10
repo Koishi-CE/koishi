@@ -17,5 +17,5 @@ export { VirtualList };
  * @param app 宿主的 Vue 应用实例
  */
 export default function (app: App) {
-	app.component("virtual-list", VirtualList);
+    app.component("virtual-list", VirtualList);
 }

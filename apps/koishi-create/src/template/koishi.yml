@@ -1,81 +1,81 @@
 plugins:
-  group:server:
-    $collapsed: true
-    $label: 服务器
-    server:nhf2rf:
-      port: 5140
-      # 容器部署必须监听 0.0.0.0（plugin-server 默认 127.0.0.1，端口映射会
-      # 看起来成功但外部连不上）；本地直跑不设变量即保持仅本机监听
-      host: "${{ env.KOISHI_HOST ?? '127.0.0.1' }}"
-      maxPort: 5149
-    ~server-temp:z9nmes: {}
-    ~adapter-satori:euyuu6: {}
-  group:storage:
-    $collapsed: true
-    $label: 持久化
-    assets-local:0bp951: {}
-    database-sqlite:60m3ri:
-      path: data/koishi.db
-  group:console:
-    $collapsed: true
-    $label: 控制台
-    console:p179rv:
-      # 无浏览器环境（容器 / CI）设 KOISHI_CONSOLE_OPEN=0 关闭自动打开；
-      # 字符串 "0" / "false" 在 JS 中为真值，必须显式按字面比较
-      open: "${{ env.KOISHI_CONSOLE_OPEN ? env.KOISHI_CONSOLE_OPEN !== '0' && env.KOISHI_CONSOLE_OPEN !== 'false' : true }}"
-    ~auth:decpjz: {}
-    oobe:kw667y: {}
-    config:hrvlki: {}
-    market:n1dg4c:
-      search:
-        endpoint: https://registry.koishi.chat/index.json
-    explorer:5e7k13: {}
-    actions:ttgal7: {}
-    sandbox:bbkwu5: {}
-    status:hc51wq: {}
-    logger:akzyyp: {}
-    dataview:eklvzg: {}
-    analytics:smgmme: {}
-    insight:ozp3by: {}
-    notifier:30g7rg: {}
-    theme-vanilla:029kuh: {}
-    welcome:q7m2vx: {}
-  group:basic:
-    $collapsed: true
-    $label: 基础库
-    commands:lgrbci: {}
-    help:nrbz2h: {}
-    echo:t6r9sk: {}
-    ~admin:e0sr2y: {}
-    ~bind:zxx2sn: {}
-    ~broadcast:q8x3jd: {}
-    ~callme:m4v7wt: {}
-    ~inspect:2t107r: {}
-    locales:bi9lco: {}
-    http:rwe3ck: {}
-    proxy-agent:p6jj15: {}
-    rate-limit:cghjaw: {}
-  group:adapter:
-    $collapsed: true
-    $label: 适配器
-    ~adapter-qq:lr3f6b: {}
-    ~adapter-telegram:memc76: {}
-    ~adapter-discord:4n11rk: {}
-    ~adapter-kook:2s0qw0: {}
-    ~adapter-wecom:euh20s: {}
-    ~adapter-wechat-official:ufqejg: {}
-    ~adapter-dingtalk:76isk2: {}
-    ~adapter-lark:vtfsz0: {}
-    ~adapter-line:hfsd6d: {}
-    ~adapter-slack:ctdrr0: {}
-    ~adapter-whatsapp:xn68t0: {}
-    ~adapter-mail:cjnxrb: {}
-    ~adapter-matrix:phadis: {}
-    ~adapter-zulip:fg64tb: {}
-  group:develop:
-    $if: "env.NODE_ENV === 'development'"
-    $collapsed: true
-    $label: 开发
-    hmr:i3xkbw:
-      root: "."
-    ~mock:w2y5nh: {}
+    group:server:
+        $collapsed: true
+        $label: 服务器
+        server:nhf2rf:
+            port: 5140
+            # 容器部署必须监听 0.0.0.0（plugin-server 默认 127.0.0.1，端口映射会
+            # 看起来成功但外部连不上）；本地直跑不设变量即保持仅本机监听
+            host: "${{ env.KOISHI_HOST ?? '127.0.0.1' }}"
+            maxPort: 5149
+        ~server-temp:z9nmes: {}
+        ~adapter-satori:euyuu6: {}
+    group:storage:
+        $collapsed: true
+        $label: 持久化
+        assets-local:0bp951: {}
+        database-sqlite:60m3ri:
+            path: data/koishi.db
+    group:console:
+        $collapsed: true
+        $label: 控制台
+        console:p179rv:
+            # 无浏览器环境（容器 / CI）设 KOISHI_CONSOLE_OPEN=0 关闭自动打开；
+            # 字符串 "0" / "false" 在 JS 中为真值，必须显式按字面比较
+            open: "${{ env.KOISHI_CONSOLE_OPEN ? env.KOISHI_CONSOLE_OPEN !== '0' && env.KOISHI_CONSOLE_OPEN !== 'false' : true }}"
+        ~auth:decpjz: {}
+        oobe:kw667y: {}
+        config:hrvlki: {}
+        market:n1dg4c:
+            search:
+                endpoint: https://registry.koishi.chat/index.json
+        explorer:5e7k13: {}
+        actions:ttgal7: {}
+        sandbox:bbkwu5: {}
+        status:hc51wq: {}
+        logger:akzyyp: {}
+        dataview:eklvzg: {}
+        analytics:smgmme: {}
+        insight:ozp3by: {}
+        notifier:30g7rg: {}
+        theme-vanilla:029kuh: {}
+        welcome:q7m2vx: {}
+    group:basic:
+        $collapsed: true
+        $label: 基础库
+        commands:lgrbci: {}
+        help:nrbz2h: {}
+        echo:t6r9sk: {}
+        ~admin:e0sr2y: {}
+        ~bind:zxx2sn: {}
+        ~broadcast:q8x3jd: {}
+        ~callme:m4v7wt: {}
+        ~inspect:2t107r: {}
+        locales:bi9lco: {}
+        http:rwe3ck: {}
+        proxy-agent:p6jj15: {}
+        rate-limit:cghjaw: {}
+    group:adapter:
+        $collapsed: true
+        $label: 适配器
+        ~adapter-qq:lr3f6b: {}
+        ~adapter-telegram:memc76: {}
+        ~adapter-discord:4n11rk: {}
+        ~adapter-kook:2s0qw0: {}
+        ~adapter-wecom:euh20s: {}
+        ~adapter-wechat-official:ufqejg: {}
+        ~adapter-dingtalk:76isk2: {}
+        ~adapter-lark:vtfsz0: {}
+        ~adapter-line:hfsd6d: {}
+        ~adapter-slack:ctdrr0: {}
+        ~adapter-whatsapp:xn68t0: {}
+        ~adapter-mail:cjnxrb: {}
+        ~adapter-matrix:phadis: {}
+        ~adapter-zulip:fg64tb: {}
+    group:develop:
+        $if: "env.NODE_ENV === 'development'"
+        $collapsed: true
+        $label: 开发
+        hmr:i3xkbw:
+            root: "."
+        ~mock:w2y5nh: {}

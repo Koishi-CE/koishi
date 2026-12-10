@@ -12,19 +12,19 @@
 
 有助于为我们的社区创造积极环境的行为例子包括：
 
-* 对他人的同情和善意
-* 尊重不同的意见、观点和经历
-* 给予并优雅地接受建设性反馈
-* 承担责任并向受我们错误影响的人道歉，并从经验中学习
-* 关注不仅对我们个人，而且对整个社区最好的事物
+- 对他人的同情和善意
+- 尊重不同的意见、观点和经历
+- 给予并优雅地接受建设性反馈
+- 承担责任并向受我们错误影响的人道歉，并从经验中学习
+- 关注不仅对我们个人，而且对整个社区最好的事物
 
 不可接受的行为例子包括：
 
-* 使用与性有关的语言或意象，以及性注意或性诱惑
-* 挑衅、侮辱或贬损的评论，以及个人或政治攻击
-* 公开或私下骚扰
-* 未经明确许可，发布他人的私人信息，如物理或电子邮件地址
-* 其他在专业环境中可合理认为不适当的行为
+- 使用与性有关的语言或意象，以及性注意或性诱惑
+- 挑衅、侮辱或贬损的评论，以及个人或政治攻击
+- 公开或私下骚扰
+- 未经明确许可，发布他人的私人信息，如物理或电子邮件地址
+- 其他在专业环境中可合理认为不适当的行为
 
 ## 执法责任
 
@@ -105,23 +105,23 @@ diverse, inclusive, and healthy community.
 Examples of behavior that contributes to a positive environment for our
 community include:
 
-* Demonstrating empathy and kindness toward other people
-* Being respectful of differing opinions, viewpoints, and experiences
-* Giving and gracefully accepting constructive feedback
-* Accepting responsibility and apologizing to those affected by our mistakes,
+- Demonstrating empathy and kindness toward other people
+- Being respectful of differing opinions, viewpoints, and experiences
+- Giving and gracefully accepting constructive feedback
+- Accepting responsibility and apologizing to those affected by our mistakes,
   and learning from the experience
-* Focusing on what is best not just for us as individuals, but for the
+- Focusing on what is best not just for us as individuals, but for the
   overall community
 
 Examples of unacceptable behavior include:
 
-* The use of sexualized language or imagery, and sexual attention or
+- The use of sexualized language or imagery, and sexual attention or
   advances of any kind
-* Trolling, insulting or derogatory comments, and personal or political attacks
-* Public or private harassment
-* Publishing others' private information, such as a physical or email
+- Trolling, insulting or derogatory comments, and personal or political attacks
+- Public or private harassment
+- Publishing others' private information, such as a physical or email
   address, without their explicit permission
-* Other conduct which could reasonably be considered inappropriate in a
+- Other conduct which could reasonably be considered inappropriate in a
   professional setting
 
 ## Enforcement Responsibilities
@@ -194,7 +194,7 @@ Violating these terms may lead to a permanent ban.
 ### 4. Permanent Ban
 
 **Community Impact**: Demonstrating a pattern of violation of community
-standards, including sustained inappropriate behavior,  harassment of an
+standards, including sustained inappropriate behavior, harassment of an
 individual, or aggression toward or disparagement of classes of individuals.
 
 **Consequence**: A permanent ban from any sort of public interaction within

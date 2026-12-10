@@ -10,29 +10,15 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Answers } from "./answers.ts";
-import type {
-	SetupOptions,
-	Versions,
-} from "./manifests.ts";
-import {
-	renderPackageJson,
-	renderRootPackageJson,
-} from "./manifests.ts";
-import {
-	licenseHolder,
-	readTemplate,
-	renderTemplate,
-} from "./template-io.ts";
+import type { SetupOptions, Versions } from "./manifests.ts";
+import { renderPackageJson, renderRootPackageJson } from "./manifests.ts";
+import { licenseHolder, readTemplate, renderTemplate } from "./template-io.ts";
 
 /** 相对路径写入（按需建目录，统一 LF 结尾）。 */
-function writeFileRel(
-	dir: string,
-	relPath: string,
-	content: string,
-): void {
-	const fullPath = join(dir, relPath);
-	mkdirSync(dirname(fullPath), { recursive: true });
-	writeFileSync(fullPath, content, "utf8");
+function writeFileRel(dir: string, relPath: string, content: string): void {
+    const fullPath = join(dir, relPath);
+    mkdirSync(dirname(fullPath), { recursive: true });
+    writeFileSync(fullPath, content, "utf8");
 }
 
 /**
@@ -40,65 +26,59 @@ function writeFileRel(
  * isMember=true 时省略 workspaces 字段——changesets 根由仓库根承担）。
  */
 export function writePackageFiles(
-	targetDir: string,
-	a: Answers,
-	versions: Versions,
-	author: string,
-	options: SetupOptions,
-	isMember: boolean,
+    targetDir: string,
+    a: Answers,
+    versions: Versions,
+    author: string,
+    options: SetupOptions,
+    isMember: boolean,
 ): void {
-	writeFileRel(
-		targetDir,
-		"package.json",
-		renderPackageJson(
-			a,
-			versions,
-			author,
-			options,
-			isMember,
-		),
-	);
-	writeFileRel(
-		targetDir,
-		"tsconfig.json",
-		isMember
-			? readTemplate("shared", "member", "tsconfig.json")
-			: readTemplate("single", "tsconfig.json"),
-	);
-	writeFileRel(
-		targetDir,
-		"tsdown.config.ts",
-		readTemplate("shared", "tsdown.config.ts"),
-	);
-	writeFileRel(
-		targetDir,
-		join("src", "index.ts"),
-		renderTemplate(
-			readTemplate(
-				"shared",
-				"src",
-				options.console ? "index.console.ts" : "index.ts",
-			),
-			{ SHORTNAME: a.dirname },
-		),
-	);
-	if (options.console) {
-		writeFileRel(
-			targetDir,
-			join("client", "index.ts"),
-			readTemplate("shared", "client", "index.ts"),
-		);
-		writeFileRel(
-			targetDir,
-			join("client", "page.vue"),
-			readTemplate("shared", "client", "page.vue"),
-		);
-		writeFileRel(
-			targetDir,
-			join("client", "tsconfig.json"),
-			readTemplate("shared", "client", "tsconfig.json"),
-		);
-	}
+    writeFileRel(
+        targetDir,
+        "package.json",
+        renderPackageJson(a, versions, author, options, isMember),
+    );
+    writeFileRel(
+        targetDir,
+        "tsconfig.json",
+        isMember
+            ? readTemplate("shared", "member", "tsconfig.json")
+            : readTemplate("single", "tsconfig.json"),
+    );
+    writeFileRel(
+        targetDir,
+        "tsdown.config.ts",
+        readTemplate("shared", "tsdown.config.ts"),
+    );
+    writeFileRel(
+        targetDir,
+        join("src", "index.ts"),
+        renderTemplate(
+            readTemplate(
+                "shared",
+                "src",
+                options.console ? "index.console.ts" : "index.ts",
+            ),
+            { SHORTNAME: a.dirname },
+        ),
+    );
+    if (options.console) {
+        writeFileRel(
+            targetDir,
+            join("client", "index.ts"),
+            readTemplate("shared", "client", "index.ts"),
+        );
+        writeFileRel(
+            targetDir,
+            join("client", "page.vue"),
+            readTemplate("shared", "client", "page.vue"),
+        );
+        writeFileRel(
+            targetDir,
+            join("client", "tsconfig.json"),
+            readTemplate("shared", "client", "tsconfig.json"),
+        );
+    }
 }
 
 /**
@@ -107,92 +87,67 @@ export function writePackageFiles(
  * tsconfig（单包根的 package.json 由 writePackageFiles 承担）。
  */
 export function writeRootFiles(
-	dir: string,
-	a: Answers,
-	author: string,
-	branch: string,
-	variant: "single" | "monorepo",
+    dir: string,
+    a: Answers,
+    author: string,
+    branch: string,
+    variant: "single" | "monorepo",
 ): void {
-	if (variant === "monorepo") {
-		writeFileRel(
-			dir,
-			"package.json",
-			renderRootPackageJson(a, author),
-		);
-		writeFileRel(
-			dir,
-			"tsconfig.base.json",
-			readTemplate(variant, "tsconfig.base.json"),
-		);
-		writeFileRel(
-			dir,
-			"tsconfig.json",
-			renderTemplate(
-				readTemplate(variant, "tsconfig.json"),
-				{
-					DIRNAME: a.dirname,
-				},
-			),
-		);
-	}
-	writeFileRel(
-		dir,
-		"biome.json",
-		readTemplate(variant, "biome.json.tpl"),
-	);
-	writeFileRel(
-		dir,
-		join(".changeset", "config.json"),
-		renderTemplate(
-			readTemplate("shared", "changeset-config.json"),
-			{
-				BRANCH: branch,
-			},
-		),
-	);
-	writeFileRel(
-		dir,
-		join(".changeset", "README.md"),
-		renderTemplate(
-			readTemplate(variant, "changeset-readme.md"),
-			{
-				PKG_NAME: a.name,
-			},
-		),
-	);
-	writeFileRel(
-		dir,
-		"AGENTS.md",
-		renderTemplate(readTemplate(variant, "AGENTS.md"), {
-			PKG_NAME: a.name,
-			DESC: a.desc !== "" ? a.desc : "Koishi 插件",
-		}),
-	);
-	for (const dotfile of [
-		"gitignore",
-		"editorconfig",
-		"gitattributes",
-	]) {
-		writeFileRel(
-			dir,
-			`.${dotfile}`,
-			readTemplate("shared", dotfile),
-		);
-	}
-	writeFileRel(
-		dir,
-		"readme.md",
-		renderTemplate(readTemplate(variant, "readme.md"), {
-			PKG_NAME: a.name,
-			DESC: a.desc !== "" ? a.desc : "（待补充项目简介）",
-		}),
-	);
-	writeFileRel(
-		dir,
-		"LICENSE",
-		renderTemplate(readTemplate("shared", "license"), {
-			YEAR: `${new Date().getFullYear()}`,
-			HOLDER: licenseHolder(author),
-		}),
-	);
+    if (variant === "monorepo") {
+        writeFileRel(dir, "package.json", renderRootPackageJson(a, author));
+        writeFileRel(
+            dir,
+            "tsconfig.base.json",
+            readTemplate(variant, "tsconfig.base.json"),
+        );
+        writeFileRel(
+            dir,
+            "tsconfig.json",
+            renderTemplate(readTemplate(variant, "tsconfig.json"), {
+                DIRNAME: a.dirname,
+            }),
+        );
+    }
+    writeFileRel(dir, "biome.json", readTemplate(variant, "biome.json.tpl"));
+    writeFileRel(
+        dir,
+        join(".changeset", "config.json"),
+        renderTemplate(readTemplate("shared", "changeset-config.json"), {
+            BRANCH: branch,
+        }),
+    );
+    writeFileRel(
+        dir,
+        join(".changeset", "README.md"),
+        renderTemplate(readTemplate(variant, "changeset-readme.md"), {
+            PKG_NAME: a.name,
+        }),
+    );
+    writeFileRel(
+        dir,
+        "AGENTS.md",
+        renderTemplate(readTemplate(variant, "AGENTS.md"), {
+            PKG_NAME: a.name,
+            DESC: a.desc !== "" ? a.desc : "Koishi 插件",
+        }),
+    );
+    for (const dotfile of ["gitignore", "editorconfig", "gitattributes"]) {
+        writeFileRel(dir, `.${dotfile}`, readTemplate("shared", dotfile));
+    }
+    writeFileRel(
+        dir,
+        "readme.md",
+        renderTemplate(readTemplate(variant, "readme.md"), {
+            PKG_NAME: a.name,
+            DESC: a.desc !== "" ? a.desc : "（待补充项目简介）",
+        }),
+    );
+    writeFileRel(
+        dir,
+        "LICENSE",
+        renderTemplate(readTemplate("shared", "license"), {
+            YEAR: `${new Date().getFullYear()}`,
+            HOLDER: licenseHolder(author),
+        }),
+    );
 }

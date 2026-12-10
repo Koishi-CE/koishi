@@ -28,10 +28,8 @@ import { dirname, resolve } from "node:path";
  * getCustomIcon 目前已把 `<svg` 之前的内容整体切掉，本函数是 loader
  * 层的兜底（不依赖该实现的版本行为），与编译期 NODE_ENV 无关。
  */
-export function stripLeadingSvgComments(
-	svg: string,
-): string {
-	return svg.replace(/^(?:\s|<!--[\s\S]*?-->)*/, "");
+export function stripLeadingSvgComments(svg: string): string {
+    return svg.replace(/^(?:\s|<!--[\s\S]*?-->)*/, "");
 }
 
 /**
@@ -49,41 +47,31 @@ export function stripLeadingSvgComments(
  * preserveAspectRatio 按宽度贴边，方形与扁形图标撑不满高度——来自
  * assets/icons 的图标因此比无 width 属性的内联图标小一圈甚至一半。
  */
-export function unsetIconSize(
-	props: Record<string, string>,
-) {
-	props["width"] = "unset";
-	props["height"] = "unset";
+export function unsetIconSize(props: Record<string, string>) {
+    props["width"] = "unset";
+    props["height"] = "unset";
 }
 
 /** 创建图标编译插件；返回单个 vite 插件，调用方直接并入 plugins 数组 */
 export async function iconsPlugin() {
-	// components 的 exports 暴露 ./package.json，借此定位包根
-	const manifestPath = createRequire(
-		import.meta.url,
-	).resolve("@koishi-ce/components/package.json");
-	const dir = resolve(
-		dirname(manifestPath),
-		"assets/icons",
-	);
-	const Icons = (await import("unplugin-icons/vite"))
-		.default;
-	const { FileSystemIconLoader } = await import(
-		"unplugin-icons/loaders"
-	);
-	return Icons({
-		compiler: "vue3",
-		customCollections: {
-			// 集合名 k 是本仓集中图标资产的命名空间；transform 剥根元素
-			// 前注释保证产物恒为单根（机理见 stripLeadingSvgComments）
-			k: FileSystemIconLoader(dir, (svg) =>
-				stripLeadingSvgComments(svg),
-			),
-		},
-		// 尺寸完全交给 CSS（.k-icon 的 height）：产物若有固定宽高，非方形
-		// 图标会被宽度锁死（机理见 unsetIconSize）
-		iconCustomizer(_collection, _icon, props) {
-			unsetIconSize(props);
-		},
-	});
+    // components 的 exports 暴露 ./package.json，借此定位包根
+    const manifestPath = createRequire(import.meta.url).resolve(
+        "@koishi-ce/components/package.json",
+    );
+    const dir = resolve(dirname(manifestPath), "assets/icons");
+    const Icons = (await import("unplugin-icons/vite")).default;
+    const { FileSystemIconLoader } = await import("unplugin-icons/loaders");
+    return Icons({
+        compiler: "vue3",
+        customCollections: {
+            // 集合名 k 是本仓集中图标资产的命名空间；transform 剥根元素
+            // 前注释保证产物恒为单根（机理见 stripLeadingSvgComments）
+            k: FileSystemIconLoader(dir, (svg) => stripLeadingSvgComments(svg)),
+        },
+        // 尺寸完全交给 CSS（.k-icon 的 height）：产物若有固定宽高，非方形
+        // 图标会被宽度锁死（机理见 unsetIconSize）
+        iconCustomizer(_collection, _icon, props) {
+            unsetIconSize(props);
+        },
+    });
 }

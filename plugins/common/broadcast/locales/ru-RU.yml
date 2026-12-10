@@ -2,10 +2,10 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  broadcast:
-    description: Рассылка по всем каналам
-    options:
-      forced: Рассылка с игнорированием метки silent
-      only: Рассылка только в группы, обслуживаемые текущим аккаунтом
-    messages:
-      expect-text: Пожалуйста, введите текст для отправки.
+    broadcast:
+        description: Рассылка по всем каналам
+        options:
+            forced: Рассылка с игнорированием метки silent
+            only: Рассылка только в группы, обслуживаемые текущим аккаунтом
+        messages:
+            expect-text: Пожалуйста, введите текст для отправки.

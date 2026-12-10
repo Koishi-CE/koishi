@@ -4,14 +4,14 @@
 
 import * as cordis from "cordis";
 import {
-	type App,
-	type Component,
-	createApp,
-	defineComponent,
-	h,
-	markRaw,
-	provide,
-	resolveComponent,
+    type App,
+    type Component,
+    createApp,
+    defineComponent,
+    h,
+    markRaw,
+    provide,
+    resolveComponent,
 } from "vue";
 import ActionService from "./plugins/action";
 import I18nService from "./plugins/i18n";
@@ -27,7 +27,7 @@ import ThemeService from "./plugins/theme";
 // 的类型链增强出 model 等成员，若以本库 Context 作约束，泛型 C 无法被证明
 // 满足增强后的 cordis.Context（Database 泛型不兼容），故反向以 cordis 为准
 export interface Events<C extends cordis.Context = Context>
-	extends cordis.Events<C> {}
+    extends cordis.Events<C> {}
 
 /**
  * 前端 Context 接口：各服务插件通过 `declare module "../context"`
@@ -38,12 +38,12 @@ export interface Events<C extends cordis.Context = Context>
  * 直接满足 cordis 侧 Events / Service 等的泛型约束。
  */
 export interface Context extends cordis.Context {
-	// 以固定的 Context 实例化事件表（而非多态 this）：本程序的 cordis.Context
-	// 已被 minato 增强出 this 型泛型成员（model 等），多态 this 无法被证明满足
-	// cordis 侧约束；固定为 Context 后回调参数类型仍包含全部合并成员，
-	// 仅丢失本仓库未使用的多态子类型特化
-	[Context.events]: Events;
-	internal: Internal;
+    // 以固定的 Context 实例化事件表（而非多态 this）：本程序的 cordis.Context
+    // 已被 minato 增强出 this 型泛型成员（model 等），多态 this 无法被证明满足
+    // cordis 侧约束；固定为 Context 后回调参数类型仍包含全部合并成员，
+    // 仅丢失本仓库未使用的多态子类型特化
+    [Context.events]: Events;
+    internal: Internal;
 }
 
 /**
@@ -65,81 +65,77 @@ export interface Internal {}
  * 并在 `ready` 阶段（扩展入口加载完毕后）挂载到 `#app` 节点。
  */
 export class Context extends cordis.Context {
-	app: App;
+    app: App;
 
-	constructor() {
-		super();
-		// cordis.Context 上对应字段不含 null(exactOptionalPropertyTypes),
-		// 运行时以 null 表示「尚未加载」,类型层面按已知模式收窄
-		this.extension = null as never;
-		this.internal = {} as Internal;
-		// Vue 根应用：渲染两个顶级插槽位——root（单选，承载 activity 页面）
-		// 与 global（多选，承载全局浮层如右键菜单、图片查看器）
-		this.app = createApp(
-			defineComponent({
-				setup: () => () => [
-					h(resolveComponent("k-slot"), {
-						name: "root",
-						single: true,
-					}),
-					h(resolveComponent("k-slot"), { name: "global" }),
-				],
-			}),
-		);
-		// 向整棵组件树提供根 Context，供 useContext() 注入
-		this.app.provide("cordis", this);
+    constructor() {
+        super();
+        // cordis.Context 上对应字段不含 null(exactOptionalPropertyTypes),
+        // 运行时以 null 表示「尚未加载」,类型层面按已知模式收窄
+        this.extension = null as never;
+        this.internal = {} as Internal;
+        // Vue 根应用：渲染两个顶级插槽位——root（单选，承载 activity 页面）
+        // 与 global（多选，承载全局浮层如右键菜单、图片查看器）
+        this.app = createApp(
+            defineComponent({
+                setup: () => () => [
+                    h(resolveComponent("k-slot"), {
+                        name: "root",
+                        single: true,
+                    }),
+                    h(resolveComponent("k-slot"), { name: "global" }),
+                ],
+            }),
+        );
+        // 向整棵组件树提供根 Context，供 useContext() 注入
+        this.app.provide("cordis", this);
 
-		this.plugin(ActionService);
-		this.plugin(I18nService);
-		this.plugin(LoaderService);
-		this.plugin(RouterService);
-		this.plugin(SettingService);
-		this.plugin(ThemeService);
+        this.plugin(ActionService);
+        this.plugin(I18nService);
+        this.plugin(LoaderService);
+        this.plugin(RouterService);
+        this.plugin(SettingService);
+        this.plugin(ThemeService);
 
-		this.on("ready", async () => {
-			// 先等待全部扩展入口就绪（i18n / router 依赖扩展注册的资源），
-			// 再依次挂载国际化与路由，最后把 Vue 应用渲染到页面上
-			await this.$loader.initTask;
-			this.app.use(this.$i18n.i18n);
-			this.app.use(this.$router.router);
-			this.app.mount("#app");
-		});
-	}
+        this.on("ready", async () => {
+            // 先等待全部扩展入口就绪（i18n / router 依赖扩展注册的资源），
+            // 再依次挂载国际化与路由，最后把 Vue 应用渲染到页面上
+            await this.$loader.initTask;
+            this.app.use(this.$i18n.i18n);
+            this.app.use(this.$router.router);
+            this.app.mount("#app");
+        });
+    }
 
-	/**
-	 * 注册 window 级事件监听，并纳入 cordis effect 管理：
-	 * 当前作用域销毁时自动移除监听。
-	 */
-	addEventListener<K extends keyof WindowEventMap>(
-		type: K,
-		listener: (
-			this: Window,
-			ev: WindowEventMap[K],
-		) => unknown,
-		options?: boolean | AddEventListenerOptions,
-	) {
-		return this.effect(() => {
-			window.addEventListener(type, listener, options);
-			return () =>
-				window.removeEventListener(type, listener, options);
-		});
-	}
+    /**
+     * 注册 window 级事件监听，并纳入 cordis effect 管理：
+     * 当前作用域销毁时自动移除监听。
+     */
+    addEventListener<K extends keyof WindowEventMap>(
+        type: K,
+        listener: (this: Window, ev: WindowEventMap[K]) => unknown,
+        options?: boolean | AddEventListenerOptions,
+    ) {
+        return this.effect(() => {
+            window.addEventListener(type, listener, options);
+            return () => window.removeEventListener(type, listener, options);
+        });
+    }
 
-	/**
-	 * 包装组件：为动态加载的组件提供独立的 cordis 注入源。
-	 *
-	 * 未加载任何扩展（extension 为 null）时原样返回；
-	 * 否则包一层 wrapper 组件，将当前 ctx provide 为 "cordis"，
-	 * 使组件树内部通过 useContext() 拿到的是注册它时的上下文。
-	 */
-	wrapComponent(component: Component | undefined) {
-		if (!component) return;
-		if (!this.extension) return component;
-		return defineComponent((props, { slots }) => {
-			provide("cordis", this);
-			return () => h(component, props, slots);
-		});
-	}
+    /**
+     * 包装组件：为动态加载的组件提供独立的 cordis 注入源。
+     *
+     * 未加载任何扩展（extension 为 null）时原样返回；
+     * 否则包一层 wrapper 组件，将当前 ctx provide 为 "cordis"，
+     * 使组件树内部通过 useContext() 拿到的是注册它时的上下文。
+     */
+    wrapComponent(component: Component | undefined) {
+        if (!component) return;
+        if (!this.extension) return component;
+        return defineComponent((props, { slots }) => {
+            provide("cordis", this);
+            return () => h(component, props, slots);
+        });
+    }
 }
 
 // cordis 的原型对象不参与 Vue 响应式代理，避免被 reactive 包裹后

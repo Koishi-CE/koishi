@@ -106,22 +106,22 @@
 
 <script lang="ts" setup>
 import {
-	type Dict,
-	global,
-	send,
-	store,
-	useConfig,
-	useContext,
+    type Dict,
+    global,
+    send,
+    store,
+    useConfig,
+    useContext,
 } from "@koishi-ce/client";
 import { parse } from "semver";
 import { computed, reactive, ref, watch } from "vue";
 import { active } from "../utils";
 import RemoveConfigDialog from "./remove-config-dialog.vue";
 import {
-	analyzeVersions,
-	install,
-	type PeerInfo,
-	type ResultType,
+    analyzeVersions,
+    install,
+    type PeerInfo,
+    type ResultType,
 } from "./utils";
 
 const ctx = useContext();
@@ -132,333 +132,293 @@ const removeDialogNames = ref<string[]>([]);
 
 /** 共享确认对话框回调:按用户选择继续单包卸载链。 */
 function onRemoveConfirm(removeConfig: boolean) {
-	installDep("", false, removeConfig);
+    installDep("", false, removeConfig);
 }
 
 // el-checkbox 的 v-model 目标：收敛为必然的 boolean（配置缺省时视为关闭）
 const bulkMode = computed({
-	get: () => config.value.market.bulkMode ?? false,
-	set: (value: boolean) =>
-		(config.value.market.bulkMode = value),
+    get: () => config.value.market.bulkMode ?? false,
+    set: (value: boolean) => (config.value.market.bulkMode = value),
 });
 
 function installDep(
-	version: string,
-	checkConfig = false,
-	removeConfig = false,
+    version: string,
+    checkConfig = false,
+    removeConfig = false,
 ) {
-	const target = active.value;
-	if (!target) return;
+    const target = active.value;
+    if (!target) return;
 
-	// workspace packages don't need to be installed
-	if (config.value.market.bulkMode && !workspace.value) {
-		// override 暂存区可能尚未初始化，写入前确保存在
-		config.value.market.override ??= {};
-		if (
-			dep.value?.resolved === version ||
-			(!version && !dep.value)
-		) {
-			delete config.value.market.override[target];
-		} else {
-			config.value.market.override[target] = version;
-		}
-		active.value = "";
-		return;
-	}
+    // workspace packages don't need to be installed
+    if (config.value.market.bulkMode && !workspace.value) {
+        // override 暂存区可能尚未初始化，写入前确保存在
+        config.value.market.override ??= {};
+        if (dep.value?.resolved === version || (!version && !dep.value)) {
+            delete config.value.market.override[target];
+        } else {
+            config.value.market.override[target] = version;
+        }
+        active.value = "";
+        return;
+    }
 
-	// 1. The plugin is to be removed.
-	// 2. The plugin has config entries.
-	// 3. `removeConfig` is not set.
-	if (
-		checkConfig &&
-		ctx.configWriter?.get(target)?.length
-	) {
-		if (
-			typeof config.value.market?.removeConfig !== "boolean"
-		) {
-			removeDialogNames.value = [target];
-			removeDialogShown.value = true;
-			return;
-		} else {
-			removeConfig = config.value.market.removeConfig;
-		}
-	}
+    // 1. The plugin is to be removed.
+    // 2. The plugin has config entries.
+    // 3. `removeConfig` is not set.
+    if (checkConfig && ctx.configWriter?.get(target)?.length) {
+        if (typeof config.value.market?.removeConfig !== "boolean") {
+            removeDialogNames.value = [target];
+            removeDialogShown.value = true;
+            return;
+        } else {
+            removeConfig = config.value.market.removeConfig;
+        }
+    }
 
-	versions[target] = version;
-	return install(versions, async () => {
-		if (workspace.value) return;
-		if (version) {
-			for (const key in versions) {
-				ctx.configWriter?.ensure(key, key !== target);
-			}
-		} else if (removeConfig) {
-			ctx.configWriter?.remove(target);
-		}
-	});
+    versions[target] = version;
+    return install(versions, async () => {
+        if (workspace.value) return;
+        if (version) {
+            for (const key in versions) {
+                ctx.configWriter?.ensure(key, key !== target);
+            }
+        } else if (removeConfig) {
+            ctx.configWriter?.remove(target);
+        }
+    });
 }
 
 const version = computed({
-	get: () => versions[active.value],
-	set: (value) => {
-		// 设为 undefined 视为清除该包的暂存版本（不留值为 undefined 的脏键）
-		if (value === undefined) {
-			delete versions[active.value];
-		} else {
-			versions[active.value] = value;
-		}
-	},
+    get: () => versions[active.value],
+    set: (value) => {
+        // 设为 undefined 视为清除该包的暂存版本（不留值为 undefined 的脏键）
+        if (value === undefined) {
+            delete versions[active.value];
+        } else {
+            versions[active.value] = value;
+        }
+    },
 });
 
 const selectVersion = computed({
-	get() {
-		if (
-			store.dependencies?.[active.value]?.request ===
-			version.value
-		) {
-			return `${version.value} (当前)`;
-		} else {
-			return version.value ?? "";
-		}
-	},
-	set(value) {
-		version.value = value;
-	},
+    get() {
+        if (store.dependencies?.[active.value]?.request === version.value) {
+            return `${version.value} (当前)`;
+        } else {
+            return version.value ?? "";
+        }
+    },
+    set(value) {
+        version.value = value;
+    },
 });
 
 const versions = reactive<Dict<string>>({});
 
 function getOverride() {
-	if (!config.value.market.bulkMode) return versions;
-	// bulkMode 下写入 override 暂存区，未初始化时先建空对象
-	config.value.market.override ??= {};
-	return config.value.market.override;
+    if (!config.value.market.bulkMode) return versions;
+    // bulkMode 下写入 override 暂存区，未初始化时先建空对象
+    config.value.market.override ??= {};
+    return config.value.market.override;
 }
 
 function getVersion(name: string) {
-	const override = getOverride();
-	return override[name];
+    const override = getOverride();
+    return override[name];
 }
 
 function setVersion(name: string, version: string) {
-	const override = getOverride();
-	if (version) {
-		override[name] = version;
-	} else {
-		delete override[name];
-	}
+    const override = getOverride();
+    if (version) {
+        override[name] = version;
+    } else {
+        delete override[name];
+    }
 }
 
 const unchanged = computed(() => {
-	// 无选中版本时 data 里查不到对应条目，视为无变化（禁用按钮）
-	if (!version.value) return true;
-	return (
-		!data.value?.[version.value] ||
-		(version.value ===
-			store.dependencies?.[active.value]?.request &&
-			!!store.dependencies?.[active.value]?.resolved)
-	);
+    // 无选中版本时 data 里查不到对应条目，视为无变化（禁用按钮）
+    if (!version.value) return true;
+    return (
+        !data.value?.[version.value] ||
+        (version.value === store.dependencies?.[active.value]?.request &&
+            !!store.dependencies?.[active.value]?.resolved)
+    );
 });
 
-const dep = computed(
-	() => store.dependencies?.[active.value],
-);
-const current = computed(
-	() => store.dependencies?.[active.value]?.resolved,
-);
-const local = computed(
-	() => store.packages?.[active.value],
-);
+const dep = computed(() => store.dependencies?.[active.value]);
+const current = computed(() => store.dependencies?.[active.value]?.resolved);
+const local = computed(() => store.packages?.[active.value]);
 
 const showRemoveButton = computed(() => {
-	return (
-		current.value ||
-		store.dependencies?.[active.value] ||
-		(config.value.market.bulkMode &&
-			config.value.market.override?.[active.value])
-	);
+    return (
+        current.value ||
+        store.dependencies?.[active.value] ||
+        (config.value.market.bulkMode &&
+            config.value.market.override?.[active.value])
+    );
 });
 
-const workspace = computed(() =>
-	getWorkspaceVersion(active.value),
-);
+const workspace = computed(() => getWorkspaceVersion(active.value));
 
 function getWorkspaceVersion(name: string) {
-	// workspace plugins:     dependencies ? packages √
-	// workspace non-plugins: dependencies √ packages ×
-	if (store.dependencies?.[name]?.workspace) {
-		return store.dependencies?.[name]?.resolved;
-	}
-	if (store.packages?.[name]?.workspace) {
-		return store.packages?.[name]?.package.version;
-	}
-	// 非 workspace 包没有工作区版本，显式返回 undefined
-	return undefined;
+    // workspace plugins:     dependencies ? packages √
+    // workspace non-plugins: dependencies √ packages ×
+    if (store.dependencies?.[name]?.workspace) {
+        return store.dependencies?.[name]?.resolved;
+    }
+    if (store.packages?.[name]?.workspace) {
+        return store.packages?.[name]?.package.version;
+    }
+    // 非 workspace 包没有工作区版本，显式返回 undefined
+    return undefined;
 }
 
 const data = computed(() => {
-	if (!active.value || workspace.value) return;
-	return analyzeVersions(active.value, getVersion);
+    if (!active.value || workspace.value) return;
+    return analyzeVersions(active.value, getVersion);
 });
 
 const danger = computed(() => {
-	if (workspace.value) return;
-	// 无选中版本时无从查询特定版本的废弃标记
-	const deprecated = version.value
-		? store.registry?.[active.value]?.[version.value]
-				?.deprecated
-		: undefined;
-	if (deprecated) return `此版本已废弃：${deprecated}`;
-	if (store.market?.data[active.value]?.insecure) {
-		return "警告：从此插件的最新版本中检测出安全性问题。安装或升级此插件可能导致严重问题。";
-	}
-	// 无危险信息时显式返回 undefined（区块不渲染）
-	return;
+    if (workspace.value) return;
+    // 无选中版本时无从查询特定版本的废弃标记
+    const deprecated = version.value
+        ? store.registry?.[active.value]?.[version.value]?.deprecated
+        : undefined;
+    if (deprecated) return `此版本已废弃：${deprecated}`;
+    if (store.market?.data[active.value]?.insecure) {
+        return "警告：从此插件的最新版本中检测出安全性问题。安装或升级此插件可能导致严重问题。";
+    }
+    // 无危险信息时显式返回 undefined（区块不渲染）
+    return;
 });
 
 const warning = computed(() => {
-	if (!version.value || !current.value || workspace.value)
-		return;
-	try {
-		const source = parse(current.value);
-		const target = parse(version.value);
-		// 非语义化版本（如 file: 依赖）解析为 null，无从比较主次版本号
-		if (!source || !target) return;
-		if (
-			source.major !== target.major ||
-			(!source.major && source.minor !== target.minor)
-		) {
-			return "提示：你正在更改依赖的主版本号。这可能导致不兼容的行为。";
-		}
-	} catch {}
-	// 主次版本未变或版本不可解析时无提示，显式返回 undefined（区块不渲染）
-	return;
+    if (!version.value || !current.value || workspace.value) return;
+    try {
+        const source = parse(current.value);
+        const target = parse(version.value);
+        // 非语义化版本（如 file: 依赖）解析为 null，无从比较主次版本号
+        if (!source || !target) return;
+        if (
+            source.major !== target.major ||
+            (!source.major && source.minor !== target.minor)
+        ) {
+            return "提示：你正在更改依赖的主版本号。这可能导致不兼容的行为。";
+        }
+    } catch {}
+    // 主次版本未变或版本不可解析时无提示，显式返回 undefined（区块不渲染）
+    return;
 });
 
 const result = computed(() => {
-	if (!version.value) return;
-	// version 可能来自 override 暂存或只剥了 ^/~ 的依赖 range，未必是
-	// analyzeVersions 以精确版本号为键的合法键，查不到时按未定级处理；
-	// file: 本地依赖的 request（如 file:./xxx）也走此兜底，
-	// 上游缺陷追踪：https://github.com/koishijs/koishi/issues/1550
-	const entry = data.value?.[version.value];
-	if (!entry) return;
-	if (entry.result === "danger" || danger.value)
-		return "danger";
-	if (entry.result === "warning" || warning.value)
-		return "warning";
-	return entry.result;
+    if (!version.value) return;
+    // version 可能来自 override 暂存或只剥了 ^/~ 的依赖 range，未必是
+    // analyzeVersions 以精确版本号为键的合法键，查不到时按未定级处理；
+    // file: 本地依赖的 request（如 file:./xxx）也走此兜底，
+    // 上游缺陷追踪：https://github.com/koishijs/koishi/issues/1550
+    const entry = data.value?.[version.value];
+    if (!entry) return;
+    if (entry.result === "danger" || danger.value) return "danger";
+    if (entry.result === "warning" || warning.value) return "warning";
+    return entry.result;
 });
 
 function shouldFetchRegistry(name: string) {
-	return (
-		!store.registry?.[name] && !getWorkspaceVersion(name)
-	);
+    return !store.registry?.[name] && !getWorkspaceVersion(name);
 }
 
 watch(
-	() =>
-		version.value
-			? data.value?.[version.value]?.peers
-			: undefined,
-	async (peers) => {
-		if (!peers) return;
-		const names = Object.keys(peers).filter(
-			shouldFetchRegistry,
-		);
-		let registry: typeof store.registry = {};
-		if (names.length) {
-			registry = await send("market/registry", names);
-		}
-		Object.assign(registry, store.registry);
-		if (config.value.market.bulkMode) return;
+    () => (version.value ? data.value?.[version.value]?.peers : undefined),
+    async (peers) => {
+        if (!peers) return;
+        const names = Object.keys(peers).filter(shouldFetchRegistry);
+        let registry: typeof store.registry = {};
+        if (names.length) {
+            registry = await send("market/registry", names);
+        }
+        Object.assign(registry, store.registry);
+        if (config.value.market.bulkMode) return;
 
-		// rebuild versions
-		for (const name of Object.keys(versions)) {
-			if (name === active.value) continue;
-			if (name in peers) continue;
-			delete versions[name];
-		}
-		for (const name in peers) {
-			if (!registry[name]) continue;
-			// noUncheckedIndexedAccess：逐项判空后取判级结果
-			const peer = peers[name];
-			if (!peer) continue;
-			if (
-				peer.result !== "warning" &&
-				peer.result !== "danger"
-			)
-				continue;
-			// 取该依赖最新版本号作为待装版本；取不到则跳过
-			const latest = Object.keys(registry[name])[0];
-			if (!latest) continue;
-			versions[name] = latest;
-		}
-	},
+        // rebuild versions
+        for (const name of Object.keys(versions)) {
+            if (name === active.value) continue;
+            if (name in peers) continue;
+            delete versions[name];
+        }
+        for (const name in peers) {
+            if (!registry[name]) continue;
+            // noUncheckedIndexedAccess：逐项判空后取判级结果
+            const peer = peers[name];
+            if (!peer) continue;
+            if (peer.result !== "warning" && peer.result !== "danger") continue;
+            // 取该依赖最新版本号作为待装版本；取不到则跳过
+            const latest = Object.keys(registry[name])[0];
+            if (!latest) continue;
+            versions[name] = latest;
+        }
+    },
 );
 
 watch(
-	active,
-	async (name) => {
-		if (!name) return;
+    active,
+    async (name) => {
+        if (!name) return;
 
-		version.value =
-			config.value.market.override?.[active.value] ||
-			store.dependencies?.[active.value]?.request ||
-			Object.keys(store.registry?.[name] || {})[0];
+        version.value =
+            config.value.market.override?.[active.value] ||
+            store.dependencies?.[active.value]?.request ||
+            Object.keys(store.registry?.[name] || {})[0];
 
-		if (shouldFetchRegistry(name)) {
-			const registry = await send("market/registry", [
-				name,
-			]);
-			version.value = Object.keys(
-				registry[active.value] ?? {},
-			)[0];
-		}
-	},
-	{ immediate: true },
+        if (shouldFetchRegistry(name)) {
+            const registry = await send("market/registry", [name]);
+            version.value = Object.keys(registry[active.value] ?? {})[0];
+        }
+    },
+    { immediate: true },
 );
 
 function configure() {
-	ctx.configWriter?.ensure(active.value);
-	active.value = "";
+    ctx.configWriter?.ensure(active.value);
+    active.value = "";
 }
 
 function getResultIcon(type: ResultType) {
-	switch (type) {
-		case "primary":
-			return "info-full";
-		case "warning":
-			return "exclamation-full";
-		case "danger":
-			return "times-full";
-		case "success":
-			return "check-full";
-	}
+    switch (type) {
+        case "primary":
+            return "info-full";
+        case "warning":
+            return "exclamation-full";
+        case "danger":
+            return "times-full";
+        case "success":
+            return "check-full";
+    }
 }
 
 function getResultText(peer: PeerInfo, name: string) {
-	const isOverriden = name in getOverride();
-	const isInstalled = store.packages
-		? !!store.packages[name]
-		: !!store.dependencies?.[name];
-	switch (peer.result) {
-		case "primary":
-			return isOverriden ? "等待移除" : "可选";
-		case "danger":
-			return peer.resolved
-				? "不兼容"
-				: isOverriden
-					? "等待移除"
-					: "未下载";
-		case "success":
-			return isOverriden
-				? isInstalled
-					? "等待更新"
-					: "等待安装"
-				: "已下载";
-	}
-	// warning 未定级没有对应文案，显式返回 undefined（单元格仅显示图标）
-	return undefined;
+    const isOverriden = name in getOverride();
+    const isInstalled = store.packages
+        ? !!store.packages[name]
+        : !!store.dependencies?.[name];
+    switch (peer.result) {
+        case "primary":
+            return isOverriden ? "等待移除" : "可选";
+        case "danger":
+            return peer.resolved
+                ? "不兼容"
+                : isOverriden
+                  ? "等待移除"
+                  : "未下载";
+        case "success":
+            return isOverriden
+                ? isInstalled
+                    ? "等待更新"
+                    : "等待安装"
+                : "已下载";
+    }
+    // warning 未定级没有对应文案，显式返回 undefined（单元格仅显示图标）
+    return undefined;
 }
 </script>
 

@@ -19,18 +19,18 @@
 // 具体类型由各工程的构建工具链（vite 插件）在编译期处理
 
 declare module "*.vue" {
-	import { Component } from "vue";
+    import { Component } from "vue";
 
-	const component: Component;
-	export default component;
+    const component: Component;
+    export default component;
 }
 
 declare module "*.yaml" {
-	const content: Record<never, never>;
-	export default content;
+    const content: Record<never, never>;
+    export default content;
 }
 
 declare module "*.yml" {
-	const content: Record<never, never>;
-	export default content;
+    const content: Record<never, never>;
+    export default content;
 }

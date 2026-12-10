@@ -15,68 +15,68 @@ import type { Context } from "@koishi-ce/koishi";
 import type { DataService } from "./service.ts";
 
 export namespace Entry {
-	/**
-	 * 入口的文件声明：
-	 * - 字符串 / 字符串数组：所有环境统一加载的文件；
-	 * - 选项对象：区分开发（dev，源文件走 HMR）与生产（prod，构建产物）环境。
-	 */
-	export type Files = string | string[] | EntryOptions;
+    /**
+     * 入口的文件声明：
+     * - 字符串 / 字符串数组：所有环境统一加载的文件；
+     * - 选项对象：区分开发（dev，源文件走 HMR）与生产（prod，构建产物）环境。
+     */
+    export type Files = string | string[] | EntryOptions;
 
-	export interface EntryOptions {
-		/** 开发环境加载的文件路径 */
-		dev: string;
-		/** 生产环境加载的文件路径（单个或多个） */
-		prod: string | string[];
-	}
+    export interface EntryOptions {
+        /** 开发环境加载的文件路径 */
+        dev: string;
+        /** 生产环境加载的文件路径（单个或多个） */
+        prod: string | string[];
+    }
 }
 
 /** 前端入口实例 */
 export class Entry<T = unknown> {
-	/** 入口随机标识，用于前端与广播消息的关联 */
-	public id = crypto.randomUUID();
-	/** 注销本入口的清理函数 */
-	public dispose: () => void;
+    /** 入口随机标识，用于前端与广播消息的关联 */
+    public id = crypto.randomUUID();
+    /** 注销本入口的清理函数 */
+    public dispose: () => void;
 
-	/** 注册本入口的上下文 */
-	public ctx: Context;
-	/** 文件声明 */
-	public files: Entry.Files;
-	/** 按客户端惰性求值的初始数据工厂 */
-	public data: ((client: Client) => T) | undefined;
-	public options: DataService.Options;
+    /** 注册本入口的上下文 */
+    public ctx: Context;
+    /** 文件声明 */
+    public files: Entry.Files;
+    /** 按客户端惰性求值的初始数据工厂 */
+    public data: ((client: Client) => T) | undefined;
+    public options: DataService.Options;
 
-	constructor(
-		ctx: Context,
-		files: Entry.Files,
-		data?: (client: Client) => T,
-		options: DataService.Options = {},
-	) {
-		this.ctx = ctx;
-		this.files = files;
-		this.data = data;
-		this.options = options;
-		ctx.console.entries[this.id] = this;
-		ctx.console.refresh("entry");
-		this.dispose = ctx.effect(() => {
-			return () => {
-				delete this.ctx.console.entries[this.id];
-				ctx.console.refresh("entry");
-			};
-		});
-	}
+    constructor(
+        ctx: Context,
+        files: Entry.Files,
+        data?: (client: Client) => T,
+        options: DataService.Options = {},
+    ) {
+        this.ctx = ctx;
+        this.files = files;
+        this.data = data;
+        this.options = options;
+        ctx.console.entries[this.id] = this;
+        ctx.console.refresh("entry");
+        this.dispose = ctx.effect(() => {
+            return () => {
+                delete this.ctx.console.entries[this.id];
+                ctx.console.refresh("entry");
+            };
+        });
+    }
 
-	/**
-	 * 向所有客户端广播本入口的最新数据（entry-data 消息）。
-	 * 数据按客户端分别求值，附带入口 id 供前端定位。
-	 */
-	refresh() {
-		this.ctx.console.broadcast(
-			"entry-data",
-			async (client: Client) => ({
-				id: this.id,
-				data: await this.data?.(client),
-			}),
-			this.options,
-		);
-	}
+    /**
+     * 向所有客户端广播本入口的最新数据（entry-data 消息）。
+     * 数据按客户端分别求值，附带入口 id 供前端定位。
+     */
+    refresh() {
+        this.ctx.console.broadcast(
+            "entry-data",
+            async (client: Client) => ({
+                id: this.id,
+                data: await this.data?.(client),
+            }),
+            this.options,
+        );
+    }
 }

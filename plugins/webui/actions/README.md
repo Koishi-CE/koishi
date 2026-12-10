@@ -31,7 +31,7 @@ bun add @koishi-ce/plugin-actions
 
 ```yaml
 plugins:
-  actions: {}
+    actions: {}
 ```
 
 ## 备注
@@ -73,7 +73,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  actions: {}
+    actions: {}
 ```
 
 ## Notes

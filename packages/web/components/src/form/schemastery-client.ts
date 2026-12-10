@@ -37,18 +37,18 @@ export { Schema } from "@koishi-ce/koishi";
 export * from "cosmokit";
 
 export namespace SchemaBase {
-	export interface Extension {
-		type?: string;
-		role?: string;
-		validate?: (value: unknown, schema: Schema) => boolean;
-		component: Component;
-		important?: boolean;
-	}
+    export interface Extension {
+        type?: string;
+        role?: string;
+        validate?: (value: unknown, schema: Schema) => boolean;
+        component: Component;
+        important?: boolean;
+    }
 }
 
 declare const SchemaBase: {
-	extensions: Set<SchemaBase.Extension>;
-	install(app: App): void;
+    extensions: Set<SchemaBase.Extension>;
+    install(app: App): void;
 };
 
 export default SchemaBase;
@@ -82,5 +82,5 @@ export declare const IconUndo: Component;
  * 运行时载体经 `export * from "schemastery-vue"` 透传，此处补齐类型镜像。
  */
 export declare function useI18nText(): (
-	message?: string | { [key: string]: string },
+    message?: string | { [key: string]: string },
 ) => string | undefined;

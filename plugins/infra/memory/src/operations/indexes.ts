@@ -14,33 +14,30 @@
 import type { Driver } from "minato";
 import type { MemoryDriver } from "../index.ts";
 
-export async function getIndexes(
-	driver: MemoryDriver,
-	table: string,
-) {
-	return [...(driver._indexes.get(table)?.values() ?? [])];
+export async function getIndexes(driver: MemoryDriver, table: string) {
+    return [...(driver._indexes.get(table)?.values() ?? [])];
 }
 
 export async function createIndex(
-	driver: MemoryDriver,
-	table: string,
-	index: Driver.Index,
+    driver: MemoryDriver,
+    table: string,
+    index: Driver.Index,
 ) {
-	const name =
-		index.name ??
-		"index:" +
-			Object.entries(index.keys)
-				.map(([key, direction]) => `${key}_${direction}`)
-				.join("+");
-	const indexes = driver._indexes.get(table) ?? new Map();
-	driver._indexes.set(table, indexes);
-	indexes.set(name, { name, unique: false, ...index });
+    const name =
+        index.name ??
+        "index:" +
+            Object.entries(index.keys)
+                .map(([key, direction]) => `${key}_${direction}`)
+                .join("+");
+    const indexes = driver._indexes.get(table) ?? new Map();
+    driver._indexes.set(table, indexes);
+    indexes.set(name, { name, unique: false, ...index });
 }
 
 export async function dropIndex(
-	driver: MemoryDriver,
-	table: string,
-	name: string,
+    driver: MemoryDriver,
+    table: string,
+    name: string,
 ) {
-	driver._indexes.get(table)?.delete(name);
+    driver._indexes.get(table)?.delete(name);
 }

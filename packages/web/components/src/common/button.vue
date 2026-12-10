@@ -19,23 +19,23 @@
 
 <script lang="ts" setup>
 const props = defineProps({
-	type: {
-		type: String,
-		default: "primary",
-	},
-	solid: Boolean,
-	frameless: Boolean,
-	title: String,
-	round: Boolean,
-	disabled: Boolean,
+    type: {
+        type: String,
+        default: "primary",
+    },
+    solid: Boolean,
+    frameless: Boolean,
+    title: String,
+    round: Boolean,
+    disabled: Boolean,
 });
 
 const emit = defineEmits(["click"]);
 
 function onClick(event: MouseEvent) {
-	// 禁用态吞掉点击，不向外发 click 事件
-	if (props.disabled) return;
-	emit("click", event);
+    // 禁用态吞掉点击，不向外发 click 事件
+    if (props.disabled) return;
+    emit("click", event);
 }
 </script>
 

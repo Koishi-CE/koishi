@@ -9,5 +9,5 @@ import { defineConfig } from "tsdown";
  * rolldown 原样保留，package.json 的 bin 字段指向它（先例：packages/web/client）。
  */
 export default defineConfig({
-	entry: ["src/index.ts", "src/bin.ts"],
+    entry: ["src/index.ts", "src/bin.ts"],
 });

@@ -20,21 +20,21 @@
 
 ## 指令
 
-| 指令 | 说明 |
-| --- | --- |
+| 指令     | 说明                                                            |
+| -------- | --------------------------------------------------------------- |
 | `status` | 查看运行状态：逐个输出各机器人状态，末尾附 CPU / 内存使用率摘要 |
 
 ## 配置项
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `tickInterval` | natural（role ms） | 5 秒 | 性能数据推送的时间间隔 |
+| 配置项         | 类型               | 默认值 | 说明                   |
+| -------------- | ------------------ | ------ | ---------------------- |
+| `tickInterval` | natural（role ms） | 5 秒   | 性能数据推送的时间间隔 |
 
 客户端本地设置（控制台「机器人设置」面板）：
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `mergeThreshold` | number | 10 | 机器人数量超过该值时合并显示状态指示灯 |
+| 配置项           | 类型   | 默认值 | 说明                                   |
+| ---------------- | ------ | ------ | -------------------------------------- |
+| `mergeThreshold` | number | 10     | 机器人数量超过该值时合并显示状态指示灯 |
 
 ## 用法
 
@@ -48,7 +48,7 @@ bun add @koishi-ce/plugin-status
 
 ```yaml
 plugins:
-  status: {}
+    status: {}
 ```
 
 ## 备注
@@ -83,21 +83,21 @@ Data services:
 
 ## Commands
 
-| Command | Description |
-| --- | --- |
+| Command  | Description                                                                     |
+| -------- | ------------------------------------------------------------------------------- |
 | `status` | Show runtime status: each bot's state, followed by a CPU / memory usage summary |
 
 ## Configuration
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `tickInterval` | natural (role ms) | 5 s | Interval for pushing performance data |
+| Option         | Type              | Default | Description                           |
+| -------------- | ----------------- | ------- | ------------------------------------- |
+| `tickInterval` | natural (role ms) | 5 s     | Interval for pushing performance data |
 
 Client-side local setting ("Bot Settings" panel):
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `mergeThreshold` | number | 10 | Merge status indicators when the bot count exceeds this value |
+| Option           | Type   | Default | Description                                                   |
+| ---------------- | ------ | ------- | ------------------------------------------------------------- |
+| `mergeThreshold` | number | 10      | Merge status indicators when the bot count exceeds this value |
 
 ## Usage
 
@@ -111,7 +111,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  status: {}
+    status: {}
 ```
 
 ## Notes

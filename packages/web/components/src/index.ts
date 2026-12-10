@@ -27,11 +27,7 @@
  * 宿主 `@koishi-ce/client` 以 `export *` 二次转出本包全部公共 API
  * （历史兼容面：控制台插件统一从 client 导入）。
  */
-import Element, {
-	ElLoading,
-	ElMessage,
-	ElMessageBox,
-} from "element-plus";
+import Element, { ElLoading, ElMessage, ElMessageBox } from "element-plus";
 import type { App } from "vue";
 import ChatImage from "./chat/image.vue";
 import common from "./common";
@@ -82,18 +78,18 @@ export { ChatImage, Markdown };
 // schema 控件扩展：dynamic 角色——实际 schema 由服务端按 meta.extra.name 下发，
 // 组件内再经 useStore() 读取 store.schema "水合"（见 form/dynamic.vue）
 SchemaBase.extensions.add({
-	type: "any",
-	role: "dynamic",
-	component: Dynamic,
+    type: "any",
+    role: "dynamic",
+    component: Dynamic,
 });
 
 // schema 控件扩展：perms 角色——权限路径多级选择器（见 form/perms.vue），
 // 权限数据（store.permissions）未就绪时校验不过
 SchemaBase.extensions.add({
-	type: "array",
-	role: "perms",
-	component: Perms,
-	validate: () => !!useStore().permissions,
+    type: "array",
+    role: "perms",
+    component: Perms,
+    validate: () => !!useStore().permissions,
 });
 
 /**
@@ -101,15 +97,15 @@ SchemaBase.extensions.add({
  * @param app 宿主的 Vue 应用实例
  */
 export default function (app: App) {
-	app.use(Element);
-	app.use(form);
-	app.use(virtual);
-	app.use(common);
-	app.use(icons);
-	app.use(layout);
-	app.use(link);
-	app.use(slot);
-	app.component("k-comment", Comment);
-	app.component("k-image-viewer", ImageViewer);
-	app.component("k-markdown", Markdown);
+    app.use(Element);
+    app.use(form);
+    app.use(virtual);
+    app.use(common);
+    app.use(icons);
+    app.use(layout);
+    app.use(link);
+    app.use(slot);
+    app.component("k-comment", Comment);
+    app.component("k-image-viewer", ImageViewer);
+    app.component("k-markdown", Markdown);
 }

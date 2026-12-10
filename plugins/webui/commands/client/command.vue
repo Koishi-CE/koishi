@@ -99,22 +99,19 @@
  * - 通过顶部菜单 action 把改动发送回服务端。
  */
 import {
-	clone,
-	type Dict,
-	deepEqual,
-	pick,
-	Schema,
-	send,
-	store,
-	useContext,
-	useRpc,
-	valueMap,
+    clone,
+    type Dict,
+    deepEqual,
+    pick,
+    Schema,
+    send,
+    store,
+    useContext,
+    useRpc,
+    valueMap,
 } from "@koishi-ce/client";
 import type { Argv, Command } from "@koishi-ce/koishi";
-import type {
-	CommandData,
-	CommandState,
-} from "@koishi-ce/plugin-commands";
+import type { CommandData, CommandState } from "@koishi-ce/plugin-commands";
 import { watchDebounced } from "@vueuse/core";
 import { computed, nextTick, ref, watch } from "vue";
 import { createSchema } from "./utils";
@@ -123,17 +120,17 @@ const ctx = useContext();
 const data = useRpc<Dict<CommandData>>();
 
 const props = defineProps<{
-	command: CommandData;
+    command: CommandData;
 }>();
 
 // watch immediate 会在 setup 阶段同步覆盖为真实值，空初值仅用于消除
 // 「指令数据未就绪」窗口期的 undefined 分支（各字段均为空语义，渲染等价）
 const schema = ref<{
-	config: Schema;
-	options: Dict<Schema>;
+    config: Schema;
+    options: Dict<Schema>;
 }>({
-	config: new Schema({}),
-	options: {},
+    config: new Schema({}),
+    options: {},
 });
 
 const inputEl = ref();
@@ -141,145 +138,126 @@ const inputName = ref("");
 const inputSource = ref("");
 const target = ref<string | null>(null);
 const current = ref<CommandState>({
-	aliases: {},
-	config: {},
-	options: {},
+    aliases: {},
+    config: {},
+    options: {},
 });
 
 const showAliasDialog = computed({
-	get: () => typeof target.value === "string",
-	set: () => (target.value = null),
+    get: () => typeof target.value === "string",
+    set: () => (target.value = null),
 });
 
 // 指令切换时：反查配置 / 选项的 Schema，并把覆盖态克隆为可编辑的草稿
 watch(
-	() => props.command,
-	(value) => {
-		if (!value) return;
-		const { initial, override } = value;
-		schema.value = {
-			config: createSchema("command", initial.config),
-			options: valueMap(initial.options, (_, key) => {
-				// valueMap 遍历到的键必有对应声明；判空兜底与
-				// createSchema 对空值的处理一致，不改变实际行为
-				return createSchema(
-					"command-option",
-					initial.options[key] ?? {},
-				);
-			}),
-		};
-		current.value = clone(override);
-	},
-	{ immediate: true },
+    () => props.command,
+    (value) => {
+        if (!value) return;
+        const { initial, override } = value;
+        schema.value = {
+            config: createSchema("command", initial.config),
+            options: valueMap(initial.options, (_, key) => {
+                // valueMap 遍历到的键必有对应声明；判空兜底与
+                // createSchema 对空值的处理一致，不改变实际行为
+                return createSchema(
+                    "command-option",
+                    initial.options[key] ?? {},
+                );
+            }),
+        };
+        current.value = clone(override);
+    },
+    { immediate: true },
 );
 
 // 顶部菜单：保存更改（无改动时禁用，改动经深比较判定）
 ctx.action("command.update", {
-	disabled: () =>
-		deepEqual(
-			pick(current.value, ["config", "options"] satisfies (
-				| "config"
-				| "options"
-			)[]),
-			pick(props.command.override, [
-				"config",
-				"options",
-			] satisfies ("config" | "options")[]),
-		),
-	action: () =>
-		send(
-			"command/update",
-			props.command.name,
-			pick(current.value, ["config", "options"] satisfies (
-				| "config"
-				| "options"
-			)[]),
-		),
+    disabled: () =>
+        deepEqual(
+            pick(current.value, ["config", "options"] satisfies (
+                | "config"
+                | "options"
+            )[]),
+            pick(props.command.override, ["config", "options"] satisfies (
+                | "config"
+                | "options"
+            )[]),
+        ),
+    action: () =>
+        send(
+            "command/update",
+            props.command.name,
+            pick(current.value, ["config", "options"] satisfies (
+                | "config"
+                | "options"
+            )[]),
+        ),
 });
 
 // 把某个别名提到字典最前，使其成为显示名称（首项即显示名）
 function setDefault(name: string) {
-	const item = current.value.aliases[name];
-	// 调用方（别名表格行）保证 name 存在于当前别名表，判空仅为类型收窄
-	if (!item) return;
-	current.value.aliases = {
-		[name]: item,
-		...current.value.aliases,
-	};
-	void send(
-		"command/aliases",
-		props.command.name,
-		current.value.aliases,
-	);
+    const item = current.value.aliases[name];
+    // 调用方（别名表格行）保证 name 存在于当前别名表，判空仅为类型收窄
+    if (!item) return;
+    current.value.aliases = {
+        [name]: item,
+        ...current.value.aliases,
+    };
+    void send("command/aliases", props.command.name, current.value.aliases);
 }
 
 // 删除别名：初始就有的别名改为置 filter=false（禁用），后续新增的直接移除
 function deleteAlias(name: string) {
-	if (props.command.initial.aliases[name]) {
-		const alias = current.value.aliases[name];
-		// 禁用仅在别名仍存在于当前表时才有意义，判空仅为类型收窄
-		if (alias) alias.filter = false;
-	} else {
-		delete current.value.aliases[name];
-	}
-	void send(
-		"command/aliases",
-		props.command.name,
-		current.value.aliases,
-	);
+    if (props.command.initial.aliases[name]) {
+        const alias = current.value.aliases[name];
+        // 禁用仅在别名仍存在于当前表时才有意义，判空仅为类型收窄
+        if (alias) alias.filter = false;
+    } else {
+        delete current.value.aliases[name];
+    }
+    void send("command/aliases", props.command.name, current.value.aliases);
 }
 
 // 恢复被禁用的初始别名
 function recoverAlias(name: string) {
-	const alias = props.command.initial.aliases[name];
-	// 「恢复」按钮只对初始就有的别名出现，判空仅为类型收窄
-	if (!alias) return;
-	current.value.aliases[name] = alias;
-	void send(
-		"command/aliases",
-		props.command.name,
-		current.value.aliases,
-	);
+    const alias = props.command.initial.aliases[name];
+    // 「恢复」按钮只对初始就有的别名出现，判空仅为类型收窄
+    if (!alias) return;
+    current.value.aliases[name] = alias;
+    void send("command/aliases", props.command.name, current.value.aliases);
 }
 
 // 把别名携带的参数 / 选项还原成可读文本（如 "--foo=bar baz"）
 function stringify(alias: Command.Alias) {
-	return [
-		...(alias?.args || []),
-		...Object.entries(alias?.options || {}).map(
-			([key, value]) => {
-				return value === true
-					? `--${key}`
-					: `--${key}=${value}`;
-			},
-		),
-	].join(" ");
+    return [
+        ...(alias?.args || []),
+        ...Object.entries(alias?.options || {}).map(([key, value]) => {
+            return value === true ? `--${key}` : `--${key}=${value}`;
+        }),
+    ].join(" ");
 }
 
 async function handleOpen() {
-	// https://github.com/element-plus/element-plus/issues/15250
-	// 对话框挂载后需等一个 tick 才能拿到输入框焦点
-	await nextTick();
-	inputEl.value?.focus();
+    // https://github.com/element-plus/element-plus/issues/15250
+    // 对话框挂载后需等一个 tick 才能拿到输入框焦点
+    await nextTick();
+    inputEl.value?.focus();
 }
 
 // 全部指令已使用的别名集合（用于重名校验）
 const aliases = computed(() => {
-	return Object.values(data.value).flatMap(
-		(command) => command.override.aliases,
-	);
+    return Object.values(data.value).flatMap(
+        (command) => command.override.aliases,
+    );
 });
 
 // 新别名为空或与现有别名冲突时无效
 const invalidName = computed(() => {
-	// TODO(疑似 bug)：aliases 是「每指令一份的别名字典」拼成的数组，此处以
-	// 字符串直接索引数组恒得 undefined，重名检测实际未生效；按约定不改
-	// 运行时行为，以 Reflect.get 忠实复刻原「字符串索引数组」的语义
-	// （二者完全等价）并通过类型检查，待定夺后在类型与行为上一并修正
-	return (
-		!inputName.value ||
-		!!Reflect.get(aliases.value, inputName.value)
-	);
+    // TODO(疑似 bug)：aliases 是「每指令一份的别名字典」拼成的数组，此处以
+    // 字符串直接索引数组恒得 undefined，重名检测实际未生效；按约定不改
+    // 运行时行为，以 Reflect.get 忠实复刻原「字符串索引数组」的语义
+    // （二者完全等价）并通过类型检查，待定夺后在类型与行为上一并修正
+    return !inputName.value || !!Reflect.get(aliases.value, inputName.value);
 });
 
 // 服务端解析「别名参数」输入的实时结果（含 error 字段供校验）
@@ -287,42 +265,37 @@ const parsed = ref<Argv>({});
 
 // 输入防抖 500ms 后请求服务端解析参数文本，用于实时预览
 watchDebounced(
-	inputSource,
-	async (value) => {
-		if (!value.trim()) return;
-		parsed.value = await send(
-			"command/parse",
-			props.command.name,
-			inputSource.value,
-		);
-	},
-	{ debounce: 500 },
+    inputSource,
+    async (value) => {
+        if (!value.trim()) return;
+        parsed.value = await send(
+            "command/parse",
+            props.command.name,
+            inputSource.value,
+        );
+    },
+    { debounce: 500 },
 );
 
 // 确认添加别名：参数文本解析成功则连同解析结果一并存入，否则存空别名
 async function onEnter() {
-	if (invalidName.value) return;
-	if (inputSource.value.trim()) {
-		const alias = await send(
-			"command/parse",
-			props.command.name,
-			inputSource.value,
-		);
-		if (alias.error) return;
-		// as 理由：服务端 command/parse 的返回（Argv）在此直接作为别名载荷
-		// 存入（消费方只用其 args / options 字段），类型上按 Command.Alias 收纳
-		current.value.aliases[inputName.value] =
-			alias as Command.Alias;
-	} else {
-		current.value.aliases[inputName.value] = {};
-	}
-	await send(
-		"command/aliases",
-		props.command.name,
-		current.value.aliases,
-	);
-	showAliasDialog.value = false;
-	inputSource.value = "";
+    if (invalidName.value) return;
+    if (inputSource.value.trim()) {
+        const alias = await send(
+            "command/parse",
+            props.command.name,
+            inputSource.value,
+        );
+        if (alias.error) return;
+        // as 理由：服务端 command/parse 的返回（Argv）在此直接作为别名载荷
+        // 存入（消费方只用其 args / options 字段），类型上按 Command.Alias 收纳
+        current.value.aliases[inputName.value] = alias as Command.Alias;
+    } else {
+        current.value.aliases[inputName.value] = {};
+    }
+    await send("command/aliases", props.command.name, current.value.aliases);
+    showAliasDialog.value = false;
+    inputSource.value = "";
 }
 </script>
 

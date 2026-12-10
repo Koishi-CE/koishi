@@ -11,15 +11,15 @@ import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "../..");
 if (existsSync(resolve(root, ".git"))) {
-	const proc = Bun.spawnSync(
-		["git", "config", "core.hooksPath", "tooling/hooks"],
-		{
-			cwd: root,
-			stdout: "inherit",
-			stderr: "inherit",
-		},
-	);
-	if (proc.exitCode !== 0) {
-		process.exit(proc.exitCode);
-	}
+    const proc = Bun.spawnSync(
+        ["git", "config", "core.hooksPath", "tooling/hooks"],
+        {
+            cwd: root,
+            stdout: "inherit",
+            stderr: "inherit",
+        },
+    );
+    if (proc.exitCode !== 0) {
+        process.exit(proc.exitCode);
+    }
 }

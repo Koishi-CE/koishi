@@ -13,23 +13,23 @@
 - 状态栏：右侧显示当前编辑文件的语言。
 - RPC 接口（供浏览器执行实际文件操作，均要求权限 4）：
 
-| RPC | 说明 |
-| --- | --- |
-| `explorer/read` | 读取文件，返回 base64 内容及探测出的 MIME 类型与文本编码 |
-| `explorer/write` | 写入文件（文本或 base64 二进制） |
-| `explorer/mkdir` | 创建目录 |
-| `explorer/remove` | 删除文件或目录（递归） |
-| `explorer/rename` | 重命名 / 移动 |
-| `explorer/refresh` | 重新遍历并下发文件树 |
+| RPC                | 说明                                                     |
+| ------------------ | -------------------------------------------------------- |
+| `explorer/read`    | 读取文件，返回 base64 内容及探测出的 MIME 类型与文本编码 |
+| `explorer/write`   | 写入文件（文本或 base64 二进制）                         |
+| `explorer/mkdir`   | 创建目录                                                 |
+| `explorer/remove`  | 删除文件或目录（递归）                                   |
+| `explorer/rename`  | 重命名 / 移动                                            |
+| `explorer/refresh` | 重新遍历并下发文件树                                     |
 
 - 提供 `explorer` 数据服务，向控制台推送根目录的完整文件树。
 
 ## 配置项
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `root` | string | `""` | 资源管理器的根目录，相对 `ctx.baseDir` 解析，默认为当前工作路径 |
-| `ignored` | string[] | `["**/node_modules", "**/.*", "cache"]` | 要忽略的文件或目录，支持 Glob 语法 |
+| 配置项    | 类型     | 默认值                                  | 说明                                                            |
+| --------- | -------- | --------------------------------------- | --------------------------------------------------------------- |
+| `root`    | string   | `""`                                    | 资源管理器的根目录，相对 `ctx.baseDir` 解析，默认为当前工作路径 |
+| `ignored` | string[] | `["**/node_modules", "**/.*", "cache"]` | 要忽略的文件或目录，支持 Glob 语法                              |
 
 ## 用法
 
@@ -43,7 +43,7 @@ bun add @koishi-ce/plugin-explorer
 
 ```yaml
 plugins:
-  explorer: {}
+    explorer: {}
 ```
 
 ## 备注
@@ -76,9 +76,9 @@ Web-based file manager plugin, ported from `plugins/explorer` of the upstream [k
 
 ## Configuration
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `root` | string | `""` | Root directory, resolved against `ctx.baseDir` |
+| Option    | Type     | Default                                 | Description                                      |
+| --------- | -------- | --------------------------------------- | ------------------------------------------------ |
+| `root`    | string   | `""`                                    | Root directory, resolved against `ctx.baseDir`   |
 | `ignored` | string[] | `["**/node_modules", "**/.*", "cache"]` | Glob patterns of files and directories to ignore |
 
 ## Usage
@@ -93,7 +93,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  explorer: {}
+    explorer: {}
 ```
 
 ## Notes

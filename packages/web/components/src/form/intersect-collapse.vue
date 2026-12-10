@@ -41,48 +41,40 @@
 </template>
 
 <script lang="ts" setup>
-import {
-	type Schema,
-	SchemaBase,
-	useI18nText,
-} from "schemastery-vue/client";
+import { type Schema, SchemaBase, useI18nText } from "schemastery-vue/client";
 import { computed } from "vue";
 
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
-	schema: Schema;
-	modelValue?: unknown;
-	initial?: unknown;
-	disabled?: boolean;
-	prefix?: string;
-	extra?: { foldable?: boolean };
+    schema: Schema;
+    modelValue?: unknown;
+    initial?: unknown;
+    disabled?: boolean;
+    prefix?: string;
+    extra?: { foldable?: boolean };
 }>();
 const emit = defineEmits<{
-	"update:modelValue": [value: unknown];
+    "update:modelValue": [value: unknown];
 }>();
 
 const tt = useI18nText();
-const description = computed(() =>
-	tt(props.schema.meta.description),
-);
+const description = computed(() => tt(props.schema.meta.description));
 const foldable = computed(
-	() => props.extra?.foldable ?? props.schema.meta.collapse,
+    () => props.extra?.foldable ?? props.schema.meta.collapse,
 );
-const contentSlot = computed(() =>
-	foldable.value ? "collapse" : "default",
-);
+const contentSlot = computed(() => (foldable.value ? "collapse" : "default"));
 const fallbackTitle = {
-	"zh-CN": "配置分组",
-	"": "Configuration group",
+    "zh-CN": "配置分组",
+    "": "Configuration group",
 };
 
 const childProps = computed(() => ({
-	modelValue: props.modelValue,
-	initial: props.initial,
-	disabled: props.disabled,
-	prefix: props.prefix,
-	extra: props.extra,
+    modelValue: props.modelValue,
+    initial: props.initial,
+    disabled: props.disabled,
+    prefix: props.prefix,
+    extra: props.extra,
 }));
 </script>
 

@@ -3,144 +3,144 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 dependencies:
-  toolbar:
-    categories: Dependency categories
-    searchPlaceholder: Search dependencies...
-    blockPreview: Block prereleases
-    blockPreviewHint: When enabled, update detection ignores prerelease versions
-    loading: Loading...
-  filters:
-    all: All
-    pending: Pending
-    local: Workspace
-    alias: Pinned alias
-    invalid: Invalid
-    error: Failed
-    unconfigured: Unconfigured
-    updatable: Updatable
-    installed: Installed
-  groups:
-    pending: Pending changes
-    local: Workspace dependencies
-    alias: Pinned aliases
-    invalid: Invalid declarations
-    error: Failed to fetch
-    unconfigured: Unconfigured
-    updatable: Updatable
-    installed: Installed
-    aliasHint: Pinned via shim. Skipped in update checks.
-  card:
-    chooseVersion: Choose version
-    current: Current
-    latest: Latest
-    range: Range
-    ignoredBadge: Ignored
-    aliasHint: Pinned to {target} via the shim alias mechanism; excluded from update checks
-    fetching: Fetching version info...
-    errorNotFound: This package does not exist in the registry
-    errorNetwork: Failed to fetch version info
-    pendingSet: "Pending: pin to {version}"
-    pendingRemove: "Pending: remove dependency"
-    remove: Remove
-    update: Update
-    ignore: Ignore update
-    cancelChange: Revert change
-    currentMark: Current
-    configure: Configure
-    uninstall: Uninstall
-  apply:
-    count: "{count} pending change(s)"
-    description: Updates package.json and runs the installer
-    apply: Apply
-    discard: Discard
-  removeConfig:
-    title: Confirm config removal
-    body: The configured plugins below will be uninstalled. Also remove their configuration?
-    remember: Remember my choice
-    rememberHint: This dialog will not appear again. You can still change this behavior in user settings.
-    remove: Remove config
-    keep: Keep
-  ignore:
-    title: "Ignore update: {name}"
-    version: "Ignore this version ({version})"
-    days7: Ignore for 7 days
-    days30: Ignore for 30 days
-    forever: Ignore forever
-    confirm: Confirm
-    cancel: Cancel
-  empty: No matching dependencies
+    toolbar:
+        categories: Dependency categories
+        searchPlaceholder: Search dependencies...
+        blockPreview: Block prereleases
+        blockPreviewHint: When enabled, update detection ignores prerelease versions
+        loading: Loading...
+    filters:
+        all: All
+        pending: Pending
+        local: Workspace
+        alias: Pinned alias
+        invalid: Invalid
+        error: Failed
+        unconfigured: Unconfigured
+        updatable: Updatable
+        installed: Installed
+    groups:
+        pending: Pending changes
+        local: Workspace dependencies
+        alias: Pinned aliases
+        invalid: Invalid declarations
+        error: Failed to fetch
+        unconfigured: Unconfigured
+        updatable: Updatable
+        installed: Installed
+        aliasHint: Pinned via shim. Skipped in update checks.
+    card:
+        chooseVersion: Choose version
+        current: Current
+        latest: Latest
+        range: Range
+        ignoredBadge: Ignored
+        aliasHint: Pinned to {target} via the shim alias mechanism; excluded from update checks
+        fetching: Fetching version info...
+        errorNotFound: This package does not exist in the registry
+        errorNetwork: Failed to fetch version info
+        pendingSet: "Pending: pin to {version}"
+        pendingRemove: "Pending: remove dependency"
+        remove: Remove
+        update: Update
+        ignore: Ignore update
+        cancelChange: Revert change
+        currentMark: Current
+        configure: Configure
+        uninstall: Uninstall
+    apply:
+        count: "{count} pending change(s)"
+        description: Updates package.json and runs the installer
+        apply: Apply
+        discard: Discard
+    removeConfig:
+        title: Confirm config removal
+        body: The configured plugins below will be uninstalled. Also remove their configuration?
+        remember: Remember my choice
+        rememberHint: This dialog will not appear again. You can still change this behavior in user settings.
+        remove: Remove config
+        keep: Keep
+    ignore:
+        title: "Ignore update: {name}"
+        version: "Ignore this version ({version})"
+        days7: Ignore for 7 days
+        days30: Ignore for 30 days
+        forever: Ignore forever
+        confirm: Confirm
+        cancel: Cancel
+    empty: No matching dependencies
 
 extensions:
-  uninstall:
-    button: Uninstall plugin
-    cancel: Cancel uninstall
-    cancelled: Pending uninstall reverted
-    dialogTitle: Uninstall plugin
-    dialogBody: "The plugin {name} will be uninstalled and its dependency declaration removed from package.json. Also remove its configuration?"
-    dialogCancel: Cancel
-    only: Uninstall only
-    withConfig: Uninstall and remove config
-    progress: Uninstalling plugin...
-    successToast: Plugin uninstalled!
-    failedToast: Uninstall failed!
-    timeoutToast: Uninstall timed out!
+    uninstall:
+        button: Uninstall plugin
+        cancel: Cancel uninstall
+        cancelled: Pending uninstall reverted
+        dialogTitle: Uninstall plugin
+        dialogBody: "The plugin {name} will be uninstalled and its dependency declaration removed from package.json. Also remove its configuration?"
+        dialogCancel: Cancel
+        only: Uninstall only
+        withConfig: Uninstall and remove config
+        progress: Uninstalling plugin...
+        successToast: Plugin uninstalled!
+        failedToast: Uninstall failed!
+        timeoutToast: Uninstall timed out!
 
 market:
-  type:
-    sort: Sort
-    filter: Filter
-    category: Category
+    type:
+        sort: Sort
+        filter: Filter
+        category: Category
 
-  badge:
-    installed: Installed
-    verified: Verified
-    insecure: Insecure
-    preview: Preview
-    newborn: New
-    portable: Portable
+    badge:
+        installed: Installed
+        verified: Verified
+        insecure: Insecure
+        preview: Preview
+        newborn: New
+        portable: Portable
 
-  sort:
-    default: Relevance
-    rating: By rating
-    download: By downloads
-    created: By creation date
-    updated: By update date
+    sort:
+        default: Relevance
+        rating: By rating
+        download: By downloads
+        created: By creation date
+        updated: By update date
 
-  category:
-    all: All plugins
-    other: Uncategorized
-    adapter: Adapters
-    general: General
-    extension: Extensions
-    webui: Console
-    manage: Management
-    preset: Presets
-    image: Image
-    media: Media
-    tool: Tools
-    life: Lifestyle
-    ai: AI
-    meme: Fun
-    game: Games
-    gametool: Game tools
+    category:
+        all: All plugins
+        other: Uncategorized
+        adapter: Adapters
+        general: General
+        extension: Extensions
+        webui: Console
+        manage: Management
+        preset: Presets
+        image: Image
+        media: Media
+        tool: Tools
+        life: Lifestyle
+        ai: AI
+        meme: Fun
+        game: Games
+        gametool: Game tools
 
-  time:
-    just-now: Just now
-    minutes-ago: '{0} minutes ago'
-    hours-ago: '{0} hours ago'
-    days-ago: '{0} days ago'
+    time:
+        just-now: Just now
+        minutes-ago: "{0} minutes ago"
+        hours-ago: "{0} hours ago"
+        days-ago: "{0} days ago"
 
-  search:
-    placeholder: Search for plugins
-    clear: Clear search
-    removeWord: Remove search term {word}
+    search:
+        placeholder: Search for plugins
+        clear: Clear search
+        removeWord: Remove search term {word}
 
-  results:
-    total: '{total} plugins'
-    filtered: '{count} / {total} plugins'
+    results:
+        total: "{total} plugins"
+        filtered: "{count} / {total} plugins"
 
-  filter:
-    reset: Reset filters
+    filter:
+        reset: Reset filters
 
-  pagination:
-    label: Plugin market pagination
+    pagination:
+        label: Plugin market pagination

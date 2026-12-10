@@ -5,39 +5,41 @@
 /* 配置树与 fork 管理弹窗共享的状态灯样式：按运行状态
  * （active/pending/loading/failed/disabled）着色并控制闪烁。 */
 
-.dialog-config-fork, .plugin-tree {
-  .status-light {
-    display: inline-block;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 100%;
-    transition: var(--color-transition);
+.dialog-config-fork,
+.plugin-tree {
+    .status-light {
+        display: inline-block;
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: 100%;
+        transition: var(--color-transition);
 
-    &.active {
-      background-color: var(--k-color-success);
+        &.active {
+            background-color: var(--k-color-success);
+        }
+        &.pending {
+            background-color: var(--k-color-warning);
+        }
+        &.loading {
+            animation: status-flash 1s infinite;
+            background-color: var(--k-color-warning);
+        }
+        &.failed {
+            background-color: var(--k-color-danger);
+        }
+        &.disabled:not(.ignore-disabled) {
+            opacity: 0.5;
+            background-color: var(--k-color-disabled);
+        }
     }
-    &.pending {
-      background-color: var(--k-color-warning);
-    }
-    &.loading {
-      animation: status-flash 1s infinite;
-      background-color: var(--k-color-warning);
-    }
-    &.failed {
-      background-color: var(--k-color-danger);
-    }
-    &.disabled:not(.ignore-disabled) {
-      opacity: 0.5;
-      background-color: var(--k-color-disabled);
-    }
-  }
 }
 
 @keyframes status-flash {
-  0%, 100% {
-    opacity: 0;
-  }
-  50% {
-    opacity: 1;
-  }
+    0%,
+    100% {
+        opacity: 0;
+    }
+    50% {
+        opacity: 1;
+    }
 }

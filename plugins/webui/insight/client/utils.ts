@@ -12,12 +12,10 @@ import type Insight from "@koishi-ce/plugin-insight";
 import type * as d3 from "d3-force";
 
 /** 图节点：模拟期间由 d3 写入 x/y/vx/vy，lastX/lastY 用于拖拽增量的记录。 */
-export interface Node
-	extends Insight.Node,
-		d3.SimulationNodeDatum {
-	lastX?: number;
-	lastY?: number;
-	active?: boolean;
+export interface Node extends Insight.Node, d3.SimulationNodeDatum {
+    lastX?: number;
+    lastY?: number;
+    active?: boolean;
 }
 
 /**
@@ -25,17 +23,17 @@ export interface Node
  * 类型（solid/dashed）沿用服务端语义。
  */
 export interface Link
-	extends Omit<Insight.Link, "source" | "target">,
-		d3.SimulationLinkDatum<Node> {
-	source: Node;
-	target: Node;
+    extends Omit<Insight.Link, "source" | "target">,
+        d3.SimulationLinkDatum<Node> {
+    source: Node;
+    target: Node;
 }
 
 // erasableSyntaxOnly 不允许 namespace 内运行时值;改为 as const 对象,
 // 保持 constants.arrowLength 等访问面不变
 /** 连线箭头的几何常量：长度、距目标节点的留白、半张角。 */
 export const constants = {
-	arrowLength: 10,
-	arrowOffset: 10,
-	arrowAngle: Math.PI / 6,
+    arrowLength: 10,
+    arrowOffset: 10,
+    arrowAngle: Math.PI / 6,
 } as const;

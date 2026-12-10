@@ -31,47 +31,42 @@
 <script lang="ts" setup>
 import { computed } from "vue";
 import KFilterExpr from "./filter-expr.vue";
-import type {
-	FilterExpr,
-	FilterOptions,
-} from "./filter-types";
+import type { FilterExpr, FilterOptions } from "./filter-types";
 
 /** 收窄辅助：判断值是否为普通对象（过滤表达式的载体） */
-function isRecord(
-	value: unknown,
-): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
 }
 
 /** 收窄辅助：对象值即按过滤表达式对待（filter-expr 的产出恒为对象形态） */
 function isFilterExpr(value: unknown): value is FilterExpr {
-	return typeof value === "object" && value !== null;
+    return typeof value === "object" && value !== null;
 }
 
 /** v-for 元素收窄为单条表达式：非对象值按 null 交给内层从头编辑 */
 function toExpr(value: unknown): FilterExpr | null {
-	return isFilterExpr(value) ? value : null;
+    return isFilterExpr(value) ? value : null;
 }
 
 const props = defineProps<{
-	modelValue: FilterExpr | null;
-	// 显式含 undefined：exactOptionalPropertyTypes 下放行下游显式传空
-	disabled?: boolean | undefined;
-	options?: FilterOptions | undefined;
+    modelValue: FilterExpr | null;
+    // 显式含 undefined：exactOptionalPropertyTypes 下放行下游显式传空
+    disabled?: boolean | undefined;
+    options?: FilterOptions | undefined;
 }>();
 
 const emit = defineEmits(["update:modelValue"]);
 
 // modelValue 无法按「$or → $and → 表达式」结构解析时标记整体不可编辑
 const invalid = computed(() => {
-	const outer = extract(props.modelValue, "$or");
-	if (!outer) return true;
-	for (const layer of outer) {
-		const inner = extract(layer, "$and");
-		if (!inner) return true;
-	}
-	// 全部层均解析成功：结构有效，可编辑（此前隐式返回 undefined，同为 falsy，行为不变）
-	return false;
+    const outer = extract(props.modelValue, "$or");
+    if (!outer) return true;
+    for (const layer of outer) {
+        const inner = extract(layer, "$and");
+        if (!inner) return true;
+    }
+    // 全部层均解析成功：结构有效，可编辑（此前隐式返回 undefined，同为 falsy，行为不变）
+    return false;
 });
 
 /**
@@ -79,16 +74,13 @@ const invalid = computed(() => {
  * 缺省返回空数组，单项包裹返回该项，已是数组则原样返回。
  */
 function extract(value: unknown, type: string): unknown[] {
-	if (!value) {
-		return [];
-	} else if (
-		isRecord(value) &&
-		Array.isArray(value[type])
-	) {
-		return value[type];
-	} else {
-		return [value];
-	}
+    if (!value) {
+        return [];
+    } else if (isRecord(value) && Array.isArray(value[type])) {
+        return value[type];
+    } else {
+        return [value];
+    }
 }
 
 /**
@@ -96,36 +88,32 @@ function extract(value: unknown, type: string): unknown[] {
  * 多项重新包成 { [type]: values }，保证 modelValue 始终最简。
  */
 function format(values: unknown[], type: string) {
-	values = values.filter(Boolean);
-	if (!values.length) {
-		return;
-	} else if (values.length === 1) {
-		return values[0];
-	} else {
-		return { [type]: values };
-	}
+    values = values.filter(Boolean);
+    if (!values.length) {
+        return;
+    } else if (values.length === 1) {
+        return values[0];
+    } else {
+        return { [type]: values };
+    }
 }
 
 /** 替换指定位置（外层 outerKey / 内层 innerKey）的表达式并整体重排 emit */
-function update(
-	expr: unknown,
-	innerKey: number,
-	outerKey: number,
-) {
-	const outer = extract(props.modelValue, "$or").slice();
-	const inner = extract(outer[outerKey], "$and").slice();
-	inner[innerKey] = expr;
-	outer[outerKey] = format(inner, "$and");
-	emit("update:modelValue", format(outer, "$or"));
+function update(expr: unknown, innerKey: number, outerKey: number) {
+    const outer = extract(props.modelValue, "$or").slice();
+    const inner = extract(outer[outerKey], "$and").slice();
+    inner[innerKey] = expr;
+    outer[outerKey] = format(inner, "$and");
+    emit("update:modelValue", format(outer, "$or"));
 }
 
 /** 删除指定位置的表达式（置空后交给 format 收敛结构） */
 function remove(innerKey: number, outerKey: number) {
-	const outer = extract(props.modelValue, "$or").slice();
-	const inner = extract(outer[outerKey], "$and").slice();
-	inner[innerKey] = undefined;
-	outer[outerKey] = format(inner, "$and");
-	emit("update:modelValue", format(outer, "$or"));
+    const outer = extract(props.modelValue, "$or").slice();
+    const inner = extract(outer[outerKey], "$and").slice();
+    inner[innerKey] = undefined;
+    outer[outerKey] = format(inner, "$and");
+    emit("update:modelValue", format(outer, "$or"));
 }
 </script>
 

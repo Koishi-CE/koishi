@@ -23,19 +23,19 @@ import "virtual:uno.css";
  * 故值域收窄为 string | null——嵌套 I18n.Store 分支在扁平键模型下不存在。
  */
 export type EditableStore = {
-	[key: string]: string | null;
+    [key: string]: string | null;
 };
 icons.register("activity:locales", Activity);
 icons.register("globe", Globe);
 
 export default (ctx: Context) => {
-	ctx.page({
-		path: "/locales/:path*",
-		name: "本地化",
-		icon: "activity:locales",
-		order: 450,
-		authority: 4,
-		fields: ["locales"],
-		component: Locales,
-	});
+    ctx.page({
+        path: "/locales/:path*",
+        name: "本地化",
+        icon: "activity:locales",
+        order: 450,
+        authority: 4,
+        fields: ["locales"],
+        component: Locales,
+    });
 };

@@ -6,9 +6,9 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `echo <message:text>` | 1 | 原样复述输入的文本 |
+| 指令                  | 权限 | 说明               |
+| --------------------- | ---- | ------------------ |
+| `echo <message:text>` | 1    | 原样复述输入的文本 |
 
 - 以下选项均要求权限 3：`-e, --escape` 发送转义消息、`-E, --unescape` 发送反转义消息、`-u, --user [user:user]` 发送到用户、`-c, --channel [channel:channel]` 发送到频道、`-g, --guild [guild:string]` 指定群组编号。
 - `-u` / `-c` 的目标按 `platform:id` 形式解析，并改由目标平台的 bot 发送；找不到对应平台时提示「找不到指定的平台。」。
@@ -27,7 +27,7 @@ bun add @koishi-ce/plugin-echo
 
 ```yaml
 plugins:
-  echo: {}
+    echo: {}
 ```
 
 ## 备注
@@ -47,9 +47,9 @@ A message echo plugin, ported from `plugins/common/echo` of the upstream [koishi
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `echo <message:text>` | 1 | Repeat the input text verbatim |
+| Command               | Authority | Description                    |
+| --------------------- | --------- | ------------------------------ |
+| `echo <message:text>` | 1         | Repeat the input text verbatim |
 
 - The following options all require authority 3: `-e, --escape` send the message escaped, `-E, --unescape` send the message unescaped, `-u, --user [user:user]` send to a user, `-c, --channel [channel:channel]` send to a channel, `-g, --guild [guild:string]` specify the guild ID.
 - Targets of `-u` / `-c` are resolved as `platform:id` and the message is sent by the bot of that platform; a missing platform reports an error.
@@ -68,7 +68,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  echo: {}
+    echo: {}
 ```
 
 ## Notes

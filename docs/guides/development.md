@@ -6,10 +6,10 @@
 
 ## 1. 环境要求
 
-| 工具 | 版本 | 用途 |
-|---|---|---|
+| 工具                  | 版本                                     | 用途                                                                                             |
+| --------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | [Bun](https://bun.sh) | ≥ 1.4（`packageManager` 钉 `bun@1.4.2`） | 唯一包管理器（workspaces + `bun.lock`）、测试运行器、主要运行时（`require(esm)`、原生 yml 导入） |
-| Node | ≥ 22.12（不作兼容目标） | 辅助场景；类型检查走 `bunx tsc`（`@typescript/native` 的 node 启动器） |
+| Node                  | ≥ 22.12（不作兼容目标）                  | 辅助场景；类型检查走 `bunx tsc`（`@typescript/native` 的 node 启动器）                           |
 
 - 不要引入 pnpm / yarn / npm 的锁文件；无全局安装要求，所有工具都在 workspace devDependencies。
 - TypeScript 双版本：根 `devDependencies.typescript` 实为 `npm:@typescript/typescript6`（供 `typecheck:legacy` 调试通道使用）；真正的类型检查用 `@typescript/native`（TS7 原生编译器，`bun run ts7` 可直接调用）。
@@ -125,13 +125,13 @@ fallow 另外还带重复代码、复杂度健康度、边界违规与 PR 变更
 
 ## 5. 构建产物布局
 
-| 产物 | 位置 | 产生方式 |
-|---|---|---|
-| node 侧库产物 | 各包 `lib/`（`index.mjs` ESM + `index.d.ts`） | 根 `tsdown.config.ts` 单遍构建所有 node 侧 workspace 包 |
-| `.yml` locale | 随 `lib/` 拷贝 | tsdown `loader: { ".yml": "copy" }` |
-| 宿主控制台前端 | `plugins/webui/console/dist/` | `packages/web/builder/src/assemble.ts`（总装：app + vue runtime 外部块 + client） |
-| 各 webui 插件前端 | 各插件 `dist/`（`koishi.public` 声明） | `packages/web/builder/src/index.ts` 的 `build(root)` API |
-| `apps/koishi-create` | `lib/` | 根 tsdown（包级 tsdown.config.ts 补 bin 入口） |
+| 产物                 | 位置                                          | 产生方式                                                                          |
+| -------------------- | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| node 侧库产物        | 各包 `lib/`（`index.mjs` ESM + `index.d.ts`） | 根 `tsdown.config.ts` 单遍构建所有 node 侧 workspace 包                           |
+| `.yml` locale        | 随 `lib/` 拷贝                                | tsdown `loader: { ".yml": "copy" }`                                               |
+| 宿主控制台前端       | `plugins/webui/console/dist/`                 | `packages/web/builder/src/assemble.ts`（总装：app + vue runtime 外部块 + client） |
+| 各 webui 插件前端    | 各插件 `dist/`（`koishi.public` 声明）        | `packages/web/builder/src/index.ts` 的 `build(root)` API                          |
+| `apps/koishi-create` | `lib/`                                        | 根 tsdown（包级 tsdown.config.ts 补 bin 入口）                                    |
 
 - **ESM-only + Bun 运行时**：全部 53 个 workspace 包均为 `"type": "module"`，根 tsdown 只出 ESM（exports 以 `default` 条件兜底）。loader 用 `require()` 加载插件，Bun 的 `require()` 可直接加载 ESM，插件加载链据此工作；不要恢复 CJS 双格式产物。
 - `**/lib/`、`**/dist/` 均被 .gitignore 忽略，不入库。例外：vendored 三包（`plugins/infra/{http,proxy,server}`）的 `index.cjs/index.mjs/index.d.ts` 是提交进仓库的预编译产物（再导出 `@cordisjs/plugin-*`），不走 tsdown。
@@ -187,7 +187,9 @@ fallow 另外还带重复代码、复杂度健康度、边界违规与 PR 变更
 import { describe, expect, it } from "bun:test";
 import { App } from "@koishi-ce/koishi";
 
-expect(app.database.getUser("mock", "A")).resolves.toHaveShape({ authority: 1 });
+expect(app.database.getUser("mock", "A")).resolves.toHaveShape({
+    authority: 1,
+});
 ```
 
 - **shape 断言**（`toHaveShape`）由 `packages/node/core/tests/shape.ts` 注册（`expect.extend` 自定义 matcher，import 该文件一次即注册；语义：期望为实际的递归子集）。
@@ -253,13 +255,13 @@ bun run sandbox --start          # 生成完成后立即在本进程前台拉起
 
 **分工：Dependabot 只做非结构性升版**（minor / patch 与安全更新），major 一律人工评估——现势清单与判据见 [dependency-audit.md](../decisions/dependency-audit.md)，cordis 生态的跳代时机见 [upgrade-plan.md](../decisions/upgrade-plan.md) 的 Phase 5 节。`ignore` 清单就是第 5 节的依赖纪律在配置里的投影，改配置前先读：
 
-| 模式 | 理由 |
-|---|---|
-| `cordis` / `minato` / `@minatojs/*` / `@cordisjs/*` / `@satorijs/*` / `cosmokit` / `@cordiverse/*` | 3.x 内洽冻结线：跳线会引入双 DI 容器（Phase 5 已实证被 @satorijs/core 阻塞） |
-| `@koishijs/*` | 上游生态，随上游同步而非按 npm 版本漂移 |
-| `@koishi-ce/*` | 本仓自发布包，peer `^1.0.0` 与 `workspace:*` 是刻意设计的解析面（AGENTS.md 硬性约束 1-2），非升级对象 |
-| `typescript` / `@typescript/native` | `npm:` alias 形态的 TS 双版本载体，alias 左侧才是真包名，重写会拆掉类型检查链 |
-| `*` + `version-update:semver-major` | 全局：major 走人工审计（`ignore` 不作用于 security updates，安全更新照常提出） |
+| 模式                                                                                               | 理由                                                                                                  |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `cordis` / `minato` / `@minatojs/*` / `@cordisjs/*` / `@satorijs/*` / `cosmokit` / `@cordiverse/*` | 3.x 内洽冻结线：跳线会引入双 DI 容器（Phase 5 已实证被 @satorijs/core 阻塞）                          |
+| `@koishijs/*`                                                                                      | 上游生态，随上游同步而非按 npm 版本漂移                                                               |
+| `@koishi-ce/*`                                                                                     | 本仓自发布包，peer `^1.0.0` 与 `workspace:*` 是刻意设计的解析面（AGENTS.md 硬性约束 1-2），非升级对象 |
+| `typescript` / `@typescript/native`                                                                | `npm:` alias 形态的 TS 双版本载体，alias 左侧才是真包名，重写会拆掉类型检查链                         |
+| `*` + `version-update:semver-major`                                                                | 全局：major 走人工审计（`ignore` 不作用于 security updates，安全更新照常提出）                        |
 
 **两个必须知道的坑**：
 

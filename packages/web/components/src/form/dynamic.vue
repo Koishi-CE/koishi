@@ -46,12 +46,12 @@ import { useStore } from "../core/injection";
 import { Schema, SchemaBase } from "./index";
 
 const props = defineProps({
-	schema: {} as PropType<Schema>,
-	modelValue: {} as PropType<unknown>,
-	disabled: {} as PropType<boolean>,
-	prefix: {} as PropType<string>,
-	initial: {} as PropType<unknown>,
-	extra: {} as PropType<unknown>,
+    schema: {} as PropType<Schema>,
+    modelValue: {} as PropType<unknown>,
+    disabled: {} as PropType<boolean>,
+    prefix: {} as PropType<string>,
+    initial: {} as PropType<unknown>,
+    extra: {} as PropType<unknown>,
 });
 
 defineEmits(["update:modelValue"]);
@@ -63,9 +63,8 @@ const store = useStore();
 // 按本地 schema 标注的名称，从服务端下发的 schema 仓库中取出完整定义；
 // 元信息做一层合并，保留本地的 meta 覆盖权
 const inner = computed(() => {
-	const hydrated =
-		store.schema?.[props.schema?.meta.extra?.name];
-	return hydrated && new Schema(hydrated);
+    const hydrated = store.schema?.[props.schema?.meta.extra?.name];
+    return hydrated && new Schema(hydrated);
 });
 </script>
 

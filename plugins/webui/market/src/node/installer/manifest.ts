@@ -11,24 +11,18 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { type Dict, defineProperty } from "@koishi-ce/koishi";
+import { type PackageJson, resolvePackageJson } from "@koishi-ce/registry";
 import {
-	type Dict,
-	defineProperty,
-} from "@koishi-ce/koishi";
-import {
-	type PackageJson,
-	resolvePackageJson,
-} from "@koishi-ce/registry";
-import {
-	assertValidDependencySpec,
-	assertValidPackageName,
+    assertValidDependencySpec,
+    assertValidPackageName,
 } from "../validation.ts";
 
 /** 本地 package.json 的解析结果；dependencies 由归一化保证必有 */
 export interface LocalPackage extends PackageJson {
-	private?: boolean;
-	$workspace?: boolean;
-	dependencies: Record<string, string>;
+    private?: boolean;
+    $workspace?: boolean;
+    dependencies: Record<string, string>;
 }
 
 /**
@@ -41,44 +35,34 @@ export interface LocalPackage extends PackageJson {
  * 两者被覆盖或删除都会让 peer 解析失去归属，重新拉下 npm 官方包形成
  * 第二份框架副本。
  */
-function isGuardedRequest(
-	request: string | undefined,
-): boolean {
-	return (
-		request?.startsWith("workspace:") === true ||
-		request?.startsWith("npm:@koishi-ce") === true
-	);
+function isGuardedRequest(request: string | undefined): boolean {
+    return (
+        request?.startsWith("workspace:") === true ||
+        request?.startsWith("npm:@koishi-ce") === true
+    );
 }
 
 export function loadManifest(name: string): LocalPackage {
-	// resolvePackageJson 以纯 fs 探测为主路径：市场安装流程在包落盘前的
-	// 探测不能触碰解析 API，否则触发 Bun 的父目录快照缓存（装完即失败）
-	const filename = resolvePackageJson(name);
-	const meta: LocalPackage = JSON.parse(
-		readFileSync(filename, "utf8"),
-	);
-	meta.dependencies ||= {};
-	defineProperty(
-		meta,
-		"$workspace",
-		!filename.includes("node_modules"),
-	);
-	return meta;
+    // resolvePackageJson 以纯 fs 探测为主路径：市场安装流程在包落盘前的
+    // 探测不能触碰解析 API，否则触发 Bun 的父目录快照缓存（装完即失败）
+    const filename = resolvePackageJson(name);
+    const meta: LocalPackage = JSON.parse(readFileSync(filename, "utf8"));
+    meta.dependencies ||= {};
+    defineProperty(meta, "$workspace", !filename.includes("node_modules"));
+    return meta;
 }
 
 /** 读取项目根 package.json 原文（安装前的备份快照）。 */
-export async function backupManifest(
-	cwd: string,
-): Promise<string> {
-	return Bun.file(resolve(cwd, "package.json")).text();
+export async function backupManifest(cwd: string): Promise<string> {
+    return Bun.file(resolve(cwd, "package.json")).text();
 }
 
 /** 把备份原文原样写回项目根 package.json（安装失败的回滚路径）。 */
 export async function restoreManifest(
-	cwd: string,
-	backup: string,
+    cwd: string,
+    backup: string,
 ): Promise<void> {
-	await Bun.write(resolve(cwd, "package.json"), backup);
+    await Bun.write(resolve(cwd, "package.json"), backup);
 }
 
 /**
@@ -92,38 +76,31 @@ export async function restoreManifest(
  * @param deps 依赖增删清单（值为 null 表示卸载该依赖）
  */
 export async function writeManifest(
-	cwd: string,
-	deps: Dict<string | null>,
+    cwd: string,
+    deps: Dict<string | null>,
 ): Promise<LocalPackage> {
-	const filename = resolve(cwd, "package.json");
-	const manifest: LocalPackage = JSON.parse(
-		readFileSync(filename, "utf8"),
-	);
-	manifest.dependencies ||= {};
-	for (const [key, spec] of Object.entries(deps)) {
-		assertValidPackageName(key);
-		if (spec) {
-			if (isGuardedRequest(manifest.dependencies[key])) {
-				continue;
-			}
-			assertValidDependencySpec(key, spec);
-			manifest.dependencies[key] = spec;
-		} else if (
-			!isGuardedRequest(manifest.dependencies[key])
-		) {
-			delete manifest.dependencies[key];
-		}
-	}
-	manifest.dependencies = Object.fromEntries(
-		Object.entries(manifest.dependencies).sort((a, b) =>
-			a[0].localeCompare(b[0]),
-		),
-	);
-	// 仓库格式权威是 biome（tab 缩进），按 tab 写出避免装插件后
-	// package.json 被重排成空格、lint 报格式漂移
-	await Bun.write(
-		filename,
-		`${JSON.stringify(manifest, null, "\t")}\n`,
-	);
-	return manifest;
+    const filename = resolve(cwd, "package.json");
+    const manifest: LocalPackage = JSON.parse(readFileSync(filename, "utf8"));
+    manifest.dependencies ||= {};
+    for (const [key, spec] of Object.entries(deps)) {
+        assertValidPackageName(key);
+        if (spec) {
+            if (isGuardedRequest(manifest.dependencies[key])) {
+                continue;
+            }
+            assertValidDependencySpec(key, spec);
+            manifest.dependencies[key] = spec;
+        } else if (!isGuardedRequest(manifest.dependencies[key])) {
+            delete manifest.dependencies[key];
+        }
+    }
+    manifest.dependencies = Object.fromEntries(
+        Object.entries(manifest.dependencies).sort((a, b) =>
+            a[0].localeCompare(b[0]),
+        ),
+    );
+    // 仓库格式权威是 biome（tab 缩进），按 tab 写出避免装插件后
+    // package.json 被重排成空格、lint 报格式漂移
+    await Bun.write(filename, `${JSON.stringify(manifest, null, "\t")}\n`);
+    return manifest;
 }

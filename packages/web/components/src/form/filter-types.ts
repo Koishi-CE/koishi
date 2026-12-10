@@ -13,12 +13,12 @@ export type Operand = [{ $: string }, unknown];
 
 /** minato 过滤表达式：单条 { [运算符]: 操作数 }，或 $and / $or 逻辑组合 */
 export interface FilterExpr {
-	$and?: FilterExpr[];
-	$or?: FilterExpr[];
-	[operator: string]: FilterExpr[] | Operand | undefined;
+    $and?: FilterExpr[];
+    $or?: FilterExpr[];
+    [operator: string]: FilterExpr[] | Operand | undefined;
 }
 
 /** 过滤器宿主选项：userFields 声明可选的自定义用户字段（user.* 实体开关） */
 export interface FilterOptions {
-	userFields?: string[];
+    userFields?: string[];
 }

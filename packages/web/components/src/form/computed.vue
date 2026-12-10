@@ -101,14 +101,14 @@ import { clone } from "cosmokit";
 // 配置），类型由 shims.d.ts 的 ambient 与 schemastery-client.ts 双轨提供
 // （缘由见 form/index.ts 头注释）
 import {
-	IconArrowDown,
-	IconArrowUp,
-	IconBranch,
-	IconDelete,
-	IconInsertAfter,
-	IconInsertBefore,
-	type Schema,
-	useI18nText,
+    IconArrowDown,
+    IconArrowUp,
+    IconBranch,
+    IconDelete,
+    IconInsertAfter,
+    IconInsertBefore,
+    type Schema,
+    useI18nText,
 } from "schemastery-vue/client";
 import { computed, type PropType } from "vue";
 import KFilterButton from "./filter-button.vue";
@@ -116,27 +116,27 @@ import type { FilterExpr } from "./filter-types";
 
 /** $switch 分支:case 为过滤条件(filter 结构),then 为命中时取的配置值 */
 interface SwitchBranch {
-	case: FilterExpr | null;
-	then: unknown;
-	[key: string]: unknown;
+    case: FilterExpr | null;
+    then: unknown;
+    [key: string]: unknown;
 }
 
 /** 计算属性值的展开形态：各分支命中取 then，其余走 default */
 interface SwitchValue {
-	$switch: {
-		branches: SwitchBranch[];
-		default?: unknown;
-	};
+    $switch: {
+        branches: SwitchBranch[];
+        default?: unknown;
+    };
 }
 
 const props = defineProps({
-	schema: {} as PropType<Schema>,
-	// 未展开时是任意普通配置值（运行时不受约束），展开后为 $switch 结构
-	modelValue: {} as PropType<SwitchValue | null>,
-	disabled: {} as PropType<boolean>,
-	prefix: {} as PropType<string>,
-	initial: {} as PropType<unknown>,
-	extra: {} as PropType<unknown>,
+    schema: {} as PropType<Schema>,
+    // 未展开时是任意普通配置值（运行时不受约束），展开后为 $switch 结构
+    modelValue: {} as PropType<SwitchValue | null>,
+    disabled: {} as PropType<boolean>,
+    prefix: {} as PropType<string>,
+    initial: {} as PropType<unknown>,
+    extra: {} as PropType<unknown>,
 });
 
 const emit = defineEmits(["update:modelValue"]);
@@ -149,48 +149,35 @@ const tt = useI18nText();
 // 接管、值控件不渲染
 // upstream: koishijs/koishi#1382
 const innerSchema = computed(() => {
-	// 注册条件(type=union + role=computed)保证 schema.list 非空,类型层
-	// 对可选链兜底:list 缺失时退回外层 schema 自身,正常路径行为不变
-	const item = props.schema?.list?.[0];
-	const source = item ?? props.schema;
-	return {
-		...(source ?? {}),
-		meta: {
-			...props.schema?.meta,
-			...(source?.meta ?? {}),
-			role: source?.meta?.role,
-		},
-	};
+    // 注册条件(type=union + role=computed)保证 schema.list 非空,类型层
+    // 对可选链兜底:list 缺失时退回外层 schema 自身,正常路径行为不变
+    const item = props.schema?.list?.[0];
+    const source = item ?? props.schema;
+    return {
+        ...(source ?? {}),
+        meta: {
+            ...props.schema?.meta,
+            ...(source?.meta ?? {}),
+            role: source?.meta?.role,
+        },
+    };
 });
 
 // 当前值是否已展开为 $switch 结构（决定渲染单值形态还是分支列表形态）
 const isSwitch = computed(() => {
-	return (
-		props.schema?.meta.role === "computed" &&
-		props.modelValue?.$switch
-	);
+    return props.schema?.meta.role === "computed" && props.modelValue?.$switch;
 });
 
 // 已展开的分支列表：模板仅在 isSwitch 为真时渲染该区，这里收窄掉
 // modelValue 的空态供模板直接访问
-const branches = computed(
-	() => props.modelValue?.$switch?.branches ?? [],
-);
+const branches = computed(() => props.modelValue?.$switch?.branches ?? []);
 
 // 展开态的 default 分支值（「其他情况下」的取值）
-const defaultBranch = computed(
-	() => props.modelValue?.$switch?.default,
-);
+const defaultBranch = computed(() => props.modelValue?.$switch?.default);
 
 /** 收窄辅助：值是否为已展开的 $switch 结构 */
-function isSwitchValue(
-	value: unknown,
-): value is SwitchValue {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"$switch" in value
-	);
+function isSwitchValue(value: unknown): value is SwitchValue {
+    return typeof value === "object" && value !== null && "$switch" in value;
 }
 
 /**
@@ -198,109 +185,93 @@ function isSwitchValue(
  * 右键菜单）可达，未展开时静默忽略（与入口的渲染条件一致，不改变行为）
  */
 function getSwitch(): SwitchValue | null {
-	return isSwitchValue(props.modelValue)
-		? props.modelValue
-		: null;
+    return isSwitchValue(props.modelValue) ? props.modelValue : null;
 }
 
 /** initial 的展开回退：已展开形态取其 default 分支值，否则原样返回 */
 function getInitial(value: unknown): unknown {
-	return isSwitchValue(value)
-		? value.$switch.default
-		: value;
+    return isSwitchValue(value) ? value.$switch.default : value;
 }
 
 // 对分支列表的全部编辑操作：均以不可变方式重建 $switch 对象后整体 emit
 const actions = {
-	up(index: number) {
-		const current = getSwitch();
-		if (!current) return;
-		const branches = current.$switch.branches.slice();
-		branches.splice(
-			index - 1,
-			0,
-			...branches.splice(index, 1),
-		);
-		emit("update:modelValue", {
-			$switch: { ...current.$switch, branches },
-		});
-	},
-	down(index: number) {
-		const current = getSwitch();
-		if (!current) return;
-		const branches = current.$switch.branches.slice();
-		branches.splice(
-			index + 1,
-			0,
-			...branches.splice(index, 1),
-		);
-		emit("update:modelValue", {
-			$switch: { ...current.$switch, branches },
-		});
-	},
-	delete(index: number) {
-		const current = getSwitch();
-		if (!current) return;
-		const branches = current.$switch.branches.slice();
-		if (branches.length > 1) {
-			branches.splice(index, 1);
-			emit("update:modelValue", {
-				$switch: { ...current.$switch, branches },
-			});
-		} else {
-			// 仅剩最后一个分支时删除整个 $switch，塌缩回普通值（default）
-			emit("update:modelValue", current.$switch["default"]);
-		}
-	},
-	update(index: number, key: string, value: unknown) {
-		const current = getSwitch();
-		if (!current) return;
-		const branches = current.$switch.branches.slice();
-		// 下标由模板 v-for 给出恒在界内，类型层兜底一个空分支
-		const branch = branches[index] ?? {
-			case: null,
-			then: null,
-		};
-		branches[index] = {
-			case: branch.case,
-			then: branch.then,
-			[key]: value,
-		};
-		emit("update:modelValue", {
-			$switch: { ...current.$switch, branches },
-		});
-	},
-	insert(
-		index: number = props.modelValue?.$switch?.branches
-			.length ?? 0,
-	) {
-		if (props.modelValue?.$switch) {
-			const branches =
-				props.modelValue.$switch.branches.slice();
-			branches.splice(index, 0, { case: null, then: null });
-			emit("update:modelValue", {
-				$switch: { ...props.modelValue.$switch, branches },
-			});
-		} else {
-			// 从普通值首次展开为 $switch：原值降级为 default 分支
-			emit("update:modelValue", {
-				$switch: {
-					branches: [{ case: null, then: null }],
-					default: clone(props.modelValue),
-				},
-			});
-		}
-	},
-	default(value: unknown) {
-		const current = getSwitch();
-		if (!current) return;
-		emit("update:modelValue", {
-			$switch: {
-				...current.$switch,
-				default: value,
-			},
-		});
-	},
+    up(index: number) {
+        const current = getSwitch();
+        if (!current) return;
+        const branches = current.$switch.branches.slice();
+        branches.splice(index - 1, 0, ...branches.splice(index, 1));
+        emit("update:modelValue", {
+            $switch: { ...current.$switch, branches },
+        });
+    },
+    down(index: number) {
+        const current = getSwitch();
+        if (!current) return;
+        const branches = current.$switch.branches.slice();
+        branches.splice(index + 1, 0, ...branches.splice(index, 1));
+        emit("update:modelValue", {
+            $switch: { ...current.$switch, branches },
+        });
+    },
+    delete(index: number) {
+        const current = getSwitch();
+        if (!current) return;
+        const branches = current.$switch.branches.slice();
+        if (branches.length > 1) {
+            branches.splice(index, 1);
+            emit("update:modelValue", {
+                $switch: { ...current.$switch, branches },
+            });
+        } else {
+            // 仅剩最后一个分支时删除整个 $switch，塌缩回普通值（default）
+            emit("update:modelValue", current.$switch["default"]);
+        }
+    },
+    update(index: number, key: string, value: unknown) {
+        const current = getSwitch();
+        if (!current) return;
+        const branches = current.$switch.branches.slice();
+        // 下标由模板 v-for 给出恒在界内，类型层兜底一个空分支
+        const branch = branches[index] ?? {
+            case: null,
+            then: null,
+        };
+        branches[index] = {
+            case: branch.case,
+            then: branch.then,
+            [key]: value,
+        };
+        emit("update:modelValue", {
+            $switch: { ...current.$switch, branches },
+        });
+    },
+    insert(index: number = props.modelValue?.$switch?.branches.length ?? 0) {
+        if (props.modelValue?.$switch) {
+            const branches = props.modelValue.$switch.branches.slice();
+            branches.splice(index, 0, { case: null, then: null });
+            emit("update:modelValue", {
+                $switch: { ...props.modelValue.$switch, branches },
+            });
+        } else {
+            // 从普通值首次展开为 $switch：原值降级为 default 分支
+            emit("update:modelValue", {
+                $switch: {
+                    branches: [{ case: null, then: null }],
+                    default: clone(props.modelValue),
+                },
+            });
+        }
+    },
+    default(value: unknown) {
+        const current = getSwitch();
+        if (!current) return;
+        emit("update:modelValue", {
+            $switch: {
+                ...current.$switch,
+                default: value,
+            },
+        });
+    },
 };
 </script>
 

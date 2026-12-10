@@ -1,48 +1,48 @@
 {
-	"name": "@koishi-ce/console",
-	"description": "Console Service for Koishi",
-	"version": "1.1.4",
-	"type": "module",
-	"main": "lib/index.mjs",
-	"module": "lib/index.mjs",
-	"types": "lib/index.d.ts",
-	"files": [
-		"lib",
-		"src"
-	],
-	"contributors": [
-		"Shigma <shigma10826@gmail.com>",
-		"Oppenheymu <oppenheymu@gmail.com>"
-	],
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Koishi-CE/koishi.git",
-		"directory": "packages/node/console"
-	},
-	"bugs": {
-		"url": "https://github.com/Koishi-CE/koishi/issues"
-	},
-	"homepage": "https://koishi.chat/plugins/console/",
-	"keywords": [
-		"bot",
-		"chatbot",
-		"koishi",
-		"plugin",
-		"frontend",
-		"webui",
-		"console",
-		"service"
-	],
-	"peerDependencies": {
-		"@koishi-ce/koishi": "^1.0.0"
-	},
-	"exports": {
-		".": {
-			"source": "./src/index.ts",
-			"types": "./lib/index.d.ts",
-			"import": "./lib/index.mjs",
-			"default": "./lib/index.mjs"
-		}
-	}
+    "name": "@koishi-ce/console",
+    "description": "Console Service for Koishi",
+    "version": "1.1.4",
+    "type": "module",
+    "main": "lib/index.mjs",
+    "module": "lib/index.mjs",
+    "types": "lib/index.d.ts",
+    "files": [
+        "lib",
+        "src"
+    ],
+    "contributors": [
+        "Shigma <shigma10826@gmail.com>",
+        "Oppenheymu <oppenheymu@gmail.com>"
+    ],
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Koishi-CE/koishi.git",
+        "directory": "packages/node/console"
+    },
+    "bugs": {
+        "url": "https://github.com/Koishi-CE/koishi/issues"
+    },
+    "homepage": "https://koishi.chat/plugins/console/",
+    "keywords": [
+        "bot",
+        "chatbot",
+        "koishi",
+        "plugin",
+        "frontend",
+        "webui",
+        "console",
+        "service"
+    ],
+    "peerDependencies": {
+        "@koishi-ce/koishi": "^1.0.0"
+    },
+    "exports": {
+        ".": {
+            "source": "./src/index.ts",
+            "types": "./lib/index.d.ts",
+            "import": "./lib/index.mjs",
+            "default": "./lib/index.mjs"
+        }
+    }
 }

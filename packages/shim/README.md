@@ -14,12 +14,12 @@ workspace 内部不需要这些 shim（本仓代码一律直接 `import ... from
 
 ## 包列表
 
-| 包名 | 版本 | 占用的上游名 | re-export 源 |
-| --- | --- | --- | --- |
-| `@koishi-ce/koishi-shim` | 4.18.x 冻结线 | `koishi` / `@koishijs/core` / `@koishijs/loader` | `@koishi-ce/koishi` |
-| `@koishi-ce/console-shim` | 5.30.x 冻结线 | `@koishijs/plugin-console` | `@koishi-ce/plugin-console` |
-| `@koishi-ce/client-shim` | 5.30.x 冻结线 | `@koishijs/client` | `@koishi-ce/client` |
-| `@koishi-ce/components-shim` | 1.5.x 冻结线 | `@koishijs/components` | `@koishi-ce/components` |
+| 包名                         | 版本          | 占用的上游名                                     | re-export 源                |
+| ---------------------------- | ------------- | ------------------------------------------------ | --------------------------- |
+| `@koishi-ce/koishi-shim`     | 4.18.x 冻结线 | `koishi` / `@koishijs/core` / `@koishijs/loader` | `@koishi-ce/koishi`         |
+| `@koishi-ce/console-shim`    | 5.30.x 冻结线 | `@koishijs/plugin-console`                       | `@koishi-ce/plugin-console` |
+| `@koishi-ce/client-shim`     | 5.30.x 冻结线 | `@koishijs/client`                               | `@koishi-ce/client`         |
+| `@koishi-ce/components-shim` | 1.5.x 冻结线  | `@koishijs/components`                           | `@koishi-ce/components`     |
 
 ### koishi-shim 一名兼三
 
@@ -33,14 +33,14 @@ workspace 内部不需要这些 shim（本仓代码一律直接 `import ... from
 
 ```jsonc
 {
-  "dependencies": {
-    "koishi": "npm:@koishi-ce/koishi-shim@^4.18.11",
-    "@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11",
-    "@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
-    "@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11",
-    "@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11",
-    "@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22"
-  }
+    "dependencies": {
+        "koishi": "npm:@koishi-ce/koishi-shim@^4.18.11",
+        "@koishijs/plugin-console": "npm:@koishi-ce/console-shim@^5.30.11",
+        "@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
+        "@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11",
+        "@koishijs/client": "npm:@koishi-ce/client-shim@^5.30.11",
+        "@koishijs/components": "npm:@koishi-ce/components-shim@^1.5.22"
+    }
 }
 ```
 

@@ -3,32 +3,32 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 commands:
-  user:
-    description: ユーザー管理
-  channel:
-    description: チャンネル管理
-  authorize:
-    description: 権限管理
-  assign:
-    description: 受理者アカウント
-  user.locale:
-    description: 言語設定
-  channel.locale:
-    description: 言語設定
+    user:
+        description: ユーザー管理
+    channel:
+        description: チャンネル管理
+    authorize:
+        description: 権限管理
+    assign:
+        description: 受理者アカウント
+    user.locale:
+        description: 言語設定
+    channel.locale:
+        description: 言語設定
 admin:
-  user-option: 対象ユーザーを指定
-  user-not-found: 指定されたユーザーが見つかりませんでした。
-  user-unchanged: ユーザーデータは変更されていません。
-  user-updated: ユーザーデータを変更しました。
-  channel-option: 対象チャンネルを指定
-  channel-not-found: 指定されたチャンネルが見つかりませんでした。
-  channel-unchanged: チャンネルデータは変更されていません。
-  channel-updated: チャンネルデータを変更しました。
-  not-in-group: 現在グループコンテキストにいないため、-c パラメータで対象チャンネルを指定してください。
-  user-expected: 対象ユーザーを指定してください。
-  channel-expected: 対象チャンネルを指定してください。
-  invalid-assignee-platform: 受理者は対象チャンネルと同じプラットフォームに属している必要があります。
-  current-locale: 現在の言語設定：{0}。
-  no-locale: 言語設定が設定されていません。
-  options:
-    remove: 設定をリセット
+    user-option: 対象ユーザーを指定
+    user-not-found: 指定されたユーザーが見つかりませんでした。
+    user-unchanged: ユーザーデータは変更されていません。
+    user-updated: ユーザーデータを変更しました。
+    channel-option: 対象チャンネルを指定
+    channel-not-found: 指定されたチャンネルが見つかりませんでした。
+    channel-unchanged: チャンネルデータは変更されていません。
+    channel-updated: チャンネルデータを変更しました。
+    not-in-group: 現在グループコンテキストにいないため、-c パラメータで対象チャンネルを指定してください。
+    user-expected: 対象ユーザーを指定してください。
+    channel-expected: 対象チャンネルを指定してください。
+    invalid-assignee-platform: 受理者は対象チャンネルと同じプラットフォームに属している必要があります。
+    current-locale: 現在の言語設定：{0}。
+    no-locale: 言語設定が設定されていません。
+    options:
+        remove: 設定をリセット

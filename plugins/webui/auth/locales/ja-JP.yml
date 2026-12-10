@@ -4,9 +4,9 @@
 
 - $description: 管理者設定
   admin:
-    enabled: 管理者アカウントを有効にします。
-    username: 管理者のユーザー名。
-    password: 管理者のパスワード。
+      enabled: 管理者アカウントを有効にします。
+      username: 管理者のユーザー名。
+      password: 管理者のパスワード。
 - $description: 詳細設定
   authTokenExpire: ユーザートークンの有効期間。
   loginTokenExpire: ログイントークンの有効期間。

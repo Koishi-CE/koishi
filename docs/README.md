@@ -45,27 +45,27 @@ flowchart LR
 
 持续维护（随代码演进更新），以实际代码为准：
 
-| 文档 | 内容速览 | 何时读 |
-|---|---|---|
-| [guides/development.md](guides/development.md) | PR 工作流与模板 · 环境 · 命令 · 门禁 · 构建布局 · 编码约定 · 测试 · 已知坑 · 沙盒实例 | 日常开发、开 PR、跑门禁前 |
-| [reference/architecture.md](reference/architecture.md) | 包清单 · 依赖纪律 · 构建 / 类型 / 测试体系 · 许可证分区 | 改包结构 / 依赖 / 构建链前 |
-| [process/release.md](process/release.md) | changesets · `bun run release` 发布链 · 事故铁律 | 发版前 |
-| [process/upstream.md](process/upstream.md) | 上游基线 · 目录映射表 · port 流程（英文） | 同步上游改动时 |
+| 文档                                                   | 内容速览                                                                              | 何时读                     |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------- | -------------------------- |
+| [guides/development.md](guides/development.md)         | PR 工作流与模板 · 环境 · 命令 · 门禁 · 构建布局 · 编码约定 · 测试 · 已知坑 · 沙盒实例 | 日常开发、开 PR、跑门禁前  |
+| [reference/architecture.md](reference/architecture.md) | 包清单 · 依赖纪律 · 构建 / 类型 / 测试体系 · 许可证分区                               | 改包结构 / 依赖 / 构建链前 |
+| [process/release.md](process/release.md)               | changesets · `bun run release` 发布链 · 事故铁律                                      | 发版前                     |
+| [process/upstream.md](process/upstream.md)             | 上游基线 · 目录映射表 · port 流程（英文）                                             | 同步上游改动时             |
 
 各手册开头统一带「本文结构」行（编号章节速览），正文引用具体节时用锚点链接。
 
 ## 规划
 
-| 文档 | 内容速览 | 状态 |
-|---|---|---|
+| 文档                     | 内容速览                                  | 状态                         |
+| ------------------------ | ----------------------------------------- | ---------------------------- |
 | [roadmap.md](roadmap.md) | 阻塞项 · 进行中 · 计划与候选 · 近期收尾池 | 讨论稿（草案，待维护者确认） |
 
 ## 档案区（只读参考）
 
-| 文档 | 内容 | 状态 |
-|---|---|---|
-| [decisions/upgrade-plan.md](decisions/upgrade-plan.md) | 依赖六阶段升级计划书 | Phase 0-4 已完成；Phase 5（cordis 4.x）被上游阻塞、已回退——重启条件仍是活约束 |
-| [decisions/dependency-audit.md](decisions/dependency-audit.md) | 79 个外部依赖的现势审计快照（依赖面收敛、工具链现代化对账与审计方法） | 现势快照（2026-09-30 重写重拍；初版 2026-08-27 见 git 历史） |
+| 文档                                                           | 内容                                                                  | 状态                                                                          |
+| -------------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| [decisions/upgrade-plan.md](decisions/upgrade-plan.md)         | 依赖六阶段升级计划书                                                  | Phase 0-4 已完成；Phase 5（cordis 4.x）被上游阻塞、已回退——重启条件仍是活约束 |
+| [decisions/dependency-audit.md](decisions/dependency-audit.md) | 79 个外部依赖的现势审计快照（依赖面收敛、工具链现代化对账与审计方法） | 现势快照（2026-09-30 重写重拍；初版 2026-08-27 见 git 历史）                  |
 
 ## 文档组织约定
 

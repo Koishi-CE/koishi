@@ -10,13 +10,13 @@
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `root` | path | `data/assets` | 本地存储资源文件的相对路径 |
-| `path` | string | `/files` | 静态文件暴露在服务器的路径 |
-| `selfUrl` | string | — | Koishi 服务暴露在公网的地址，缺省时使用全局配置 |
-| `secret` | string | — | 用于验证上传者的密钥，配合 assets-remote 使用 |
-| `whitelist` | string[] | — | 不处理的白名单 URL 列表（基类配置） |
+| 字段        | 类型     | 默认值        | 说明                                            |
+| ----------- | -------- | ------------- | ----------------------------------------------- |
+| `root`      | path     | `data/assets` | 本地存储资源文件的相对路径                      |
+| `path`      | string   | `/files`      | 静态文件暴露在服务器的路径                      |
+| `selfUrl`   | string   | —             | Koishi 服务暴露在公网的地址，缺省时使用全局配置 |
+| `secret`    | string   | —             | 用于验证上传者的密钥，配合 assets-remote 使用   |
+| `whitelist` | string[] | —             | 不处理的白名单 URL 列表（基类配置）             |
 
 ## 用法
 
@@ -28,15 +28,15 @@ bun add @koishi-ce/plugin-assets-local
 
 ```yaml
 plugins:
-  assets-local: {}
+    assets-local: {}
 ```
 
 ## 备注
 
 - 注入 `server` 服务（@koishi-ce/plugin-server），注册以下路由：
-  - `GET <path>`：返回存量统计（文件数与总大小）。
-  - `GET <path>/:name`：按文件头魔数（而非扩展名）判定 MIME 后流式返回文件。
-  - `POST <path>`：配置了 `secret` 时经 HMAC-SHA1 校验后接收上传。
+    - `GET <path>`：返回存量统计（文件数与总大小）。
+    - `GET <path>/:name`：按文件头魔数（而非扩展名）判定 MIME 后流式返回文件。
+    - `POST <path>`：配置了 `secret` 时经 HMAC-SHA1 校验后接收上传。
 - 插件与全局均未配置 `selfUrl` 时，资源 URL 回退为 file: 协议地址（无服务器场景）。
 - 启动时自动把旧版 `public/` 目录迁移到数据目录。
 
@@ -56,13 +56,13 @@ This plugin provides no commands. It implements and exports the `assets` service
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `root` | path | `data/assets` | Relative path of the local storage directory |
-| `path` | string | `/files` | Path where static files are exposed on the server |
-| `selfUrl` | string | — | Public URL of the Koishi server; falls back to the global config |
-| `secret` | string | — | Secret for verifying uploads, used with assets-remote |
-| `whitelist` | string[] | — | List of whitelisted URLs to leave untouched (base class config) |
+| Field       | Type     | Default       | Description                                                      |
+| ----------- | -------- | ------------- | ---------------------------------------------------------------- |
+| `root`      | path     | `data/assets` | Relative path of the local storage directory                     |
+| `path`      | string   | `/files`      | Path where static files are exposed on the server                |
+| `selfUrl`   | string   | —             | Public URL of the Koishi server; falls back to the global config |
+| `secret`    | string   | —             | Secret for verifying uploads, used with assets-remote            |
+| `whitelist` | string[] | —             | List of whitelisted URLs to leave untouched (base class config)  |
 
 ## Usage
 
@@ -74,7 +74,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  assets-local: {}
+    assets-local: {}
 ```
 
 ## Notes

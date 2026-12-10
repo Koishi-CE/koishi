@@ -8,23 +8,23 @@ apiPath: Path of the backend API service.
 selfUrl: Public URL where the Koishi service is exposed.
 open: Open the console in the browser automatically after the app starts.
 head:
-  $desc: Customize the page header information.
-  $inner:
-    tag:
-      $desc: Tag name.
-      $inner:
-        - title
-        - link
-        - meta
-        - script
-        - style
-        - custom
-    attrs: Tag attributes.
-    content: Tag content.
+    $desc: Customize the page header information.
+    $inner:
+        tag:
+            $desc: Tag name.
+            $inner:
+                - title
+                - link
+                - meta
+                - script
+                - style
+                - custom
+        attrs: Tag attributes.
+        content: Tag content.
 heartbeat:
-  interval: Heartbeat interval (in milliseconds).
-  timeout: Heartbeat timeout (in milliseconds).
+    interval: Heartbeat interval (in milliseconds).
+    timeout: Heartbeat timeout (in milliseconds).
 devMode: Enable debug mode (for developers only).
 cacheDir: Cache directory of the debug server.
 dev:
-  allowedHosts: Extra domains allowed to access the dev server. Leave empty to keep the Vite default (localhost and IP addresses only).
+    allowedHosts: Extra domains allowed to access the dev server. Leave empty to keep the Vite default (localhost and IP addresses only).

@@ -20,8 +20,8 @@
 defineEmits(["update:modelValue"]);
 
 defineProps<{
-	label: string;
-	modelValue: string;
+    label: string;
+    modelValue: string;
 }>();
 </script>
 

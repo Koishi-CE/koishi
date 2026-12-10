@@ -1,56 +1,56 @@
 {
-	"name": "@koishi-ce/components",
-	"description": "Client components for Koishi",
-	"version": "1.1.4",
-	"type": "module",
-	"main": "src/index.ts",
-	"files": [
-		"src",
-		"assets"
-	],
-	"contributors": [
-		"Shigma <shigma10826@gmail.com>",
-		"Oppenheymu <oppenheymu@gmail.com>"
-	],
-	"license": "AGPL-3.0",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Koishi-CE/koishi.git",
-		"directory": "packages/web/components"
-	},
-	"bugs": {
-		"url": "https://github.com/Koishi-CE/koishi/issues"
-	},
-	"homepage": "https://koishi.chat",
-	"keywords": [
-		"bot",
-		"chatbot",
-		"koishi",
-		"webui",
-		"component"
-	],
-	"peerDependencies": {
-		"element-plus": "^2",
-		"vue": "^3",
-		"vue-i18n": "^11",
-		"vue-router": "^5"
-	},
-	"dependencies": {
-		"@satorijs/element": "catalog:",
-		"cosmokit": "catalog:",
-		"dompurify": "^3.5.0",
-		"marked": "^18.3.0",
-		"schemastery-vue": "^7.3.15"
-	},
-	"devDependencies": {
-		"@koishi-ce/koishi": "workspace:*",
-		"jsdom": "catalog:test"
-	},
-	"exports": {
-		".": {
-			"source": "./src/index.ts",
-			"default": "./src/index.ts"
-		},
-		"./package.json": "./package.json"
-	}
+    "name": "@koishi-ce/components",
+    "description": "Client components for Koishi",
+    "version": "1.1.4",
+    "type": "module",
+    "main": "src/index.ts",
+    "files": [
+        "src",
+        "assets"
+    ],
+    "contributors": [
+        "Shigma <shigma10826@gmail.com>",
+        "Oppenheymu <oppenheymu@gmail.com>"
+    ],
+    "license": "AGPL-3.0",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Koishi-CE/koishi.git",
+        "directory": "packages/web/components"
+    },
+    "bugs": {
+        "url": "https://github.com/Koishi-CE/koishi/issues"
+    },
+    "homepage": "https://koishi.chat",
+    "keywords": [
+        "bot",
+        "chatbot",
+        "koishi",
+        "webui",
+        "component"
+    ],
+    "peerDependencies": {
+        "element-plus": "^2",
+        "vue": "^3",
+        "vue-i18n": "^11",
+        "vue-router": "^5"
+    },
+    "dependencies": {
+        "@satorijs/element": "catalog:",
+        "cosmokit": "catalog:",
+        "dompurify": "^3.5.0",
+        "marked": "^18.3.0",
+        "schemastery-vue": "^7.3.15"
+    },
+    "devDependencies": {
+        "@koishi-ce/koishi": "workspace:*",
+        "jsdom": "catalog:test"
+    },
+    "exports": {
+        ".": {
+            "source": "./src/index.ts",
+            "default": "./src/index.ts"
+        },
+        "./package.json": "./package.json"
+    }
 }

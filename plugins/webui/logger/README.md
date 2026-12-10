@@ -9,19 +9,19 @@
 - 「日志」页面：路由 `/logs`（order 0，权限 4），实时查看与过滤日志。
 - 插件详情页插槽：展示该插件的运行日志（按来源路径过滤）。
 - 机制：
-  - 日志写入 `yyyy-MM-dd-n.log` 文件，每行一条 JSON 记录；
-  - 跨日期或单文件超过 `maxSize` 时自动轮转到下一个序号，超过 `maxAge` 天的文件在轮转时清理；
-  - 新日志先攒入缓冲，每 100ms 节流批量推送给前端；
-  - 每条记录附带来源插件的路径（loader paths），供前端按插件过滤。
+    - 日志写入 `yyyy-MM-dd-n.log` 文件，每行一条 JSON 记录；
+    - 跨日期或单文件超过 `maxSize` 时自动轮转到下一个序号，超过 `maxAge` 天的文件在轮转时清理；
+    - 新日志先攒入缓冲，每 100ms 节流批量推送给前端；
+    - 每条记录附带来源插件的路径（loader paths），供前端按插件过滤。
 - 提供 `logs` 数据服务（当前日志文件的全量记录）。
 
 ## 配置项
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `root` | path | `"data/logs"` | 存放输出日志的本地目录 |
-| `maxAge` | natural | 30 | 日志文件保存的最大天数 |
-| `maxSize` | natural | 102400 | 单个日志文件的最大大小（KB），超过后触发轮转 |
+| 配置项    | 类型    | 默认值        | 说明                                         |
+| --------- | ------- | ------------- | -------------------------------------------- |
+| `root`    | path    | `"data/logs"` | 存放输出日志的本地目录                       |
+| `maxAge`  | natural | 30            | 日志文件保存的最大天数                       |
+| `maxSize` | natural | 102400        | 单个日志文件的最大大小（KB），超过后触发轮转 |
 
 ## 用法
 
@@ -35,7 +35,7 @@ bun add @koishi-ce/plugin-logger
 
 ```yaml
 plugins:
-  logger: {}
+    logger: {}
 ```
 
 ## 备注
@@ -63,11 +63,11 @@ Logger plugin, ported from `plugins/logger` of the upstream [koishijs/webui](htt
 
 ## Configuration
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `root` | path | `"data/logs"` | Local directory for log files |
-| `maxAge` | natural | 30 | Maximum age of log files in days |
-| `maxSize` | natural | 102400 | Maximum size of a single log file (KB) before rotation |
+| Option    | Type    | Default       | Description                                            |
+| --------- | ------- | ------------- | ------------------------------------------------------ |
+| `root`    | path    | `"data/logs"` | Local directory for log files                          |
+| `maxAge`  | natural | 30            | Maximum age of log files in days                       |
+| `maxSize` | natural | 102400        | Maximum size of a single log file (KB) before rotation |
 
 ## Usage
 
@@ -81,7 +81,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  logger: {}
+    logger: {}
 ```
 
 ## Notes

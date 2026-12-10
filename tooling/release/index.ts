@@ -5,10 +5,7 @@
 // Koishi-CE monorepo 发布工具链（Bun 运行时）。
 import type { Options } from "./core/options.ts";
 import { parseOptions } from "./core/options.ts";
-import {
-	runBuildSteps,
-	runTestStep,
-} from "./steps/build.ts";
+import { runBuildSteps, runTestStep } from "./steps/build.ts";
 import { cmdNotes } from "./steps/notes.ts";
 import { runPublishSteps } from "./steps/publish.ts";
 import { cmdStatus } from "./steps/status.ts";
@@ -35,50 +32,42 @@ const HELP = `Koishi-CE 发布工具链（tooling/release）
 环境变量：RELEASE_REGISTRY 可切换 registry 查询源（默认 registry.npmjs.org）。`;
 
 async function main(): Promise<number> {
-	const [command, ...rest] = process.argv.slice(2);
-	if (
-		command === undefined ||
-		command === "-h" ||
-		command === "--help"
-	) {
-		console.log(HELP);
-		return 0;
-	}
-	const options = parseOptions(rest);
-	if (options === null) {
-		process.stderr.write(
-			"[release] ❌ 未知旗标（支持 --dry-run / --only <名单> / --commit）\n",
-		);
-		console.log(HELP);
-		return 1;
-	}
-	const handlers: Record<
-		string,
-		(options: Options) => Promise<number>
-	> = {
-		status: () => cmdStatus(),
-		version: cmdVersion,
-		build: runBuildSteps,
-		test: () => runTestStep(),
-		notes: () => cmdNotes(),
-		publish: runPublishSteps,
-	};
-	const handler = handlers[command];
-	if (handler === undefined) {
-		process.stderr.write(
-			`[release] ❌ 未知命令 ${JSON.stringify(command)}\n`,
-		);
-		console.log(HELP);
-		return 1;
-	}
-	return await handler(options);
+    const [command, ...rest] = process.argv.slice(2);
+    if (command === undefined || command === "-h" || command === "--help") {
+        console.log(HELP);
+        return 0;
+    }
+    const options = parseOptions(rest);
+    if (options === null) {
+        process.stderr.write(
+            "[release] ❌ 未知旗标（支持 --dry-run / --only <名单> / --commit）\n",
+        );
+        console.log(HELP);
+        return 1;
+    }
+    const handlers: Record<string, (options: Options) => Promise<number>> = {
+        status: () => cmdStatus(),
+        version: cmdVersion,
+        build: runBuildSteps,
+        test: () => runTestStep(),
+        notes: () => cmdNotes(),
+        publish: runPublishSteps,
+    };
+    const handler = handlers[command];
+    if (handler === undefined) {
+        process.stderr.write(
+            `[release] ❌ 未知命令 ${JSON.stringify(command)}\n`,
+        );
+        console.log(HELP);
+        return 1;
+    }
+    return await handler(options);
 }
 
 try {
-	process.exitCode = await main();
+    process.exitCode = await main();
 } catch (err) {
-	const message =
-		err instanceof Error ? err.message : String(err);
-	process.stderr.write(`[release] ❌ ${message}\n`);
-	process.exitCode = 1;
+    const message = err instanceof Error ? err.message : String(err);
+    process.stderr.write(`[release] ❌ ${message}\n`);
+    process.exitCode = 1;
 }

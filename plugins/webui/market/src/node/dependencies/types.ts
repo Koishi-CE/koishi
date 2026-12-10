@@ -16,30 +16,30 @@ export type DependencyError = "not-found" | "network";
 
 /** 依赖条目：请求范围、已装版本、来源标记与最新版信息。 */
 export interface Dependency {
-	/**
-	 * requested semver range
-	 * @example `^1.2.3` -> `1.2.3`
-	 */
-	request: string;
-	/**
-	 * installed package version
-	 * @example `1.2.5`
-	 */
-	resolved?: string | undefined;
-	/** whether it is a workspace package */
-	workspace?: boolean | undefined;
-	/**
-	 * npm: 协议钉名别名（下游 shim 占名机制，如
-	 * `npm:@koishi-ce/koishi-shim@^4.18.11`）：设计内形态而非异常，
-	 * 不判 invalid、不参与 registry 元数据拉取与更新判定
-	 */
-	alias?: boolean | undefined;
-	/** valid (unsupported) syntax */
-	invalid?: boolean | undefined;
-	/** latest version */
-	latest?: string | undefined;
-	/** registry 元数据拉取失败的归类（缺失代表尚在拉取或已成功） */
-	error?: DependencyError | undefined;
-	/** 本轮元数据尚未拉取完成（前端据此显示加载中而非错误） */
-	fetching?: boolean | undefined;
+    /**
+     * requested semver range
+     * @example `^1.2.3` -> `1.2.3`
+     */
+    request: string;
+    /**
+     * installed package version
+     * @example `1.2.5`
+     */
+    resolved?: string | undefined;
+    /** whether it is a workspace package */
+    workspace?: boolean | undefined;
+    /**
+     * npm: 协议钉名别名（下游 shim 占名机制，如
+     * `npm:@koishi-ce/koishi-shim@^4.18.11`）：设计内形态而非异常，
+     * 不判 invalid、不参与 registry 元数据拉取与更新判定
+     */
+    alias?: boolean | undefined;
+    /** valid (unsupported) syntax */
+    invalid?: boolean | undefined;
+    /** latest version */
+    latest?: string | undefined;
+    /** registry 元数据拉取失败的归类（缺失代表尚在拉取或已成功） */
+    error?: DependencyError | undefined;
+    /** 本轮元数据尚未拉取完成（前端据此显示加载中而非错误） */
+    fetching?: boolean | undefined;
 }

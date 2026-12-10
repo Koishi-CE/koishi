@@ -9,43 +9,35 @@
  * 「版本号 → peer 依赖声明 / 弃用标记」的映射并按版本号降序排列（首项即
  * 最新版）。纯 IO + 纯函数，不持有服务状态；缓存与去重由 installer 侧负责。
  */
-import {
-	type Dict,
-	type HTTP,
-	pick,
-} from "@koishi-ce/koishi";
+import { type Dict, type HTTP, pick } from "@koishi-ce/koishi";
 import Scanner, {
-	type DependencyMetaKey,
-	type Registry,
-	type RemotePackage,
+    type DependencyMetaKey,
+    type Registry,
+    type RemotePackage,
 } from "@koishi-ce/registry";
 import { compare, satisfies } from "semver";
 import { assertValidPackageName } from "../validation.ts";
 
 /** 归一化后的版本表：版本号 → 依赖元信息（键序即降序，首项为最新版） */
-export type VersionMap = Dict<
-	Pick<RemotePackage, DependencyMetaKey>
->;
+export type VersionMap = Dict<Pick<RemotePackage, DependencyMetaKey>>;
 
 /** 把 registry 返回的版本数组归一化并降序排列 */
-export function getVersions(
-	versions: RemotePackage[],
-): VersionMap {
-	return Object.fromEntries(
-		versions
-			.map(
-				(item) =>
-					[
-						item.version,
-						pick(item, [
-							"peerDependencies",
-							"peerDependenciesMeta",
-							"deprecated",
-						]),
-					] as const,
-			)
-			.sort(([a], [b]) => compare(b, a)),
-	);
+export function getVersions(versions: RemotePackage[]): VersionMap {
+    return Object.fromEntries(
+        versions
+            .map(
+                (item) =>
+                    [
+                        item.version,
+                        pick(item, [
+                            "peerDependencies",
+                            "peerDependenciesMeta",
+                            "deprecated",
+                        ]),
+                    ] as const,
+            )
+            .sort(([a], [b]) => compare(b, a)),
+    );
 }
 
 /**
@@ -57,23 +49,19 @@ export function getVersions(
  * @throws 网络或 registry 响应异常时向上抛出，由调用方决定日志口径
  */
 export async function fetchVersions(
-	http: HTTP,
-	name: string,
+    http: HTTP,
+    name: string,
 ): Promise<VersionMap> {
-	assertValidPackageName(name);
-	const registry = await http.get<Registry>(`/${name}`);
-	// unpublish / 平台下架后的 packument 是 HTTP 200 的骨架响应（无
-	// versions 字段，仅剩 _id / name / time 等元键），按「无可用版本」
-	// 归一化为空表，避免 Object.values(undefined) 抛 TypeError
-	const versions = registry?.versions ?? {};
-	return getVersions(
-		Object.values(versions).filter((remote) => {
-			if (name === "koishi")
-				return satisfies(remote.version, "4");
-			return (
-				!Scanner.isPlugin(name) ||
-				Scanner.isCompatible("4", remote)
-			);
-		}),
-	);
+    assertValidPackageName(name);
+    const registry = await http.get<Registry>(`/${name}`);
+    // unpublish / 平台下架后的 packument 是 HTTP 200 的骨架响应（无
+    // versions 字段，仅剩 _id / name / time 等元键），按「无可用版本」
+    // 归一化为空表，避免 Object.values(undefined) 抛 TypeError
+    const versions = registry?.versions ?? {};
+    return getVersions(
+        Object.values(versions).filter((remote) => {
+            if (name === "koishi") return satisfies(remote.version, "4");
+            return !Scanner.isPlugin(name) || Scanner.isCompatible("4", remote);
+        }),
+    );
 }

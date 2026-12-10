@@ -26,11 +26,11 @@
  * 强制用户做出选择（关闭即视为关闭同步）。
  */
 import {
-	type Config,
-	message,
-	send,
-	store,
-	useConfig,
+    type Config,
+    message,
+    send,
+    store,
+    useConfig,
 } from "@koishi-ce/client";
 import { shared, showSyncDialog } from "./utils";
 
@@ -38,24 +38,22 @@ const config = useConfig();
 
 /** 处理用户选择：关闭同步；upload 上传本地配置，download 用云端覆盖本地。 */
 async function setMode(value?: "upload" | "download") {
-	shared.value.sync = !!value;
-	showSyncDialog.value = false;
-	if (!value) return;
-	if (value === "download") {
-		// 云端 user.config 服务端透传存储,此处按客户端配置形状收窄使用;
-		// 未登录（无云端数据）时无可下载内容,直接返回
-		if (!store.user) return;
-		config.value = store.user.config as Config;
-		return;
-	}
-	try {
-		await send("user/update", { config: config.value });
-	} catch (e) {
-		// catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
-		message.error(
-			e instanceof Error ? e.message : String(e),
-		);
-	}
+    shared.value.sync = !!value;
+    showSyncDialog.value = false;
+    if (!value) return;
+    if (value === "download") {
+        // 云端 user.config 服务端透传存储,此处按客户端配置形状收窄使用;
+        // 未登录（无云端数据）时无可下载内容,直接返回
+        if (!store.user) return;
+        config.value = store.user.config as Config;
+        return;
+    }
+    try {
+        await send("user/update", { config: config.value });
+    } catch (e) {
+        // catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
+        message.error(e instanceof Error ? e.message : String(e));
+    }
 }
 </script>
 

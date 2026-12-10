@@ -12,57 +12,45 @@
  * 上下文，取其作用域 uid。
  */
 import { DataService } from "@koishi-ce/console";
-import {
-	Context,
-	type Dict,
-	getServiceContext,
-} from "@koishi-ce/koishi";
+import { Context, type Dict, getServiceContext } from "@koishi-ce/koishi";
 
-export class ServiceProvider extends DataService<
-	Dict<number>
-> {
-	constructor(ctx: Context) {
-		super(ctx, "services", {
-			authority: 4,
-		});
-		// 任何服务的注册 / 注销都会改变统计结果
-		ctx.on("internal/service", () => this.refresh());
-	}
+export class ServiceProvider extends DataService<Dict<number>> {
+    constructor(ctx: Context) {
+        super(ctx, "services", {
+            authority: 4,
+        });
+        // 任何服务的注册 / 注销都会改变统计结果
+        ctx.on("internal/service", () => this.refresh());
+    }
 
-	override async get() {
-		const services = {} as Dict<number>;
-		/**
-		 * 递归遍历 internal 对象的原型链，收集所有服务属性。
-		 *
-		 * @param internal 当前层级的 internal 对象
-		 */
-		const attach = (
-			internal: Context[typeof Context.internal],
-		) => {
-			if (!internal) return;
-			attach(Object.getPrototypeOf(internal));
-			for (const [key, { type }] of Object.entries(
-				internal,
-			)) {
-				if (type !== "service") continue;
-				const instance = this.ctx.get(key);
-				if (!(instance instanceof Object)) continue;
-				// 归属反查见 getServiceContext：provide() 形态（loader /
-				// hmr 的 watcher）只有 tracker 符号，descriptor 落空须
-				// 属性访问兜底，否则配置页恒显示「未加载」
-				const ctx = getServiceContext(instance);
-				if (!ctx) continue;
-				// 服务内部名形如 __foo__，对外展示时去掉首尾下划线
-				const name = key
-					.replace(/^__/, "")
-					.replace(/__$/, "");
-				// 已销毁的 scope(uid 为 null)不参与统计
-				if (ctx.scope.uid !== null) {
-					services[name] = ctx.scope.uid;
-				}
-			}
-		};
-		attach(this.ctx.root[Context.internal]);
-		return services;
-	}
+    override async get() {
+        const services = {} as Dict<number>;
+        /**
+         * 递归遍历 internal 对象的原型链，收集所有服务属性。
+         *
+         * @param internal 当前层级的 internal 对象
+         */
+        const attach = (internal: Context[typeof Context.internal]) => {
+            if (!internal) return;
+            attach(Object.getPrototypeOf(internal));
+            for (const [key, { type }] of Object.entries(internal)) {
+                if (type !== "service") continue;
+                const instance = this.ctx.get(key);
+                if (!(instance instanceof Object)) continue;
+                // 归属反查见 getServiceContext：provide() 形态（loader /
+                // hmr 的 watcher）只有 tracker 符号，descriptor 落空须
+                // 属性访问兜底，否则配置页恒显示「未加载」
+                const ctx = getServiceContext(instance);
+                if (!ctx) continue;
+                // 服务内部名形如 __foo__，对外展示时去掉首尾下划线
+                const name = key.replace(/^__/, "").replace(/__$/, "");
+                // 已销毁的 scope(uid 为 null)不参与统计
+                if (ctx.scope.uid !== null) {
+                    services[name] = ctx.scope.uid;
+                }
+            }
+        };
+        attach(this.ctx.root[Context.internal]);
+        return services;
+    }
 }

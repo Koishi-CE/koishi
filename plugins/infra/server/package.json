@@ -1,61 +1,61 @@
 {
-	"name": "@koishi-ce/plugin-server",
-	"description": "Server service for Koishi",
-	"version": "1.0.2",
-	"type": "module",
-	"exports": {
-		".": {
-			"types": "./index.d.ts",
-			"default": "./index.mjs"
-		},
-		"./package.json": "./package.json"
-	},
-	"files": [
-		"index.mjs",
-		"index.d.ts"
-	],
-	"contributors": [
-		"Shigma <shigma10826@gmail.com>",
-		"Oppenheymu <oppenheymu@gmail.com>"
-	],
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Koishi-CE/koishi.git",
-		"directory": "plugins/infra/server"
-	},
-	"bugs": {
-		"url": "https://github.com/Koishi-CE/koishi/issues"
-	},
-	"homepage": "https://koishi.chat/plugins/develop/server.html",
-	"keywords": [
-		"bot",
-		"adapter",
-		"protocol",
-		"chatbot",
-		"koishi",
-		"router",
-		"server"
-	],
-	"koishi": {
-		"service": {
-			"implements": [
-				"server"
-			]
-		},
-		"description": {
-			"en": "Service & Router Service",
-			"zh": "服务器与路由服务"
-		}
-	},
-	"peerDependencies": {
-		"@koishi-ce/koishi": "^1.0.0"
-	},
-	"devDependencies": {
-		"cordis": "catalog:",
-		"@koishi-ce/koishi": "workspace:*"
-	},
-	"dependencies": {
-		"@cordisjs/plugin-server": "^0.2.9"
-	}
+    "name": "@koishi-ce/plugin-server",
+    "description": "Server service for Koishi",
+    "version": "1.0.2",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts",
+            "default": "./index.mjs"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "index.mjs",
+        "index.d.ts"
+    ],
+    "contributors": [
+        "Shigma <shigma10826@gmail.com>",
+        "Oppenheymu <oppenheymu@gmail.com>"
+    ],
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Koishi-CE/koishi.git",
+        "directory": "plugins/infra/server"
+    },
+    "bugs": {
+        "url": "https://github.com/Koishi-CE/koishi/issues"
+    },
+    "homepage": "https://koishi.chat/plugins/develop/server.html",
+    "keywords": [
+        "bot",
+        "adapter",
+        "protocol",
+        "chatbot",
+        "koishi",
+        "router",
+        "server"
+    ],
+    "koishi": {
+        "service": {
+            "implements": [
+                "server"
+            ]
+        },
+        "description": {
+            "en": "Service & Router Service",
+            "zh": "服务器与路由服务"
+        }
+    },
+    "peerDependencies": {
+        "@koishi-ce/koishi": "^1.0.0"
+    },
+    "devDependencies": {
+        "cordis": "catalog:",
+        "@koishi-ce/koishi": "workspace:*"
+    },
+    "dependencies": {
+        "@cordisjs/plugin-server": "^0.2.9"
+    }
 }

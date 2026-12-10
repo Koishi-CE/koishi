@@ -3,17 +3,17 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 commands:
-  status:
-    description: Afficher le statut
-    messages:
-      status:
-        1: En cours d'exécution
-        0: Hors ligne
-        2: Connexion en cours
-        4: Reconnexion en cours
-        3: Déconnexion en cours
-      bot: '<p>{user.name} : <i18n path={"commands.status.messages.status." + status}/></p>'
-      epilog: |-
-        ==========
-        Utilisation du CPU : { (cpu[0] * 100).toFixed() }% / { (cpu[1] * 100).toFixed() }%
-        Utilisation de la mémoire : { (memory[0] * 100).toFixed() }% / { (memory[1] * 100).toFixed() }%
+    status:
+        description: Afficher le statut
+        messages:
+            status:
+                1: En cours d'exécution
+                0: Hors ligne
+                2: Connexion en cours
+                4: Reconnexion en cours
+                3: Déconnexion en cours
+            bot: '<p>{user.name} : <i18n path={"commands.status.messages.status." + status}/></p>'
+            epilog: |-
+                ==========
+                Utilisation du CPU : { (cpu[0] * 100).toFixed() }% / { (cpu[1] * 100).toFixed() }%
+                Utilisation de la mémoire : { (memory[0] * 100).toFixed() }% / { (memory[1] * 100).toFixed() }%

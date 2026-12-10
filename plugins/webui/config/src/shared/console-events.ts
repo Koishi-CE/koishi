@@ -13,28 +13,24 @@
 
 /** manager/* 事件的载荷签名（配置的重载 / 停用 / 移除 / 改名 / 拖拽）。 */
 interface ManagerEvents {
-	"manager/app-reload"(config: unknown): void;
-	"manager/teleport"(
-		source: string,
-		key: string,
-		target: string,
-		index: number,
-	): void;
-	"manager/reload"(
-		parent: string,
-		key: string,
-		config: unknown,
-	): void;
-	"manager/unload"(
-		parent: string,
-		key: string,
-		config: unknown,
-		index?: number,
-	): void;
-	"manager/remove"(parent: string, key: string): void;
-	"manager/meta"(ident: string, config: unknown): void;
+    "manager/app-reload"(config: unknown): void;
+    "manager/teleport"(
+        source: string,
+        key: string,
+        target: string,
+        index: number,
+    ): void;
+    "manager/reload"(parent: string, key: string, config: unknown): void;
+    "manager/unload"(
+        parent: string,
+        key: string,
+        config: unknown,
+        index?: number,
+    ): void;
+    "manager/remove"(parent: string, key: string): void;
+    "manager/meta"(ident: string, config: unknown): void;
 }
 
 declare module "@koishi-ce/console" {
-	interface Events extends ManagerEvents {}
+    interface Events extends ManagerEvents {}
 }

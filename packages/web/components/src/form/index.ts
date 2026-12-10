@@ -22,19 +22,17 @@ import IntersectCollapse from "./intersect-collapse.vue";
 // 注册 schema 扩展:类型为 union、角色为 computed 的节点
 // (即控制台配置里的「计算属性」)由 Computed 组件渲染
 form.extensions.add({
-	type: "union",
-	role: "computed",
-	component: Computed,
+    type: "union",
+    role: "computed",
+    component: Computed,
 });
 
 form.extensions.add({
-	type: "intersect",
-	important: true,
-	validate: (_value, schema) =>
-		Boolean(
-			schema.list?.some((item) => item.meta?.collapse),
-		),
-	component: IntersectCollapse,
+    type: "intersect",
+    important: true,
+    validate: (_value, schema) =>
+        Boolean(schema.list?.some((item) => item.meta?.collapse)),
+    component: IntersectCollapse,
 });
 
 export * from "schemastery-vue/client";
@@ -47,6 +45,6 @@ export type { FilterExpr } from "./filter-types";
  * @param app 宿主的 Vue 应用实例
  */
 export default function (app: App) {
-	app.use(form);
-	app.component("k-filter", Filter);
+    app.use(form);
+    app.component("k-filter", Filter);
 }

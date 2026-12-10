@@ -17,10 +17,7 @@
 </template>
 
 <script lang="ts" setup>
-import {
-	type ActiveMenu,
-	useContext,
-} from "@koishi-ce/client";
+import { type ActiveMenu, useContext } from "@koishi-ce/client";
 import { ref } from "vue";
 import MenuItem from "./menu-item.vue";
 
@@ -34,26 +31,22 @@ const el = ref<HTMLElement>();
 // 结合菜单自身渲染后的实际宽高计算定位；尚未挂载时先隐藏避免闪烁
 // （返回值须为具体对象类型：visibility 取字面量以匹配 CSS 属性类型）
 const getStyle = ():
-	| { visibility: "hidden" }
-	| Partial<
-			Record<"top" | "right" | "bottom" | "left", string>
-	  > => {
-	if (!el.value) return { visibility: "hidden" };
-	const { height, width } =
-		el.value.getBoundingClientRect();
-	const style: Partial<
-		Record<"top" | "right" | "bottom" | "left", string>
-	> = {};
-	if (props.relative.right + width > window.innerWidth) {
-		style.right = `${window.innerWidth - props.relative.left}px`;
-	} else {
-		style.left = `${props.relative.right}px`;
-	}
-	if (props.relative.bottom + height > window.innerHeight) {
-		style.bottom = `0px`;
-	} else {
-		style.top = `${props.relative.bottom}px`;
-	}
-	return style;
+    | { visibility: "hidden" }
+    | Partial<Record<"top" | "right" | "bottom" | "left", string>> => {
+    if (!el.value) return { visibility: "hidden" };
+    const { height, width } = el.value.getBoundingClientRect();
+    const style: Partial<Record<"top" | "right" | "bottom" | "left", string>> =
+        {};
+    if (props.relative.right + width > window.innerWidth) {
+        style.right = `${window.innerWidth - props.relative.left}px`;
+    } else {
+        style.left = `${props.relative.right}px`;
+    }
+    if (props.relative.bottom + height > window.innerHeight) {
+        style.bottom = `0px`;
+    } else {
+        style.top = `${props.relative.bottom}px`;
+    }
+    return style;
 };
 </script>

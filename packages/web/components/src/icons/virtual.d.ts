@@ -14,11 +14,8 @@
  * 继承），IDE 单工程解析因此全覆盖，无需逐工程引入。
  */
 declare module "~icons/*" {
-	import type {
-		FunctionalComponent,
-		SVGAttributes,
-	} from "vue";
+    import type { FunctionalComponent, SVGAttributes } from "vue";
 
-	const icon: FunctionalComponent<SVGAttributes>;
-	export default icon;
+    const icon: FunctionalComponent<SVGAttributes>;
+    export default icon;
 }

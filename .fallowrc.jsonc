@@ -1,113 +1,113 @@
 {
-	// 代码库审计配置（替代原 knip.json）
-	//
-	// 与 knip 的差异：fallow 自动按 package.json 发现 workspace 包，但不支持按包覆写
-	// 配置，因此 knip 时代散落在各包的 entry / ignoreDependencies 统一收敛到这里。
-	// ignoreDependencies 只能写包名（全局生效，同时豁免 unused 与 unlisted 两类），
-	// 无法精确到单个包，所以每条都配注释说明豁免理由。
-	//
-	// 运行入口（版本在 package.json 的 fallow / fallow:full 脚本内 pin 到精确版，
-	// 不用浮动 range——fallow 迭代极快，一个月内可有十余个 minor，浮动会让
-	// dead-code 门禁的判定口径在无代码改动时漂移，审计基线数字随之不可复现，
-	// 故升级须显式改脚本内版本号并复核基线）：
-	//   bun run fallow              仅 dead-code（CI 门禁口径）
-	//   bun run fallow:full         全量（dead-code + dupes + health）
-	//   bun run fallow:full -- dead-code --trace <file>:<export>   判断某个导出能否删除
-	"$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
-	// 静态不可达但确实是入口的文件：tsdown 配置里显式声明的构建入口、CLI 入口、
-	// 构建脚本、发布工具，以及库对外暴露的适配层/barrel（下游深导入的载体）
-	"entry": [
-		"**/tsdown.config.ts",
-		"apps/koishi-create/src/bin.ts",
-		"apps/koishi-scripts/src/bin.ts",
-		// 官方镜像的构建前准备脚本：由 image.yml 与本地构建手动调用
-		"docker/official/prepare.ts",
-		"packages/node/cli/src/cli/index.ts",
-		"packages/node/cli/src/worker/*.ts",
-		"packages/node/core/src/context/index.ts",
-		"packages/node/loader/src/node/index.ts",
-		"packages/web/builder/src/assemble.ts",
-		"packages/web/builder/src/bin.ts",
-		"plugins/webui/config/src/shared/console-events.ts"
-	],
-	// 运行时动态加载的代码：前端由 vite 编程式构建、插件前端由 console 宿主按名 import()
-	// 载入，静态图里没有引用边。对应 knip 时代各 webui 包的 entry: ["client/**/*.ts"]。
-	"dynamicallyLoaded": [
-		"packages/web/*/src/**",
-		"plugins/webui/*/build/**",
-		"plugins/webui/*/client/**",
-		"plugins/webui/*/src/browser/**"
-	],
-	"ignorePatterns": [
-		// 脚手架模板：不参与本仓构建，只在生成新项目后被消费
-		"apps/koishi-scripts/src/template/**",
-		// console 类型接线文件：纯 d.ts 副作用导入（无运行时依赖），完整性由
-		// check:console-wiring 闸门对账，不属于依赖审计对象。fallow 对它的包名
-		// 副作用导入的 unlisted 判定在 CI（无 lib 产物）与本地（有 lib）口径
-		// 漂移（2026-09-25 起 CI 稳定误报 @koishi-ce/plugin-dataview），整体豁免
-		"packages/web/client/console-services.d.ts"
-	],
-	// 插件前端用 .vue 里的 `import type X from "@koishi-ce/plugin-*/src"` 取插件
-	// 主类的类型；这条路径由宿主构建的 vite 别名解析，Node 解析器看不到
-	//
-	// 注意：源码里不要 import 各包的构建产物（如 `../lib`）。CI 的 fallow job
-	// 不跑 bun run build，干净检出下这类路径解析不到，会报 unresolved imports
-	// 并以退出码 1 挂掉门禁（本地因 lib/ 常在而感知不到）
-	"ignoreUnresolvedImports": ["@koishi-ce/plugin-*/src"],
-	// ~icons 是 unplugin-icons 在编译期生成的虚拟模块（console-builder 的
-	// icons.ts 接线），磁盘上不存在对应包，fallow 把 `~icons/k/*` 的裸名
-	// 前缀当包名报 unlisted，此处豁免
-	"ignoreDependencies": [
-		"~icons",
-		// 根 package.json 声明的 vendored 三包：插件加载链按包名运行时解析，无静态 import
-		"@koishi-ce/plugin-http",
-		"@koishi-ce/plugin-proxy-agent",
-		"@koishi-ce/plugin-server",
-		// packages/shim 四包是预编译产物，依赖仅用于下游 npm alias 解析
-		"@koishi-ce/koishi",
-		"@koishi-ce/plugin-console",
-		"@koishi-ce/client",
-		"@koishi-ce/components",
-		// 宿主 SPA：由 builder 的 locateApp() 与 console 宿主的 devMode 分支
-		// 按包名运行期解析（Bun.resolveSync），无静态 import
-		"@koishi-ce/console-app",
-		// 各 webui 插件的 devDependencies：测试期/构建期按包名加载，无静态 import
-		"@koishi-ce/loader",
-		"@koishi-ce/plugin-analytics",
-		"@koishi-ce/plugin-config",
-		"@koishi-ce/plugin-hmr",
-		"@koishi-ce/plugin-locales",
-		// console 的类型来源：源码是 `import type {} from "@cordisjs/plugin-server-proxy"`
-		// 的空类型导入（只为拉入 cordis 侧 'server.proxy' 的 Context 增强），
-		// 无具名绑定，fallow 不视作引用（原上游薄壳 @koishijs/plugin-server-proxy 同理）
-		"@cordisjs/plugin-server-proxy",
-		// 插件前端由宿主 console 构建，vue 系依赖由宿主/工作区根提供，
-		// 各插件包自身不声明（vite 经 collectWorkspaceAliases 解析）
-		"@koishijs/client",
-		"@vueuse/core",
-		"element-plus",
-		"vue",
-		"vue-router",
-		// 构建期由 client 构建脚本按路径加载（sass 预处理器），非 import 语句
-		"sass-embedded",
-		// 类型检查器：经 node_modules/@typescript/native/bin/tsc 以路径方式调用
-		"@typescript/native",
-		// 上游遗留的豁免（沿自 knip.json）
-		"@satorijs/element",
-		"pg-like",
-		"vue-i18n"
-	],
-	"rules": {
-		// 反射式/声明式公共 API：cordis Service 方法、Schema 声明、Vue 组件 props 由
-		// 下游以字符串或运行时方式消费，无内部引用不等于死代码（knip 亦未启用该类检查）
-		"unused-class-members": "off",
-		"unused-component-props": "off",
-		"unused-component-emits": "off",
-		// knip 时代即 exclude: ["duplicates"]；同名导出在多包入口属正常约定
-		"duplicate-exports": "off",
-		// 全仓循环依赖已于 2026-09 断环收官清零（含 core 的 command/context 旧债），
-		// 升为错误防回归；环检测归入 dead-code 分析，CI 的 fallow job 直接咬死环回归
-		"circular-dependencies": "error",
-		"re-export-cycle": "error"
-	}
+    // 代码库审计配置（替代原 knip.json）
+    //
+    // 与 knip 的差异：fallow 自动按 package.json 发现 workspace 包，但不支持按包覆写
+    // 配置，因此 knip 时代散落在各包的 entry / ignoreDependencies 统一收敛到这里。
+    // ignoreDependencies 只能写包名（全局生效，同时豁免 unused 与 unlisted 两类），
+    // 无法精确到单个包，所以每条都配注释说明豁免理由。
+    //
+    // 运行入口（版本在 package.json 的 fallow / fallow:full 脚本内 pin 到精确版，
+    // 不用浮动 range——fallow 迭代极快，一个月内可有十余个 minor，浮动会让
+    // dead-code 门禁的判定口径在无代码改动时漂移，审计基线数字随之不可复现，
+    // 故升级须显式改脚本内版本号并复核基线）：
+    //   bun run fallow              仅 dead-code（CI 门禁口径）
+    //   bun run fallow:full         全量（dead-code + dupes + health）
+    //   bun run fallow:full -- dead-code --trace <file>:<export>   判断某个导出能否删除
+    "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+    // 静态不可达但确实是入口的文件：tsdown 配置里显式声明的构建入口、CLI 入口、
+    // 构建脚本、发布工具，以及库对外暴露的适配层/barrel（下游深导入的载体）
+    "entry": [
+        "**/tsdown.config.ts",
+        "apps/koishi-create/src/bin.ts",
+        "apps/koishi-scripts/src/bin.ts",
+        // 官方镜像的构建前准备脚本：由 image.yml 与本地构建手动调用
+        "docker/official/prepare.ts",
+        "packages/node/cli/src/cli/index.ts",
+        "packages/node/cli/src/worker/*.ts",
+        "packages/node/core/src/context/index.ts",
+        "packages/node/loader/src/node/index.ts",
+        "packages/web/builder/src/assemble.ts",
+        "packages/web/builder/src/bin.ts",
+        "plugins/webui/config/src/shared/console-events.ts"
+    ],
+    // 运行时动态加载的代码：前端由 vite 编程式构建、插件前端由 console 宿主按名 import()
+    // 载入，静态图里没有引用边。对应 knip 时代各 webui 包的 entry: ["client/**/*.ts"]。
+    "dynamicallyLoaded": [
+        "packages/web/*/src/**",
+        "plugins/webui/*/build/**",
+        "plugins/webui/*/client/**",
+        "plugins/webui/*/src/browser/**"
+    ],
+    "ignorePatterns": [
+        // 脚手架模板：不参与本仓构建，只在生成新项目后被消费
+        "apps/koishi-scripts/src/template/**",
+        // console 类型接线文件：纯 d.ts 副作用导入（无运行时依赖），完整性由
+        // check:console-wiring 闸门对账，不属于依赖审计对象。fallow 对它的包名
+        // 副作用导入的 unlisted 判定在 CI（无 lib 产物）与本地（有 lib）口径
+        // 漂移（2026-09-25 起 CI 稳定误报 @koishi-ce/plugin-dataview），整体豁免
+        "packages/web/client/console-services.d.ts"
+    ],
+    // 插件前端用 .vue 里的 `import type X from "@koishi-ce/plugin-*/src"` 取插件
+    // 主类的类型；这条路径由宿主构建的 vite 别名解析，Node 解析器看不到
+    //
+    // 注意：源码里不要 import 各包的构建产物（如 `../lib`）。CI 的 fallow job
+    // 不跑 bun run build，干净检出下这类路径解析不到，会报 unresolved imports
+    // 并以退出码 1 挂掉门禁（本地因 lib/ 常在而感知不到）
+    "ignoreUnresolvedImports": ["@koishi-ce/plugin-*/src"],
+    // ~icons 是 unplugin-icons 在编译期生成的虚拟模块（console-builder 的
+    // icons.ts 接线），磁盘上不存在对应包，fallow 把 `~icons/k/*` 的裸名
+    // 前缀当包名报 unlisted，此处豁免
+    "ignoreDependencies": [
+        "~icons",
+        // 根 package.json 声明的 vendored 三包：插件加载链按包名运行时解析，无静态 import
+        "@koishi-ce/plugin-http",
+        "@koishi-ce/plugin-proxy-agent",
+        "@koishi-ce/plugin-server",
+        // packages/shim 四包是预编译产物，依赖仅用于下游 npm alias 解析
+        "@koishi-ce/koishi",
+        "@koishi-ce/plugin-console",
+        "@koishi-ce/client",
+        "@koishi-ce/components",
+        // 宿主 SPA：由 builder 的 locateApp() 与 console 宿主的 devMode 分支
+        // 按包名运行期解析（Bun.resolveSync），无静态 import
+        "@koishi-ce/console-app",
+        // 各 webui 插件的 devDependencies：测试期/构建期按包名加载，无静态 import
+        "@koishi-ce/loader",
+        "@koishi-ce/plugin-analytics",
+        "@koishi-ce/plugin-config",
+        "@koishi-ce/plugin-hmr",
+        "@koishi-ce/plugin-locales",
+        // console 的类型来源：源码是 `import type {} from "@cordisjs/plugin-server-proxy"`
+        // 的空类型导入（只为拉入 cordis 侧 'server.proxy' 的 Context 增强），
+        // 无具名绑定，fallow 不视作引用（原上游薄壳 @koishijs/plugin-server-proxy 同理）
+        "@cordisjs/plugin-server-proxy",
+        // 插件前端由宿主 console 构建，vue 系依赖由宿主/工作区根提供，
+        // 各插件包自身不声明（vite 经 collectWorkspaceAliases 解析）
+        "@koishijs/client",
+        "@vueuse/core",
+        "element-plus",
+        "vue",
+        "vue-router",
+        // 构建期由 client 构建脚本按路径加载（sass 预处理器），非 import 语句
+        "sass-embedded",
+        // 类型检查器：经 node_modules/@typescript/native/bin/tsc 以路径方式调用
+        "@typescript/native",
+        // 上游遗留的豁免（沿自 knip.json）
+        "@satorijs/element",
+        "pg-like",
+        "vue-i18n"
+    ],
+    "rules": {
+        // 反射式/声明式公共 API：cordis Service 方法、Schema 声明、Vue 组件 props 由
+        // 下游以字符串或运行时方式消费，无内部引用不等于死代码（knip 亦未启用该类检查）
+        "unused-class-members": "off",
+        "unused-component-props": "off",
+        "unused-component-emits": "off",
+        // knip 时代即 exclude: ["duplicates"]；同名导出在多包入口属正常约定
+        "duplicate-exports": "off",
+        // 全仓循环依赖已于 2026-09 断环收官清零（含 core 的 command/context 旧债），
+        // 升为错误防回归；环检测归入 dead-code 分析，CI 的 fallow job 直接咬死环回归
+        "circular-dependencies": "error",
+        "re-export-cycle": "error"
+    }
 }

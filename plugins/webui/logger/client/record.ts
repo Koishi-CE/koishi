@@ -15,6 +15,6 @@ type RealRecord = NonNullable<Store["logs"]>[number];
  *   接口缺索引签名就无法作为其数据源
  */
 export interface LogRecord extends RealRecord {
-	meta: RealRecord["meta"] & { paths?: string[] };
-	[key: string]: unknown;
+    meta: RealRecord["meta"] & { paths?: string[] };
+    [key: string]: unknown;
 }

@@ -10,5 +10,5 @@ import { reactive } from "vue";
  * overlay.vue——状态本体归 image-viewer 域，chat 侧经此触发打开。
  */
 export const shared = reactive({
-	overlayImage: null as HTMLImageElement | null,
+    overlayImage: null as HTMLImageElement | null,
 });

@@ -25,8 +25,8 @@ bun add @koishi-ce/plugin-config
 
 ```yaml
 plugins:
-  console: {}
-  config: {}
+    console: {}
+    config: {}
 ```
 
 ## CE 相对上游的调整
@@ -65,8 +65,8 @@ bun add @koishi-ce/plugin-config
 
 ```yaml
 plugins:
-  console: {}
-  config: {}
+    console: {}
+    config: {}
 ```
 
 ## CE adjustments

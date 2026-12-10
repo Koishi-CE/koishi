@@ -12,7 +12,11 @@
     --cm-caret: var(--k-text-dark);
     --cm-selection-bg: var(--k-color-primary-fade);
     --cm-match-bg: color-mix(in srgb, var(--k-color-primary) 35%, transparent);
-    --cm-active-line-bg: color-mix(in srgb, var(--k-text-light) 12%, transparent);
+    --cm-active-line-bg: color-mix(
+        in srgb,
+        var(--k-text-light) 12%,
+        transparent
+    );
     --cm-gutter-bg: var(--k-main-bg);
     --cm-gutter-fg: var(--k-text-light);
     --cm-tooltip-bg: var(--k-card-bg);

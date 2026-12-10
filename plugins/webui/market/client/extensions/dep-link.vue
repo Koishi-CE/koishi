@@ -15,7 +15,7 @@ import { computed } from "vue";
 import { active } from "../utils";
 
 const props = defineProps<{
-	name: string;
+    name: string;
 }>();
 
 // 与 config 插件的 resolveProvider 同规则（config/client/components/utils.ts）：
@@ -23,16 +23,14 @@ const props = defineProps<{
 // 回退查对应的 @koishi-ce/plugin-* 再分发名（故此处内联同一段逻辑，而不从
 // config 的 client 入口取值——那会把整份 config 前端打进 market 的产物）
 const provider = computed(() => {
-	const direct = store.packages?.[props.name];
-	if (direct) return direct;
-	if (!props.name.startsWith("@koishijs/plugin-")) return;
-	return store.packages?.[
-		`@koishi-ce/plugin-${props.name.slice("@koishijs/plugin-".length)}`
-	];
+    const direct = store.packages?.[props.name];
+    if (direct) return direct;
+    if (!props.name.startsWith("@koishijs/plugin-")) return;
+    return store.packages?.[
+        `@koishi-ce/plugin-${props.name.slice("@koishijs/plugin-".length)}`
+    ];
 });
 
 // 点击目标跟随解析结果：安装 / 配置流程均按真实包名工作
-const target = computed(
-	() => provider.value?.name || props.name,
-);
+const target = computed(() => provider.value?.name || props.name);
 </script>

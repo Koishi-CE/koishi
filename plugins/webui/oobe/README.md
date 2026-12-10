@@ -26,7 +26,7 @@ bun add @koishi-ce/plugin-oobe
 
 ```yaml
 plugins:
-  oobe: {}
+    oobe: {}
 ```
 
 ## 备注
@@ -62,7 +62,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  oobe: {}
+    oobe: {}
 ```
 
 ## Notes

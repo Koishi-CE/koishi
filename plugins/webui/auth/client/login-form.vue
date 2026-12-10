@@ -79,91 +79,83 @@ const showPassword = ref<boolean>(false);
 const password = ref("");
 
 onBeforeUnmount(() => {
-	password.value = "";
+    password.value = "";
 });
 
 let timestamp = 0; // 获取验证码的节流时间戳（1 秒内只允许一次）
 
 /** 发起平台账户登录：向服务端索取一次性验证码并进入第二步。 */
 async function loginWithAccount() {
-	const now = Date.now();
-	if (now < timestamp) return;
-	const { platform, userId } = shared.value;
-	if (!platform || !userId) return;
-	timestamp = now + 1000;
-	try {
-		user.value = await send(
-			"login/platform",
-			platform,
-			userId,
-		);
-	} catch (e) {
-		// catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
-		error.value =
-			e instanceof Error ? e.message : String(e);
-	}
+    const now = Date.now();
+    if (now < timestamp) return;
+    const { platform, userId } = shared.value;
+    if (!platform || !userId) return;
+    timestamp = now + 1000;
+    try {
+        user.value = await send("login/platform", platform, userId);
+    } catch (e) {
+        // catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
+        error.value = e instanceof Error ? e.message : String(e);
+    }
 }
 
 /** 用户密码登录：成功后由 store.user 的 watch 接管跳转。 */
 async function loginWithPassword() {
-	const { name } = shared.value;
-	// 与 loginWithAccount 一致：必填项为空时不发起请求
-	if (!name || !password.value) return;
-	try {
-		await postAuth("login", {
-			name,
-			password: password.value,
-		});
-		password.value = "";
-		location.reload();
-	} catch (e) {
-		// catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
-		error.value =
-			e instanceof Error ? e.message : String(e);
-	}
+    const { name } = shared.value;
+    // 与 loginWithAccount 一致：必填项为空时不发起请求
+    if (!name || !password.value) return;
+    try {
+        await postAuth("login", {
+            name,
+            password: password.value,
+        });
+        password.value = "";
+        location.reload();
+    } catch (e) {
+        // catch 变量为 unknown,按 Error 收窄取 message,其余形态转字符串
+        error.value = e instanceof Error ? e.message : String(e);
+    }
 }
 
 // 已验证的验证码通过同源 HTTP 换取 Cookie，绑定场景仍由原连接完成。
 watch(user, (challenge, _previous, onCleanup) => {
-	const ticket = challenge?.ticket;
-	if (!ticket) return;
-	const controller = new AbortController();
-	let timer: ReturnType<typeof setTimeout>;
-	onCleanup(() => {
-		controller.abort();
-		clearTimeout(timer);
-	});
-	async function claim() {
-		if (!ticket) return;
-		try {
-			const status = await postAuth(
-				"platform",
-				{ ticket },
-				controller.signal,
-			);
-			if (status === 204) return location.reload();
-			timer = setTimeout(claim, 1000);
-		} catch (cause) {
-			if (controller.signal.aborted) return;
-			user.value = undefined;
-			error.value =
-				cause instanceof Error
-					? cause.message
-					: String(cause);
-		}
-	}
-	timer = setTimeout(claim, 1000);
+    const ticket = challenge?.ticket;
+    if (!ticket) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    onCleanup(() => {
+        controller.abort();
+        clearTimeout(timer);
+    });
+    async function claim() {
+        if (!ticket) return;
+        try {
+            const status = await postAuth(
+                "platform",
+                { ticket },
+                controller.signal,
+            );
+            if (status === 204) return location.reload();
+            timer = setTimeout(claim, 1000);
+        } catch (cause) {
+            if (controller.signal.aborted) return;
+            user.value = undefined;
+            error.value =
+                cause instanceof Error ? cause.message : String(cause);
+        }
+    }
+    timer = setTimeout(claim, 1000);
 });
 
 const router = useRouter();
 
 /** 返回：绑定场景（已登录）关闭对话框，登录场景路由回退。 */
 function goBack() {
-	if (store.user) {
-		showLoginDialog.value = false;
-	} else {
-		router.back();
-	}
+    if (store.user) {
+        showLoginDialog.value = false;
+    } else {
+        router.back();
+    }
 }
 </script>
 

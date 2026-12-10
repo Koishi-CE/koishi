@@ -11,5 +11,5 @@ import { defineConfig } from "tsdown";
  * @koishi-ce/* 等）沿用根配置。
  */
 export default defineConfig({
-	entry: ["src/index.ts", "src/shared.ts"],
+    entry: ["src/index.ts", "src/shared.ts"],
 });

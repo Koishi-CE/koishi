@@ -51,8 +51,8 @@ import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
 const emit = defineEmits<{
-	(event: "close"): void;
-	(event: "confirm", removeConfig: boolean): void;
+    (event: "close"): void;
+    (event: "confirm", removeConfig: boolean): void;
 }>();
 
 // 影子 vue-tsc 对不接收返回值的 defineProps 类型参数不进 $props,须显式接收
@@ -64,10 +64,10 @@ const config = useConfig();
 const remember = ref(false);
 
 function confirm(removeConfig: boolean) {
-	if (remember.value && config.value.market) {
-		config.value.market.removeConfig = removeConfig;
-	}
-	emit("confirm", removeConfig);
+    if (remember.value && config.value.market) {
+        config.value.market.removeConfig = removeConfig;
+    }
+    emit("confirm", removeConfig);
 }
 </script>
 

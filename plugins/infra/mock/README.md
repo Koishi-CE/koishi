@@ -7,13 +7,13 @@ Koishi 的测试模拟基础设施，移植自上游 [koishijs/koishi](https://g
 ## 测试 API
 
 - **MockBot / MockAdapter**：`mock` 平台的虚拟机器人与适配器。适配器上可：
-  - `initUser(id, authority?, data?)` / `initChannel(id, assignee?, data?)` 预置用户与频道；
-  - `client(userId, channelId?)` 获取消息客户端；`session(event)` 直接构造会话；
-  - `webhook` 属性获取 HTTP 测试器。
+    - `initUser(id, authority?, data?)` / `initChannel(id, assignee?, data?)` 预置用户与频道；
+    - `client(userId, channelId?)` 获取消息客户端；`session(event)` 直接构造会话；
+    - `webhook` 属性获取 HTTP 测试器。
 - **MessageClient**：模拟一个聊天中的用户——
-  - `receive(content, count?)`：发送消息并等待机器人的回复（支持 `<quote>` 前缀引用）；
-  - `shouldReply(message, reply?)`：断言机器人对某消息的回复（字符串全等、正则或数组逐项）；
-  - `shouldNotReply(message)`：断言不回复。
+    - `receive(content, count?)`：发送消息并等待机器人的回复（支持 `<quote>` 前缀引用）；
+    - `shouldReply(message, reply?)`：断言机器人对某消息的回复（字符串全等、正则或数组逐项）；
+    - `shouldNotReply(message)`：断言不回复。
 - **Webhook**：`head` / `get` / `delete` / `post` / `put` / `patch` / `receive`，直接向 plugin-server 底层 HTTP 服务派发请求，不经过真实网络。
 
 ## 用法
@@ -49,13 +49,13 @@ Test mocking infrastructure for Koishi, ported from `plugins/mock` of the upstre
 ## Testing API
 
 - **MockBot / MockAdapter** — the virtual bot and adapter of the `mock` platform. On the adapter you can:
-  - `initUser(id, authority?, data?)` / `initChannel(id, assignee?, data?)` to preset users and channels;
-  - `client(userId, channelId?)` to obtain a message client; `session(event)` to build a session directly;
-  - use the `webhook` property as an HTTP tester.
+    - `initUser(id, authority?, data?)` / `initChannel(id, assignee?, data?)` to preset users and channels;
+    - `client(userId, channelId?)` to obtain a message client; `session(event)` to build a session directly;
+    - use the `webhook` property as an HTTP tester.
 - **MessageClient** — simulates a user in a chat:
-  - `receive(content, count?)` — send a message and collect the bot's replies (a `<quote>` prefix quotes a message);
-  - `shouldReply(message, reply?)` — assert the reply to a message (exact string, regex, or item-by-item array);
-  - `shouldNotReply(message)` — assert silence.
+    - `receive(content, count?)` — send a message and collect the bot's replies (a `<quote>` prefix quotes a message);
+    - `shouldReply(message, reply?)` — assert the reply to a message (exact string, regex, or item-by-item array);
+    - `shouldNotReply(message)` — assert silence.
 - **Webhook** — `head` / `get` / `delete` / `post` / `put` / `patch` / `receive`, dispatching requests straight into the plugin-server's underlying HTTP service, bypassing the real network.
 
 ## Usage

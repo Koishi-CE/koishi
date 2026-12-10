@@ -4,9 +4,9 @@
 
 - $description: Paramètres administrateur
   admin:
-    enabled: Activer le compte administrateur.
-    username: Nom d'utilisateur administrateur.
-    password: Mot de passe administrateur.
+      enabled: Activer le compte administrateur.
+      username: Nom d'utilisateur administrateur.
+      password: Mot de passe administrateur.
 - $description: Paramètres avancés
   authTokenExpire: Durée de validité des jetons utilisateur.
   loginTokenExpire: Durée de validité des jetons de connexion.

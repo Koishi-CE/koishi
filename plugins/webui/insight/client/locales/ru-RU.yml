@@ -3,9 +3,9 @@
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 insight:
-  title: Граф зависимостей
-  plugin: "Плагин: {0}"
-  services: "Предоставляет сервисы: {0}"
-  linkService: Сервис
-  linkInvoke: Вызов
-  linkText: "{0}: {1} → {2}"
+    title: Граф зависимостей
+    plugin: "Плагин: {0}"
+    services: "Предоставляет сервисы: {0}"
+    linkService: Сервис
+    linkInvoke: Вызов
+    linkText: "{0}: {1} → {2}"

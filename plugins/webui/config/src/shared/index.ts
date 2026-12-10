@@ -17,19 +17,19 @@ import type { ServiceProvider } from "./services.ts";
 import type { ConfigWriter } from "./writer.ts";
 
 declare module "@koishi-ce/console" {
-	namespace Console {
-		interface Services {
-			// packages 显式标注 DataService 载荷而非直接引用类：TS7 对
-			// d.ts 里 `export declare abstract class`（PackageProvider 是
-			// 全仓唯一 abstract Provider）的条件类型匹配会静默推出
-			// unknown（2026-09-25 探针实证，ServiceProvider / ConfigWriter
-			// 等非 abstract 类无此问题）。载荷实体 PackageProvider.Data
-			// 仍为单一事实源。
-			packages: DataService<Dict<PackageProvider.Data>>;
-			services: ServiceProvider;
-			config: ConfigWriter;
-		}
-	}
+    namespace Console {
+        interface Services {
+            // packages 显式标注 DataService 载荷而非直接引用类：TS7 对
+            // d.ts 里 `export declare abstract class`（PackageProvider 是
+            // 全仓唯一 abstract Provider）的条件类型匹配会静默推出
+            // unknown（2026-09-25 探针实证，ServiceProvider / ConfigWriter
+            // 等非 abstract 类无此问题）。载荷实体 PackageProvider.Data
+            // 仍为单一事实源。
+            packages: DataService<Dict<PackageProvider.Data>>;
+            services: ServiceProvider;
+            config: ConfigWriter;
+        }
+    }
 }
 
 export * from "./packages.ts";

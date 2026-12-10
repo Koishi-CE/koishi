@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: MIT
+
 # Copyright (c) 2026-present Koishi-CE contributors.
 
 # PR 说明（重构 / 性能）
@@ -27,8 +28,8 @@
 ## 4. 性能证据（性能类必填）
 
 | 指标 | 改动前 | 改动后 | 口径 |
-|---|---|---|---|
-|  |  |  |  |
+| ---- | ------ | ------ | ---- |
+|      |        |        |      |
 
 - 复现命令：
 - 环境（机型 / OS / Bun 版本）：

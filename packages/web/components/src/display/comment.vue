@@ -20,22 +20,22 @@
 import { computed } from "vue";
 
 const props = defineProps({
-	type: { type: String, default: "primary" },
-	title: { type: String, required: false },
+    type: { type: String, default: "primary" },
+    title: { type: String, required: false },
 });
 
 // 按 type 选取对应的全填充状态图标
 const icon = computed(() => {
-	switch (props.type) {
-		case "success":
-			return "check-full";
-		case "error":
-			return "times-full";
-		case "warning":
-			return "exclamation-full";
-		default:
-			return "info-full";
-	}
+    switch (props.type) {
+        case "success":
+            return "check-full";
+        case "error":
+            return "times-full";
+        case "warning":
+            return "exclamation-full";
+        default:
+            return "info-full";
+    }
 });
 </script>
 

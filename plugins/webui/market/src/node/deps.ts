@@ -4,23 +4,20 @@
 
 import { DataService } from "@koishi-ce/console";
 import type { Context, Dict } from "@koishi-ce/koishi";
-import type {
-	DependencyMetaKey,
-	RemotePackage,
-} from "@koishi-ce/registry";
+import type { DependencyMetaKey, RemotePackage } from "@koishi-ce/registry";
 
 class RegistryProvider extends DataService<
-	Dict<Dict<Pick<RemotePackage, DependencyMetaKey>>>
+    Dict<Dict<Pick<RemotePackage, DependencyMetaKey>>>
 > {
-	constructor(ctx: Context) {
-		super(ctx, "registry", {
-			authority: 4,
-		});
-	}
+    constructor(ctx: Context) {
+        super(ctx, "registry", {
+            authority: 4,
+        });
+    }
 
-	override async get() {
-		return this.ctx.installer.fullCache;
-	}
+    override async get() {
+        return this.ctx.installer.fullCache;
+    }
 }
 
 export { RegistryProvider };

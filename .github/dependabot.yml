@@ -31,65 +31,65 @@
 
 version: 2
 updates:
-  # ---- Bun workspaces（根一条覆盖全部包）----
-  - package-ecosystem: "bun"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore(deps)"
-      prefix-development: "chore(deps-dev)"
-    # 将本轮所有符合 ignore 规则的 Bun 版本更新汇总为一个 PR。
-    groups:
-      all-dependencies:
-        patterns:
-          - "*"
-    labels:
-      - "范围:工具链与构建"
-    assignees:
-      - "Oppenheymu"
-    ignore:
-      # ① cordis 生态 3.x 内洽冻结线
-      - dependency-name: "cordis"
-      - dependency-name: "minato"
-      - dependency-name: "@minatojs/*"
-      - dependency-name: "@cordisjs/*"
-      - dependency-name: "@cordiverse/*"
-      - dependency-name: "@satorijs/*"
-      - dependency-name: "cosmokit"
-      # ② 上游 koishi 生态（含全仓唯一上游名导入例外 plugin-server-proxy）
-      - dependency-name: "@koishijs/*"
-      # ③ CE 自发布包的内部互引（peer 与 workspace:* 声明面）
-      - dependency-name: "@koishi-ce/*"
-      # ④ npm: alias 形态的依赖（TS 双版本策略载体）
-      - dependency-name: "typescript"
-      - dependency-name: "@typescript/native"
-      # ⑤ Biome 2.6 暂缓：2.6 改了 CSS / YAML / Markdown 的默认格式化面
-      #    （全仓约 180 个文件需重排），且 correctness/noUnknownUnit 对 SCSS
-      #    自定义属性里的十六进制颜色误报（biomejs/biome#12332，2.6.3 仍未修）。
-      #    待上游修复后单独开迁移 PR，届时删除本条。
-      - dependency-name: "@biomejs/biome"
-      # ⑥ 全局：major 升版一律人工评估
-      #    （ignore 不作用于 security updates，安全更新仍会照常提出）
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
+    # ---- Bun workspaces（根一条覆盖全部包）----
+    - package-ecosystem: "bun"
+      directory: "/"
+      schedule:
+          interval: "weekly"
+          day: "monday"
+          time: "09:00"
+          timezone: "Asia/Shanghai"
+      open-pull-requests-limit: 5
+      commit-message:
+          prefix: "chore(deps)"
+          prefix-development: "chore(deps-dev)"
+      # 将本轮所有符合 ignore 规则的 Bun 版本更新汇总为一个 PR。
+      groups:
+          all-dependencies:
+              patterns:
+                  - "*"
+      labels:
+          - "范围:工具链与构建"
+      assignees:
+          - "Oppenheymu"
+      ignore:
+          # ① cordis 生态 3.x 内洽冻结线
+          - dependency-name: "cordis"
+          - dependency-name: "minato"
+          - dependency-name: "@minatojs/*"
+          - dependency-name: "@cordisjs/*"
+          - dependency-name: "@cordiverse/*"
+          - dependency-name: "@satorijs/*"
+          - dependency-name: "cosmokit"
+          # ② 上游 koishi 生态（含全仓唯一上游名导入例外 plugin-server-proxy）
+          - dependency-name: "@koishijs/*"
+          # ③ CE 自发布包的内部互引（peer 与 workspace:* 声明面）
+          - dependency-name: "@koishi-ce/*"
+          # ④ npm: alias 形态的依赖（TS 双版本策略载体）
+          - dependency-name: "typescript"
+          - dependency-name: "@typescript/native"
+          # ⑤ Biome 2.6 暂缓：2.6 改了 CSS / YAML / Markdown 的默认格式化面
+          #    （全仓约 180 个文件需重排），且 correctness/noUnknownUnit 对 SCSS
+          #    自定义属性里的十六进制颜色误报（biomejs/biome#12332，2.6.3 仍未修）。
+          #    待上游修复后单独开迁移 PR，届时删除本条。
+          - dependency-name: "@biomejs/biome"
+          # ⑥ 全局：major 升版一律人工评估
+          #    （ignore 不作用于 security updates，安全更新仍会照常提出）
+          - dependency-name: "*"
+            update-types: ["version-update:semver-major"]
 
-  # ---- GitHub Actions ----
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-      timezone: "Asia/Shanghai"
-    open-pull-requests-limit: 3
-    commit-message:
-      prefix: "ci(deps)"
-    labels:
-      - "范围:工具链与构建"
-    assignees:
-      - "Oppenheymu"
+    # ---- GitHub Actions ----
+    - package-ecosystem: "github-actions"
+      directory: "/"
+      schedule:
+          interval: "weekly"
+          day: "monday"
+          time: "09:00"
+          timezone: "Asia/Shanghai"
+      open-pull-requests-limit: 3
+      commit-message:
+          prefix: "ci(deps)"
+      labels:
+          - "范围:工具链与构建"
+      assignees:
+          - "Oppenheymu"

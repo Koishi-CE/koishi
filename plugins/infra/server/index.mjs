@@ -10,13 +10,13 @@ import Server from "@cordisjs/plugin-server";
 // （快照不能经 ctx.extend 的 meta 赋值——那会触发服务名 set 校验，须 defineProperty。）
 // 上游修复后可移除（与 core 对 satori Bot.prototype.dispose 的补丁同款根因）。
 export default class ServerWithLoggerGuard extends Server {
-	constructor(ctx, config) {
-		const shadow = ctx.extend({});
-		Object.defineProperty(shadow, "logger", {
-			value: ctx.logger,
-		});
-		super(shadow, config);
-	}
+    constructor(ctx, config) {
+        const shadow = ctx.extend({});
+        Object.defineProperty(shadow, "logger", {
+            value: ctx.logger,
+        });
+        super(shadow, config);
+    }
 }
 
 export * from "@cordisjs/plugin-server";

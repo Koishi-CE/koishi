@@ -39,20 +39,9 @@
  * 统一渲染；标题与页签位置留有具名插槽（title / tabs）供其它插件
  * 定制（如市场页签）。支持关键词过滤与外部 filter 注入。
  */
-import {
-	router,
-	send,
-	store,
-	useI18nText,
-} from "@koishi-ce/client";
+import { router, send, store, useI18nText } from "@koishi-ce/client";
 import type { PackageProvider } from "@koishi-ce/plugin-config";
-import {
-	computed,
-	inject,
-	nextTick,
-	ref,
-	watch,
-} from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { dialogSelect } from "./utils";
 
@@ -65,26 +54,22 @@ const input = ref();
 // 外部可通过 provide("plugin-select-filter") 注入自定义过滤逻辑,
 // 默认不做额外过滤
 const filter = inject(
-	"plugin-select-filter",
-	// 参数为保持过滤器签名位置而下划线化（下方 filter(data) 按单参调用）
-	(_data: PackageProvider.Data) => true,
+    "plugin-select-filter",
+    // 参数为保持过滤器签名位置而下划线化（下方 filter(data) 按单参调用）
+    (_data: PackageProvider.Data) => true,
 );
 
 /** 可选插件列表：排除全局设置条目，并应用关键词与注入的过滤器。 */
 const packages = computed(() =>
-	Object.values(store.packages ?? {}).filter(
-		({ name, shortname }) => {
-			const data = name
-				? store.packages?.[name]
-				: undefined;
-			return (
-				!!name &&
-				shortname.includes(keyword.value.toLowerCase()) &&
-				!!data &&
-				filter(data)
-			);
-		},
-	),
+    Object.values(store.packages ?? {}).filter(({ name, shortname }) => {
+        const data = name ? store.packages?.[name] : undefined;
+        return (
+            !!name &&
+            shortname.includes(keyword.value.toLowerCase()) &&
+            !!data &&
+            filter(data)
+        );
+    }),
 );
 
 /**
@@ -93,38 +78,33 @@ const packages = computed(() =>
  * @param shortname 插件短名
  */
 function configure(shortname: string) {
-	// 列表项只在弹窗打开时可点,target 恒非空;防御空值直接跳过
-	const target = dialogSelect.value;
-	if (!target) return;
-	const path = target.path;
-	const ident = Math.random().toString(36).slice(2, 8);
-	dialogSelect.value = undefined;
-	keyword.value = "";
-	// workspace 源码包可能未被 Bun 链入 node_modules（只按需链接被依赖
-	// 的包），短名解析会失败——带 paths 标注的包以相对路径键启用，
-	// 与 loader 的相对路径解析对齐
-	const data = Object.values(store.packages ?? {}).find(
-		(data) => data.shortname === shortname,
-	);
-	const prefix = data?.paths?.[0] ?? shortname;
-	void send(
-		"manager/unload",
-		path,
-		`${prefix}:${ident}`,
-		{},
-	);
-	router.push(`/plugins/${ident}`);
+    // 列表项只在弹窗打开时可点,target 恒非空;防御空值直接跳过
+    const target = dialogSelect.value;
+    if (!target) return;
+    const path = target.path;
+    const ident = Math.random().toString(36).slice(2, 8);
+    dialogSelect.value = undefined;
+    keyword.value = "";
+    // workspace 源码包可能未被 Bun 链入 node_modules（只按需链接被依赖
+    // 的包），短名解析会失败——带 paths 标注的包以相对路径键启用，
+    // 与 loader 的相对路径解析对齐
+    const data = Object.values(store.packages ?? {}).find(
+        (data) => data.shortname === shortname,
+    );
+    const prefix = data?.paths?.[0] ?? shortname;
+    void send("manager/unload", path, `${prefix}:${ident}`, {});
+    router.push(`/plugins/${ident}`);
 }
 
 // 弹窗打开后自动聚焦搜索框
 watch(
-	dialogSelect,
-	async (value) => {
-		if (!value) return;
-		await nextTick();
-		await input.value?.focus();
-	},
-	{ flush: "post" },
+    dialogSelect,
+    async (value) => {
+        if (!value) return;
+        await nextTick();
+        await input.value?.focus();
+    },
+    { flush: "post" },
 );
 </script>
 

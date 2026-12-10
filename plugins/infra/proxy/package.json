@@ -1,61 +1,61 @@
 {
-	"name": "@koishi-ce/plugin-proxy-agent",
-	"description": "Proxy agent support for Koishi",
-	"version": "1.0.2",
-	"type": "module",
-	"exports": {
-		".": {
-			"types": "./index.d.ts",
-			"default": "./index.mjs"
-		},
-		"./package.json": "./package.json"
-	},
-	"files": [
-		"index.mjs",
-		"index.d.ts"
-	],
-	"contributors": [
-		"Shigma <shigma10826@gmail.com>",
-		"Oppenheymu <oppenheymu@gmail.com>"
-	],
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Koishi-CE/koishi.git",
-		"directory": "plugins/infra/proxy"
-	},
-	"bugs": {
-		"url": "https://github.com/Koishi-CE/koishi/issues"
-	},
-	"homepage": "https://github.com/Koishi-CE/koishi/tree/main/plugins/infra/proxy",
-	"keywords": [
-		"http",
-		"client",
-		"undici",
-		"fetch",
-		"axios",
-		"socks",
-		"https",
-		"proxy",
-		"agent",
-		"request",
-		"cordis",
-		"plugin"
-	],
-	"koishi": {
-		"description": {
-			"en": "Proxy agent support for Koishi",
-			"zh": "请求代理支持"
-		}
-	},
-	"peerDependencies": {
-		"@koishi-ce/koishi": "^1.0.0"
-	},
-	"devDependencies": {
-		"cordis": "catalog:",
-		"@koishi-ce/koishi": "workspace:*"
-	},
-	"dependencies": {
-		"@cordisjs/plugin-proxy-agent": "^0.3.3"
-	}
+    "name": "@koishi-ce/plugin-proxy-agent",
+    "description": "Proxy agent support for Koishi",
+    "version": "1.0.2",
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts",
+            "default": "./index.mjs"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "index.mjs",
+        "index.d.ts"
+    ],
+    "contributors": [
+        "Shigma <shigma10826@gmail.com>",
+        "Oppenheymu <oppenheymu@gmail.com>"
+    ],
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Koishi-CE/koishi.git",
+        "directory": "plugins/infra/proxy"
+    },
+    "bugs": {
+        "url": "https://github.com/Koishi-CE/koishi/issues"
+    },
+    "homepage": "https://github.com/Koishi-CE/koishi/tree/main/plugins/infra/proxy",
+    "keywords": [
+        "http",
+        "client",
+        "undici",
+        "fetch",
+        "axios",
+        "socks",
+        "https",
+        "proxy",
+        "agent",
+        "request",
+        "cordis",
+        "plugin"
+    ],
+    "koishi": {
+        "description": {
+            "en": "Proxy agent support for Koishi",
+            "zh": "请求代理支持"
+        }
+    },
+    "peerDependencies": {
+        "@koishi-ce/koishi": "^1.0.0"
+    },
+    "devDependencies": {
+        "cordis": "catalog:",
+        "@koishi-ce/koishi": "workspace:*"
+    },
+    "dependencies": {
+        "@cordisjs/plugin-proxy-agent": "^0.3.3"
+    }
 }

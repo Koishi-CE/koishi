@@ -10,12 +10,12 @@ Koishi 的服务器与路由服务，提供 `ctx.server`。本包是 [@cordisjs/
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `host` | string | - | 监听地址 |
-| `port` | number | - | 监听端口 |
-| `maxPort` | number | - | 端口被占时向后尝试的上限 |
-| `selfUrl` | string | - | 公网地址，用于拼接对外的完整 URL |
+| 字段      | 类型   | 默认值 | 说明                             |
+| --------- | ------ | ------ | -------------------------------- |
+| `host`    | string | -      | 监听地址                         |
+| `port`    | number | -      | 监听端口                         |
+| `maxPort` | number | -      | 端口被占时向后尝试的上限         |
+| `selfUrl` | string | -      | 公网地址，用于拼接对外的完整 URL |
 
 ## 用法
 
@@ -25,14 +25,14 @@ bun add @koishi-ce/plugin-server
 
 ```yaml
 plugins:
-  server:
-    port: 5140
-    maxPort: 5149
+    server:
+        port: 5140
+        maxPort: 5149
 ```
 
 ```ts
 export function apply(ctx) {
-  ctx.server.get("/hello", () => "world");
+    ctx.server.get("/hello", () => "world");
 }
 ```
 
@@ -54,12 +54,12 @@ The server and router service for Koishi, providing `ctx.server`. This package i
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `host` | string | - | Listen address |
-| `port` | number | - | Listen port |
-| `maxPort` | number | - | Upper bound when trying subsequent ports |
-| `selfUrl` | string | - | Public URL used to build external links |
+| Field     | Type   | Default | Description                              |
+| --------- | ------ | ------- | ---------------------------------------- |
+| `host`    | string | -       | Listen address                           |
+| `port`    | number | -       | Listen port                              |
+| `maxPort` | number | -       | Upper bound when trying subsequent ports |
+| `selfUrl` | string | -       | Public URL used to build external links  |
 
 ## Usage
 
@@ -69,14 +69,14 @@ bun add @koishi-ce/plugin-server
 
 ```yaml
 plugins:
-  server:
-    port: 5140
-    maxPort: 5149
+    server:
+        port: 5140
+        maxPort: 5149
 ```
 
 ```ts
 export function apply(ctx) {
-  ctx.server.get("/hello", () => "world");
+    ctx.server.get("/hello", () => "world");
 }
 ```
 

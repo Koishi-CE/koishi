@@ -9,230 +9,230 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-    inputs:
-      skip-version:
-        description: 跳过 Version PR 判定，直接构建并发布当前 main 的版本（补发用）
-        type: boolean
-        default: false
+    push:
+        branches: [main]
+    workflow_dispatch:
+        inputs:
+            skip-version:
+                description: 跳过 Version PR 判定，直接构建并发布当前 main 的版本（补发用）
+                type: boolean
+                default: false
 
 concurrency:
-  group: release
-  cancel-in-progress: false
+    group: release
+    cancel-in-progress: false
 
 permissions:
-  contents: read
+    contents: read
 
 jobs:
-  prepare:
-    name: prepare（Version PR / 构建测试）
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: write
-      pull-requests: write
-    outputs:
-      should_publish: ${{ steps.plan.outputs.should_publish }}
-      commit: ${{ steps.plan.outputs.commit }}
-      milestone: ${{ steps.plan.outputs.milestone }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install
+    prepare:
+        name: prepare（Version PR / 构建测试）
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        permissions:
+            contents: write
+            pull-requests: write
+        outputs:
+            should_publish: ${{ steps.plan.outputs.should_publish }}
+            commit: ${{ steps.plan.outputs.commit }}
+            milestone: ${{ steps.plan.outputs.milestone }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - uses: oven-sh/setup-bun@v2
+            - run: bun install
 
-      - id: mode
-        name: 判定运行模式
-        run: |
-          if [ "${{ inputs.skip-version }}" = "true" ]; then
-            echo "action=publish" >> "$GITHUB_OUTPUT"
-            echo "::notice::skip-version：跳过版本判定，直接构建并发布当前提交"
-            exit 0
-          fi
-          pending=$(find .changeset -maxdepth 1 -name '*.md' ! -iname 'readme.md' | head -n1 || true)
-          if [ -n "$pending" ]; then
-            echo "action=version-pr" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          deleted=$(git diff-tree --no-commit-id --name-status -r HEAD -- .changeset/ | grep -iE '^D[[:space:]]+\.changeset/.+\.md$' | grep -ivE 'readme\.md$' | head -n1 || true)
-          if [ -n "$deleted" ]; then
-            echo "action=publish" >> "$GITHUB_OUTPUT"
-          else
-            echo "action=noop" >> "$GITHUB_OUTPUT"
-            echo "::notice::无 pending changeset 且非 Version Packages 合并，跳过"
-          fi
+            - id: mode
+              name: 判定运行模式
+              run: |
+                  if [ "${{ inputs.skip-version }}" = "true" ]; then
+                    echo "action=publish" >> "$GITHUB_OUTPUT"
+                    echo "::notice::skip-version：跳过版本判定，直接构建并发布当前提交"
+                    exit 0
+                  fi
+                  pending=$(find .changeset -maxdepth 1 -name '*.md' ! -iname 'readme.md' | head -n1 || true)
+                  if [ -n "$pending" ]; then
+                    echo "action=version-pr" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                  deleted=$(git diff-tree --no-commit-id --name-status -r HEAD -- .changeset/ | grep -iE '^D[[:space:]]+\.changeset/.+\.md$' | grep -ivE 'readme\.md$' | head -n1 || true)
+                  if [ -n "$deleted" ]; then
+                    echo "action=publish" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "action=noop" >> "$GITHUB_OUTPUT"
+                    echo "::notice::无 pending changeset 且非 Version Packages 合并，跳过"
+                  fi
 
-      - if: steps.mode.outputs.action == 'version-pr'
-        name: 创建或更新 Version Packages PR
-        uses: changesets/action@v1
-        with:
-          version: bun run release version
-          commit: "chore(release): 消费 changeset，升版本并更新 CHANGELOG"
-          title: "chore(release): Version Packages"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            - if: steps.mode.outputs.action == 'version-pr'
+              name: 创建或更新 Version Packages PR
+              uses: changesets/action@v1
+              with:
+                  version: bun run release version
+                  commit: "chore(release): 消费 changeset，升版本并更新 CHANGELOG"
+                  title: "chore(release): Version Packages"
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - id: plan
-        name: 生成发布元数据
-        run: |
-          if [ "${{ steps.mode.outputs.action }}" != "publish" ]; then
-            echo "should_publish=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "should_publish=true" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            - id: plan
+              name: 生成发布元数据
+              run: |
+                  if [ "${{ steps.mode.outputs.action }}" != "publish" ]; then
+                    echo "should_publish=false" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                  echo "should_publish=true" >> "$GITHUB_OUTPUT"
+                  echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-          core=$(node -p "require('./packages/node/core/package.json').version")
-          line=$(echo "$core" | cut -d. -f1,2)
-          if git rev-parse -q --verify "refs/tags/milestone/${line}" > /dev/null; then
-            echo "::notice::里程碑 milestone/${line} 已存在，本次不建里程碑"
-          elif [ -n "$(git tag -l "v${line}.*" | head -n1)" ]; then
-            echo "::notice::里程碑 milestone/${line} 由历史 v${line}.x tag 代表，不补建"
-          else
-            echo "milestone=${line}" >> "$GITHUB_OUTPUT"
-            echo "::notice::发布成功后将创建里程碑 milestone/${line} 并建 draft Release"
-          fi
+                  core=$(node -p "require('./packages/node/core/package.json').version")
+                  line=$(echo "$core" | cut -d. -f1,2)
+                  if git rev-parse -q --verify "refs/tags/milestone/${line}" > /dev/null; then
+                    echo "::notice::里程碑 milestone/${line} 已存在，本次不建里程碑"
+                  elif [ -n "$(git tag -l "v${line}.*" | head -n1)" ]; then
+                    echo "::notice::里程碑 milestone/${line} 由历史 v${line}.x tag 代表，不补建"
+                  else
+                    echo "milestone=${line}" >> "$GITHUB_OUTPUT"
+                    echo "::notice::发布成功后将创建里程碑 milestone/${line} 并建 draft Release"
+                  fi
 
-      - if: steps.plan.outputs.should_publish == 'true'
-        run: bun run release build
+            - if: steps.plan.outputs.should_publish == 'true'
+              run: bun run release build
 
-      - if: steps.plan.outputs.should_publish == 'true'
-        name: 发布前测试
-        run: bun run release test
+            - if: steps.plan.outputs.should_publish == 'true'
+              name: 发布前测试
+              run: bun run release test
 
-      - if: steps.plan.outputs.should_publish == 'true' && steps.plan.outputs.milestone != ''
-        name: 生成里程碑正文骨架
-        run: bun run release notes > "$RUNNER_TEMP/release-notes.md"
+            - if: steps.plan.outputs.should_publish == 'true' && steps.plan.outputs.milestone != ''
+              name: 生成里程碑正文骨架
+              run: bun run release notes > "$RUNNER_TEMP/release-notes.md"
 
-      - if: steps.plan.outputs.should_publish == 'true' && steps.plan.outputs.milestone != ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-notes
-          path: ${{ runner.temp }}/release-notes.md
-          retention-days: 30
+            - if: steps.plan.outputs.should_publish == 'true' && steps.plan.outputs.milestone != ''
+              uses: actions/upload-artifact@v7
+              with:
+                  name: release-notes
+                  path: ${{ runner.temp }}/release-notes.md
+                  retention-days: 30
 
-      - if: steps.plan.outputs.should_publish == 'true'
-        name: 打包工作区
-        run: tar --exclude=./node_modules --exclude=./.git -czf "$RUNNER_TEMP/release-workspace.tgz" .
+            - if: steps.plan.outputs.should_publish == 'true'
+              name: 打包工作区
+              run: tar --exclude=./node_modules --exclude=./.git -czf "$RUNNER_TEMP/release-workspace.tgz" .
 
-      - if: steps.plan.outputs.should_publish == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: release-workspace
-          path: ${{ runner.temp }}/release-workspace.tgz
-          retention-days: 30
+            - if: steps.plan.outputs.should_publish == 'true'
+              uses: actions/upload-artifact@v7
+              with:
+                  name: release-workspace
+                  path: ${{ runner.temp }}/release-workspace.tgz
+                  retention-days: 30
 
-  publish:
-    name: publish（OIDC 发包，需 environment 审批）
-    needs: prepare
-    if: needs.prepare.outputs.should_publish == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment:
-      name: release
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: oven-sh/setup-bun@v2
-      # OIDC 发布需 npm >= 11.5.1；安装至用户目录避免 /usr/local EACCES
-      - name: 升级 npm（OIDC 支持）
-        run: |
-          npm install -g npm@11 --prefix "$HOME/.npm-global"
-          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
-      - name: 确认 npm 版本
-        run: npm --version
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-workspace
-          path: ${{ runner.temp }}
-      - name: 解包到工作区
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE"
-          tar -xzf "$RUNNER_TEMP/release-workspace.tgz" -C "$GITHUB_WORKSPACE"
-      # NPM_CONFIG_LOGLEVEL=verbose 用于暴露 OIDC token 交换失败的真实原因
-      - name: 逐包发布
-        working-directory: ${{ github.workspace }}
-        env:
-          NPM_CONFIG_LOGLEVEL: verbose
-        run: bun run release publish
+    publish:
+        name: publish（OIDC 发包，需 environment 审批）
+        needs: prepare
+        if: needs.prepare.outputs.should_publish == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        environment:
+            name: release
+        permissions:
+            contents: read
+            id-token: write
+        steps:
+            - uses: oven-sh/setup-bun@v2
+            # OIDC 发布需 npm >= 11.5.1；安装至用户目录避免 /usr/local EACCES
+            - name: 升级 npm（OIDC 支持）
+              run: |
+                  npm install -g npm@11 --prefix "$HOME/.npm-global"
+                  echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+            - name: 确认 npm 版本
+              run: npm --version
+            - uses: actions/download-artifact@v8
+              with:
+                  name: release-workspace
+                  path: ${{ runner.temp }}
+            - name: 解包到工作区
+              run: |
+                  mkdir -p "$GITHUB_WORKSPACE"
+                  tar -xzf "$RUNNER_TEMP/release-workspace.tgz" -C "$GITHUB_WORKSPACE"
+            # NPM_CONFIG_LOGLEVEL=verbose 用于暴露 OIDC token 交换失败的真实原因
+            - name: 逐包发布
+              working-directory: ${{ github.workspace }}
+              env:
+                  NPM_CONFIG_LOGLEVEL: verbose
+              run: bun run release publish
 
-  tag:
-    name: tag（批次 tag + 里程碑）
-    needs: [prepare, publish]
-    if: needs.publish.result == 'success' && needs.prepare.outputs.commit != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - name: 打批次 tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: |
-          iso=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${COMMIT}" --jq '.commit.committer.date')
-          day=$(TZ=Asia/Shanghai date -d "$iso" +%Y.%m.%d)
-          refs=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/release/${day}-" 2>/dev/null || echo '[]')
-          if [ -z "$refs" ]; then refs='[]'; fi
-          same=$(echo "$refs" | jq -r --arg c "$COMMIT" '[.[] | select(.object.sha == $c)] | length')
-          if [ "$same" -gt 0 ]; then
-            echo "::warning::提交 ${COMMIT} 已有批次 tag，跳过"
-            exit 0
-          fi
-          seq=$(echo "$refs" | jq -r '[.[] | .ref | capture("-(?<n>[0-9]+)$").n | tonumber] | (max // 0) + 1')
-          tag="release/${day}-${seq}"
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
-            -f ref="refs/tags/${tag}" \
-            -f sha="$COMMIT" > /dev/null
-          echo "::notice::已创建批次 tag ${tag} → ${COMMIT}"
+    tag:
+        name: tag（批次 tag + 里程碑）
+        needs: [prepare, publish]
+        if: needs.publish.result == 'success' && needs.prepare.outputs.commit != ''
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+        steps:
+            - name: 打批次 tag
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  COMMIT: ${{ needs.prepare.outputs.commit }}
+              run: |
+                  iso=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${COMMIT}" --jq '.commit.committer.date')
+                  day=$(TZ=Asia/Shanghai date -d "$iso" +%Y.%m.%d)
+                  refs=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/git/matching-refs/tags/release/${day}-" 2>/dev/null || echo '[]')
+                  if [ -z "$refs" ]; then refs='[]'; fi
+                  same=$(echo "$refs" | jq -r --arg c "$COMMIT" '[.[] | select(.object.sha == $c)] | length')
+                  if [ "$same" -gt 0 ]; then
+                    echo "::warning::提交 ${COMMIT} 已有批次 tag，跳过"
+                    exit 0
+                  fi
+                  seq=$(echo "$refs" | jq -r '[.[] | .ref | capture("-(?<n>[0-9]+)$").n | tonumber] | (max // 0) + 1')
+                  tag="release/${day}-${seq}"
+                  gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+                    -f ref="refs/tags/${tag}" \
+                    -f sha="$COMMIT" > /dev/null
+                  echo "::notice::已创建批次 tag ${tag} → ${COMMIT}"
 
-      - if: needs.prepare.outputs.milestone != ''
-        uses: actions/download-artifact@v8
-        with:
-          name: release-notes
-          path: ${{ runner.temp }}/release-notes
+            - if: needs.prepare.outputs.milestone != ''
+              uses: actions/download-artifact@v8
+              with:
+                  name: release-notes
+                  path: ${{ runner.temp }}/release-notes
 
-      - if: needs.prepare.outputs.milestone != ''
-        name: 打里程碑 tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COMMIT: ${{ needs.prepare.outputs.commit }}
-          MILESTONE: ${{ needs.prepare.outputs.milestone }}
-        run: |
-          tag="milestone/${MILESTONE}"
-          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" > /dev/null 2>&1; then
-            echo "::warning::里程碑 ${tag} 已存在，跳过创建"
-            exit 0
-          fi
-          object=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/git/tags" \
-            -f tag="$tag" \
-            -f message="Koishi-CE ${tag}（core ${MILESTONE}.x 兼容线里程碑）" \
-            -f object="$COMMIT" \
-            -f type=commit \
-            --jq .sha)
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
-            -f ref="refs/tags/${tag}" \
-            -f sha="$object" > /dev/null
-          echo "::notice::已创建里程碑 tag ${tag} → ${COMMIT}"
+            - if: needs.prepare.outputs.milestone != ''
+              name: 打里程碑 tag
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  COMMIT: ${{ needs.prepare.outputs.commit }}
+                  MILESTONE: ${{ needs.prepare.outputs.milestone }}
+              run: |
+                  tag="milestone/${MILESTONE}"
+                  if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${tag}" > /dev/null 2>&1; then
+                    echo "::warning::里程碑 ${tag} 已存在，跳过创建"
+                    exit 0
+                  fi
+                  object=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/git/tags" \
+                    -f tag="$tag" \
+                    -f message="Koishi-CE ${tag}（core ${MILESTONE}.x 兼容线里程碑）" \
+                    -f object="$COMMIT" \
+                    -f type=commit \
+                    --jq .sha)
+                  gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+                    -f ref="refs/tags/${tag}" \
+                    -f sha="$object" > /dev/null
+                  echo "::notice::已创建里程碑 tag ${tag} → ${COMMIT}"
 
-      - if: needs.prepare.outputs.milestone != ''
-        name: 建里程碑 draft Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MILESTONE: ${{ needs.prepare.outputs.milestone }}
-        run: |
-          tag="milestone/${MILESTONE}"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            echo "::warning::Release ${tag} 已存在，跳过创建"
-            exit 0
-          fi
-          gh release create "$tag" \
-            --verify-tag \
-            --draft \
-            --title "Koishi-CE ${MILESTONE} 线里程碑" \
-            --notes-file "$RUNNER_TEMP/release-notes/release-notes.md"
-          echo "::notice::draft Release ${tag} 已创建：改写正文后发布即可"
+            - if: needs.prepare.outputs.milestone != ''
+              name: 建里程碑 draft Release
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  MILESTONE: ${{ needs.prepare.outputs.milestone }}
+              run: |
+                  tag="milestone/${MILESTONE}"
+                  if gh release view "$tag" > /dev/null 2>&1; then
+                    echo "::warning::Release ${tag} 已存在，跳过创建"
+                    exit 0
+                  fi
+                  gh release create "$tag" \
+                    --verify-tag \
+                    --draft \
+                    --title "Koishi-CE ${MILESTONE} 线里程碑" \
+                    --notes-file "$RUNNER_TEMP/release-notes/release-notes.md"
+                  echo "::notice::draft Release ${tag} 已创建：改写正文后发布即可"

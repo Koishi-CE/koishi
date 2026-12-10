@@ -14,30 +14,23 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 /** npm 官方源：探测不到本机配置时的最终回落。 */
-export const NPM_OFFICIAL_REGISTRY =
-	"https://registry.npmjs.org/";
+export const NPM_OFFICIAL_REGISTRY = "https://registry.npmjs.org/";
 
 /**
  * 从单个 .npmrc 文件提取 registry 配置项（非注释、非 scoped 的 registry= 行）。
  * 文件不存在或未配置时返回 undefined，读文件异常一律静默吞掉。
  */
-export function readNpmrcRegistry(
-	file: string,
-): string | undefined {
-	try {
-		for (const line of readFileSync(file, "utf8").split(
-			/\r?\n/,
-		)) {
-			const matched = /^\s*registry\s*=\s*(\S+)\s*$/.exec(
-				line,
-			);
-			const value = matched?.[1];
-			if (value) return value;
-		}
-	} catch {
-		// registry 探测不允许打断主流程，任何读取失败都视为未配置
-	}
-	return undefined;
+export function readNpmrcRegistry(file: string): string | undefined {
+    try {
+        for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+            const matched = /^\s*registry\s*=\s*(\S+)\s*$/.exec(line);
+            const value = matched?.[1];
+            if (value) return value;
+        }
+    } catch {
+        // registry 探测不允许打断主流程，任何读取失败都视为未配置
+    }
+    return undefined;
 }
 
 /**
@@ -46,21 +39,21 @@ export function readNpmrcRegistry(
  * 决定回落源（通常回落 {@link NPM_OFFICIAL_REGISTRY}）。
  */
 export function getLocalRegistry(
-	cwd: string = process.cwd(),
-	userHome: string = homedir(),
+    cwd: string = process.cwd(),
+    userHome: string = homedir(),
 ): string | undefined {
-	const candidates = [
-		process.env["npm_config_registry"],
-		readNpmrcRegistry(join(cwd, ".npmrc")),
-		readNpmrcRegistry(join(userHome, ".npmrc")),
-	];
-	for (const candidate of candidates) {
-		if (
-			candidate?.startsWith("https://") ||
-			candidate?.startsWith("http://")
-		) {
-			return candidate;
-		}
-	}
-	return undefined;
+    const candidates = [
+        process.env["npm_config_registry"],
+        readNpmrcRegistry(join(cwd, ".npmrc")),
+        readNpmrcRegistry(join(userHome, ".npmrc")),
+    ];
+    for (const candidate of candidates) {
+        if (
+            candidate?.startsWith("https://") ||
+            candidate?.startsWith("http://")
+        ) {
+            return candidate;
+        }
+    }
+    return undefined;
 }

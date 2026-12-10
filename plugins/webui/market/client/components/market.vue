@@ -67,22 +67,10 @@
 </template>
 
 <script setup lang="ts">
-import {
-	global,
-	router,
-	send,
-	store,
-	useConfig,
-} from "@koishi-ce/client";
+import { global, router, send, store, useConfig } from "@koishi-ce/client";
 import type { SearchObject } from "@koishi-ce/registry";
 import { onKeyStroke, useTimeoutFn } from "@vueuse/core";
-import {
-	computed,
-	provide,
-	ref,
-	useTemplateRef,
-	watch,
-} from "vue";
+import { computed, provide, ref, useTemplateRef, watch } from "vue";
 import MarketFilter from "../market/filter.vue";
 import MarketList from "../market/list.vue";
 import MarketSearch from "../market/search.vue";
@@ -91,129 +79,115 @@ import { getSorted, kConfig } from "../vendor";
 import { showConfirm } from "./utils";
 
 function installed(data: SearchObject) {
-	if (store.packages) {
-		return !!store.packages[data.package.name];
-	} else {
-		return !!store.dependencies?.[data.package.name];
-	}
+    if (store.packages) {
+        return !!store.packages[data.package.name];
+    } else {
+        return !!store.dependencies?.[data.package.name];
+    }
 }
 
 // exactOptionalPropertyTypes：installed 为 undefined 时直接省略该键
 provide(kConfig, global.static ? {} : { installed });
 
 const root = ref();
-const search =
-	useTemplateRef<InstanceType<typeof MarketSearch>>(
-		"search",
-	);
+const search = useTemplateRef<InstanceType<typeof MarketSearch>>("search");
 const config = useConfig();
 const hasPendingChanges = computed(
-	() =>
-		!global.static &&
-		Object.keys(config.value.market.override ?? {}).length >
-			0,
+    () =>
+        !global.static &&
+        Object.keys(config.value.market.override ?? {}).length > 0,
 );
 
 const words = ref<string[]>([""]);
 
-const prompt = computed(() =>
-	words.value.filter((w) => w).join(" "),
-);
+const prompt = computed(() => words.value.filter((w) => w).join(" "));
 
-const data = computed(() =>
-	Object.values(store.market?.data || {}),
-);
+const data = computed(() => Object.values(store.market?.data || {}));
 
 onKeyStroke("k", (event) => {
-	if (!event.ctrlKey && !event.metaKey) return;
-	if (
-		router.currentRoute.value.path !== "/market" ||
-		!search.value
-	)
-		return;
-	event.preventDefault();
-	search.value.focus();
+    if (!event.ctrlKey && !event.metaKey) return;
+    if (router.currentRoute.value.path !== "/market" || !search.value) return;
+    event.preventDefault();
+    search.value.focus();
 });
 
 // 加载超 8 秒仍未就绪时给出慢加载提示，避免无限转圈无反馈
 const slow = ref(false);
-const { start: startSlowTimer, stop: stopSlowTimer } =
-	useTimeoutFn(() => (slow.value = true), 8000, {
-		immediate: false,
-	});
+const { start: startSlowTimer, stop: stopSlowTimer } = useTimeoutFn(
+    () => (slow.value = true),
+    8000,
+    {
+        immediate: false,
+    },
+);
 watch(
-	() => store.market,
-	(value) => {
-		stopSlowTimer();
-		slow.value = false;
-		if (!value) startSlowTimer();
-	},
-	{ immediate: true },
+    () => store.market,
+    (value) => {
+        stopSlowTimer();
+        slow.value = false;
+        if (!value) startSlowTimer();
+    },
+    { immediate: true },
 );
 
 watch(
-	router.currentRoute,
-	(value) => {
-		if (value.path !== "/market") return;
-		const { keyword } = value.query;
-		if (keyword === prompt.value) return;
-		// query 中重复的 keyword 参数会是 (string | null)[]，滤掉 null 保留空串
-		words.value = Array.isArray(keyword)
-			? keyword.filter((w): w is string => w !== null)
-			: (keyword || "").split(" ");
-		words.value = words.value.map((w) => w.toLowerCase());
-		if (words.value[words.value.length - 1])
-			words.value.push("");
-	},
-	{ immediate: true, deep: true },
+    router.currentRoute,
+    (value) => {
+        if (value.path !== "/market") return;
+        const { keyword } = value.query;
+        if (keyword === prompt.value) return;
+        // query 中重复的 keyword 参数会是 (string | null)[]，滤掉 null 保留空串
+        words.value = Array.isArray(keyword)
+            ? keyword.filter((w): w is string => w !== null)
+            : (keyword || "").split(" ");
+        words.value = words.value.map((w) => w.toLowerCase());
+        if (words.value[words.value.length - 1]) words.value.push("");
+    },
+    { immediate: true, deep: true },
 );
 
 watch(
-	prompt,
-	(value) => {
-		if (router.currentRoute.value.path !== "/market")
-			return;
-		const { keyword: _, ...rest } =
-			router.currentRoute.value.query;
-		if (value) {
-			router.replace({
-				query: { keyword: value, ...rest },
-			});
-		} else {
-			router.replace({ query: rest });
-		}
-	},
-	{ deep: true },
+    prompt,
+    (value) => {
+        if (router.currentRoute.value.path !== "/market") return;
+        const { keyword: _, ...rest } = router.currentRoute.value.query;
+        if (value) {
+            router.replace({
+                query: { keyword: value, ...rest },
+            });
+        } else {
+            router.replace({ query: rest });
+        }
+    },
+    { deep: true },
 );
 
 function getType(data: SearchObject) {
-	if (global.static) return "primary";
-	const version =
-		config.value.market.override?.[data.package.name];
-	if (installed(data)) {
-		if (version === "") return "danger";
-		if (version) return "warning";
-		return "success";
-	}
-	if (version) return "warning";
-	return "primary";
+    if (global.static) return "primary";
+    const version = config.value.market.override?.[data.package.name];
+    if (installed(data)) {
+        if (version === "") return "danger";
+        if (version) return "warning";
+        return "success";
+    }
+    if (version) return "warning";
+    return "primary";
 }
 
 function getText(data: SearchObject) {
-	if (global.static) return "配置";
-	const version =
-		config.value.market.override?.[data.package.name];
-	if (installed(data)) {
-		if (version === "") return "等待移除";
-		if (version) return "等待更新";
-		return "修改";
-	}
-	if (version) return "等待安装";
-	return "添加";
+    if (global.static) return "配置";
+    const version = config.value.market.override?.[data.package.name];
+    if (installed(data)) {
+        if (version === "") return "等待移除";
+        if (version) return "等待更新";
+        return "修改";
+    }
+    if (version) return "等待安装";
+    return "添加";
 }
 
 function scrollToTop() {
-	root.value?.scrollTo(0, 0);
+    root.value?.scrollTo(0, 0);
 }
 </script>
 

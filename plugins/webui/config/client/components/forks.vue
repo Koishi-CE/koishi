@@ -55,44 +55,32 @@
 import { router, send, store } from "@koishi-ce/client";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import {
-	dialogFork,
-	getStatus,
-	plugins,
-	removeItem,
-	type Tree,
-} from "./utils";
+import { dialogFork, getStatus, plugins, removeItem, type Tree } from "./utils";
 
 const { t } = useI18n();
 
 /** 弹窗对应的插件短名（弹窗关闭时回退空串，forks[空串] 恒不存在，列表为空）。 */
 const shortname = computed(
-	() =>
-		dialogFork.value?.replace(
-			/(koishi-|^@koishijs\/)plugin-/,
-			"",
-		) ?? "",
+    () => dialogFork.value?.replace(/(koishi-|^@koishijs\/)plugin-/, "") ?? "",
 );
-const local = computed(
-	() => store.packages?.[dialogFork.value ?? ""],
-);
+const local = computed(() => store.packages?.[dialogFork.value ?? ""]);
 
 /** 单个节点的显示文案：`标签 [路径]`。 */
 function getLabel(tree: Tree) {
-	return `${tree.label ? `${tree.label} ` : ""}[${tree.path}]`;
+    return `${tree.label ? `${tree.label} ` : ""}[${tree.path}]`;
 }
 
 /** 从根到该节点的完整层级路径（用 " > " 连接，不含全局设置）。 */
 function getFullPath(tree: Tree | undefined) {
-	// 表格行来自 forks 索引，正常恒能命中 paths；此处仅作防御
-	if (!tree) return "";
-	const path = [getLabel(tree)];
-	while (tree.parent) {
-		tree = tree.parent;
-		path.unshift(getLabel(tree));
-	}
-	path.shift();
-	return path.join(" > ");
+    // 表格行来自 forks 索引，正常恒能命中 paths；此处仅作防御
+    if (!tree) return "";
+    const path = [getLabel(tree)];
+    while (tree.parent) {
+        tree = tree.parent;
+        path.unshift(getLabel(tree));
+    }
+    path.shift();
+    return path.join(" > ");
 }
 
 /**
@@ -101,13 +89,13 @@ function getFullPath(tree: Tree | undefined) {
  * @param key 现有配置的路径标识（留空则新建）
  */
 async function configure(key?: string) {
-	const target = shortname.value;
-	if (!key) {
-		key = Math.random().toString(36).slice(2, 8);
-		void send("manager/unload", "", `${target}:${key}`, {});
-	}
-	await router.push(`/plugins/${key}`);
-	dialogFork.value = undefined;
+    const target = shortname.value;
+    if (!key) {
+        key = Math.random().toString(36).slice(2, 8);
+        void send("manager/unload", "", `${target}:${key}`, {});
+    }
+    await router.push(`/plugins/${key}`);
+    dialogFork.value = undefined;
 }
 </script>
 

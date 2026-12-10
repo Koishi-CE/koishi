@@ -15,44 +15,41 @@ import { describe, expect, it } from "bun:test";
 import { stripLeadingSvgComments } from "../src/icons.ts";
 
 describe("stripLeadingSvgComments", () => {
-	it("剥除根元素前的多行许可头注释", () => {
-		const svg = [
-			"<!-- SPDX-License-Identifier: AGPL-3.0-only -->",
-			"<!-- Copyright (c) 2026-present Koishi-CE contributors. -->",
-			"",
-			'<svg class="k-icon" viewBox="0 0 448 512">',
-			'  <path d="M0 0" />',
-			"</svg>",
-		].join("\n");
-		expect(stripLeadingSvgComments(svg)).toBe(
-			'<svg class="k-icon" viewBox="0 0 448 512">\n  <path d="M0 0" />\n</svg>',
-		);
-	});
+    it("剥除根元素前的多行许可头注释", () => {
+        const svg = [
+            "<!-- SPDX-License-Identifier: AGPL-3.0-only -->",
+            "<!-- Copyright (c) 2026-present Koishi-CE contributors. -->",
+            "",
+            '<svg class="k-icon" viewBox="0 0 448 512">',
+            '  <path d="M0 0" />',
+            "</svg>",
+        ].join("\n");
+        expect(stripLeadingSvgComments(svg)).toBe(
+            '<svg class="k-icon" viewBox="0 0 448 512">\n  <path d="M0 0" />\n</svg>',
+        );
+    });
 
-	it("无注释的 svg 原样返回", () => {
-		const svg =
-			'<svg viewBox="0 0 512 512"><path d="M0 0" /></svg>';
-		expect(stripLeadingSvgComments(svg)).toBe(svg);
-	});
+    it("无注释的 svg 原样返回", () => {
+        const svg = '<svg viewBox="0 0 512 512"><path d="M0 0" /></svg>';
+        expect(stripLeadingSvgComments(svg)).toBe(svg);
+    });
 
-	it("保留 svg 根元素内部的注释（不影响单根性）", () => {
-		const svg = [
-			"<!-- 头部注释 -->",
-			'<svg viewBox="0 0 512 512">',
-			"  <!-- 内部注释 -->",
-			'  <path d="M0 0" />',
-			"</svg>",
-		].join("\n");
-		const result = stripLeadingSvgComments(svg);
-		expect(result).toContain("<!-- 内部注释 -->");
-		expect(result.startsWith("<svg")).toBe(true);
-	});
+    it("保留 svg 根元素内部的注释（不影响单根性）", () => {
+        const svg = [
+            "<!-- 头部注释 -->",
+            '<svg viewBox="0 0 512 512">',
+            "  <!-- 内部注释 -->",
+            '  <path d="M0 0" />',
+            "</svg>",
+        ].join("\n");
+        const result = stripLeadingSvgComments(svg);
+        expect(result).toContain("<!-- 内部注释 -->");
+        expect(result.startsWith("<svg")).toBe(true);
+    });
 
-	it("容忍注释与根元素之间的空白与连续注释段", () => {
-		const svg =
-			'  <!-- a -->\n\t<!-- b -->  \n<!-- c --><svg viewBox="0 0 1 1" />';
-		expect(stripLeadingSvgComments(svg)).toBe(
-			'<svg viewBox="0 0 1 1" />',
-		);
-	});
+    it("容忍注释与根元素之间的空白与连续注释段", () => {
+        const svg =
+            '  <!-- a -->\n\t<!-- b -->  \n<!-- c --><svg viewBox="0 0 1 1" />';
+        expect(stripLeadingSvgComments(svg)).toBe('<svg viewBox="0 0 1 1" />');
+    });
 });

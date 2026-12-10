@@ -7,25 +7,25 @@
 ## 功能与页面
 
 - 「沙盒」页面：路由 `/sandbox`（order 300，权限 4）：
-  - 支持创建多个虚拟用户（昵称候选从 Alice、Bob、Carol 一直到 Zoe），可增删用户资料；
-  - 消息可删除、可引用回复（右键菜单）。
+    - 支持创建多个虚拟用户（昵称候选从 Alice、Bob、Carol 一直到 Zoe），可增删用户资料；
+    - 消息可删除、可引用回复（右键菜单）。
 - 机制：
-  - 每个平台全局唯一一个 SandboxBot（`selfId` 固定为 `koishi`，标记为 hidden，不出现在普通机器人列表中），浏览器端发送的消息经它转成标准会话派发；
-  - 主动调用类 API（如 `getChannelList`、`getGuildMemberList`）经反向 RPC 由浏览器执行，以随机 nonce 关联请求与应答，5 秒超时；
-  - 控制台连接断开时自动清理对应的沙盒机器人。
+    - 每个平台全局唯一一个 SandboxBot（`selfId` 固定为 `koishi`，标记为 hidden，不出现在普通机器人列表中），浏览器端发送的消息经它转成标准会话派发；
+    - 主动调用类 API（如 `getChannelList`、`getGuildMemberList`）经反向 RPC 由浏览器执行，以随机 nonce 关联请求与应答，5 秒超时；
+    - 控制台连接断开时自动清理对应的沙盒机器人。
 - RPC 接口（均要求权限 4）：`sandbox/send-message`、`sandbox/delete-message`、`sandbox/get-user`、`sandbox/set-user`、`sandbox/response`。
 - 提供 `sandbox` 数据服务：按平台统计绑定用户数，供沙盒页面展示平台列表。
 
 ## 指令
 
-| 指令 | 说明 |
-| --- | --- |
+| 指令    | 说明                                           |
+| ------- | ---------------------------------------------- |
 | `clear` | 清空聊天记录（仅对 `sandbox:` 平台的会话生效） |
 
 ## 配置项
 
-| 配置项 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
+| 配置项               | 类型    | 默认值  | 说明                                                                                                                                  |
+| -------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `fileServer.enabled` | boolean | `false` | 是否提供本地静态文件服务；开启后把沙盒消息中 `file:` 本地资源经 `/sandbox/:url` 路由暴露为 HTTP。请勿在暴露在公网的设备上开启此选项。 |
 
 ## 用法
@@ -40,7 +40,7 @@ bun add @koishi-ce/plugin-sandbox
 
 ```yaml
 plugins:
-  sandbox: {}
+    sandbox: {}
 ```
 
 ## 备注
@@ -63,25 +63,25 @@ Bot debugging sandbox plugin, ported from `plugins/sandbox` of the upstream [koi
 ## Features and Pages
 
 - "Sandbox" page: route `/sandbox` (order 300, authority 4):
-  - Multiple virtual users (nickname candidates from Alice, Bob, Carol … to Zoe) with manageable profiles;
-  - Messages can be deleted and quoted (context menu).
+    - Multiple virtual users (nickname candidates from Alice, Bob, Carol … to Zoe) with manageable profiles;
+    - Messages can be deleted and quoted (context menu).
 - Mechanics:
-  - One globally unique SandboxBot per platform (`selfId` fixed to `koishi`, marked hidden);
-  - Active APIs (e.g. `getChannelList`, `getGuildMemberList`) are executed in the browser via reverse RPC, correlated by a random nonce with a 5-second timeout;
-  - Sandbox bots are cleaned up when the console connection drops.
+    - One globally unique SandboxBot per platform (`selfId` fixed to `koishi`, marked hidden);
+    - Active APIs (e.g. `getChannelList`, `getGuildMemberList`) are executed in the browser via reverse RPC, correlated by a random nonce with a 5-second timeout;
+    - Sandbox bots are cleaned up when the console connection drops.
 - RPC endpoints (all authority 4): `sandbox/send-message`, `sandbox/delete-message`, `sandbox/get-user`, `sandbox/set-user`, `sandbox/response`.
 - Provides the `sandbox` data service: per-platform binding counts for the platform list.
 
 ## Commands
 
-| Command | Description |
-| --- | --- |
+| Command | Description                                                         |
+| ------- | ------------------------------------------------------------------- |
 | `clear` | Clear chat history (only effective on `sandbox:` platform sessions) |
 
 ## Configuration
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
+| Option               | Type    | Default | Description                                                                                                         |
+| -------------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
 | `fileServer.enabled` | boolean | `false` | Serve local files referenced by `file:` URLs via the `/sandbox/:url` route. Do not enable on public-facing devices. |
 
 ## Usage
@@ -96,7 +96,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  sandbox: {}
+    sandbox: {}
 ```
 
 ## Notes

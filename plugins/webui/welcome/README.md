@@ -24,7 +24,7 @@ bun add @koishi-ce/plugin-welcome
 
 ```yaml
 plugins:
-  welcome: {}
+    welcome: {}
 ```
 
 ## 备注
@@ -62,7 +62,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  welcome: {}
+    welcome: {}
 ```
 
 ## Notes

@@ -12,14 +12,14 @@
  * 字段，其余字段经 index signature 原样保留。
  */
 export interface Manifest {
-	name?: string;
-	private?: boolean;
-	version?: string;
-	workspaces?: unknown;
-	dependencies?: Record<string, string>;
-	devDependencies?: Record<string, string>;
-	overrides?: Record<string, string>;
-	[key: string]: unknown;
+    name?: string;
+    private?: boolean;
+    version?: string;
+    workspaces?: unknown;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+    overrides?: Record<string, string>;
+    [key: string]: unknown;
 }
 
 /**
@@ -27,20 +27,20 @@ export interface Manifest {
  * private、版本归零。
  */
 export function renderManifest(
-	source: Manifest,
-	project: string,
-	prod: boolean,
+    source: Manifest,
+    project: string,
+    prod: boolean,
 ): string {
-	const meta: Manifest = { ...source };
-	meta["name"] = project;
-	meta["private"] = true;
-	meta["version"] = "0.0.0";
-	if (prod) {
-		// https://github.com/koishijs/koishi/issues/994
-		// 生产模式不借助 NODE_ENV 或 --production 标志，
-		// 而是直接删掉 devDependencies 与 workspaces 字段。
-		delete meta["workspaces"];
-		delete meta["devDependencies"];
-	}
-	return `${JSON.stringify(meta, null, 2)}\n`;
+    const meta: Manifest = { ...source };
+    meta["name"] = project;
+    meta["private"] = true;
+    meta["version"] = "0.0.0";
+    if (prod) {
+        // https://github.com/koishijs/koishi/issues/994
+        // 生产模式不借助 NODE_ENV 或 --production 标志，
+        // 而是直接删掉 devDependencies 与 workspaces 字段。
+        delete meta["workspaces"];
+        delete meta["devDependencies"];
+    }
+    return `${JSON.stringify(meta, null, 2)}\n`;
 }

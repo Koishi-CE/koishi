@@ -14,12 +14,12 @@ Koishi 的插件热重载（Hot Module Replacement）插件，移植自上游 [k
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `root` | string / string[] | `["."]` | 要监听的文件或目录列表 |
-| `ignored` | string / string[] | `["**/node_modules/**", "**/.git/**", "**/logs/**"]` | 忽略规则，支持 Glob 语法 |
-| `debounce` | number | 100 | 延迟触发更新的等待时间（毫秒） |
-| `base` | string | 当前工作路径 | 用户显示路径的根目录 |
+| 字段       | 类型              | 默认值                                               | 说明                           |
+| ---------- | ----------------- | ---------------------------------------------------- | ------------------------------ |
+| `root`     | string / string[] | `["."]`                                              | 要监听的文件或目录列表         |
+| `ignored`  | string / string[] | `["**/node_modules/**", "**/.git/**", "**/logs/**"]` | 忽略规则，支持 Glob 语法       |
+| `debounce` | number            | 100                                                  | 延迟触发更新的等待时间（毫秒） |
+| `base`     | string            | 当前工作路径                                         | 用户显示路径的根目录           |
 
 另继承 @parcel/watcher 的监听选项（如 `backend`）；`ignored` 规则在原生层生效，`node_modules` 等被忽略目录不会产生监听事件。
 
@@ -32,8 +32,8 @@ bun add @koishi-ce/plugin-hmr
 ```yaml
 # 通常由脚手架在 develop 分组预写，生产环境不启用
 plugins:
-  hmr:
-    root: ["."]
+    hmr:
+        root: ["."]
 ```
 
 以 `NODE_ENV=development koishi start` 启动时自动生效。
@@ -58,12 +58,12 @@ A `hmr/reload` event fires before each reload; TypeScript compile errors (Bun bu
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `root` | string / string[] | `["."]` | Files or directories to watch |
-| `ignored` | string / string[] | `["**/node_modules/**", "**/.git/**", "**/logs/**"]` | Ignore rules with Glob syntax |
-| `debounce` | number | 100 | Debounce wait in milliseconds |
-| `base` | string | current working path | Root directory for user-facing paths |
+| Field      | Type              | Default                                              | Description                          |
+| ---------- | ----------------- | ---------------------------------------------------- | ------------------------------------ |
+| `root`     | string / string[] | `["."]`                                              | Files or directories to watch        |
+| `ignored`  | string / string[] | `["**/node_modules/**", "**/.git/**", "**/logs/**"]` | Ignore rules with Glob syntax        |
+| `debounce` | number            | 100                                                  | Debounce wait in milliseconds        |
+| `base`     | string            | current working path                                 | Root directory for user-facing paths |
 
 @parcel/watcher options (e.g. `backend`) are also accepted; `ignored` rules apply at the native level, so ignored directories like `node_modules` never emit events.
 
@@ -76,8 +76,8 @@ bun add @koishi-ce/plugin-hmr
 ```yaml
 # Usually prewritten in the develop group by the scaffold; not enabled in production
 plugins:
-  hmr:
-    root: ["."]
+    hmr:
+        root: ["."]
 ```
 
 Active automatically when started with `NODE_ENV=development koishi start`.

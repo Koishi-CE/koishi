@@ -26,5 +26,5 @@ const argv = cli.parse();
 
 // 未匹配到子命令且未请求 --help 时，主动输出帮助信息，避免静默退出
 if (!cli.matchedCommand && !argv.options["help"]) {
-	cli.outputHelp();
+    cli.outputHelp();
 }

@@ -1,51 +1,51 @@
 {
-	"name": "@koishi-ce/registry",
-	"description": "Scan Package Manager for Koishi Plugins",
-	"version": "1.0.7",
-	"type": "module",
-	"main": "lib/index.mjs",
-	"types": "lib/index.d.ts",
-	"files": [
-		"lib",
-		"src"
-	],
-	"contributors": [
-		"Shigma <shigma10826@gmail.com>",
-		"Oppenheymu <oppenheymu@gmail.com>"
-	],
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Koishi-CE/koishi.git",
-		"directory": "packages/node/registry"
-	},
-	"bugs": {
-		"url": "https://github.com/Koishi-CE/koishi/issues"
-	},
-	"homepage": "https://koishi.chat",
-	"keywords": [
-		"bot",
-		"chatbot",
-		"koishi",
-		"market",
-		"registry",
-		"npm",
-		"package",
-		"search"
-	],
-	"devDependencies": {
-		"@types/semver": "catalog:test"
-	},
-	"dependencies": {
-		"cosmokit": "catalog:",
-		"semver": "catalog:"
-	},
-	"exports": {
-		".": {
-			"source": "./src/index.ts",
-			"types": "./lib/index.d.ts",
-			"node": "./lib/index.mjs"
-		},
-		"./package.json": "./package.json"
-	}
+    "name": "@koishi-ce/registry",
+    "description": "Scan Package Manager for Koishi Plugins",
+    "version": "1.0.7",
+    "type": "module",
+    "main": "lib/index.mjs",
+    "types": "lib/index.d.ts",
+    "files": [
+        "lib",
+        "src"
+    ],
+    "contributors": [
+        "Shigma <shigma10826@gmail.com>",
+        "Oppenheymu <oppenheymu@gmail.com>"
+    ],
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Koishi-CE/koishi.git",
+        "directory": "packages/node/registry"
+    },
+    "bugs": {
+        "url": "https://github.com/Koishi-CE/koishi/issues"
+    },
+    "homepage": "https://koishi.chat",
+    "keywords": [
+        "bot",
+        "chatbot",
+        "koishi",
+        "market",
+        "registry",
+        "npm",
+        "package",
+        "search"
+    ],
+    "devDependencies": {
+        "@types/semver": "catalog:test"
+    },
+    "dependencies": {
+        "cosmokit": "catalog:",
+        "semver": "catalog:"
+    },
+    "exports": {
+        ".": {
+            "source": "./src/index.ts",
+            "types": "./lib/index.d.ts",
+            "node": "./lib/index.mjs"
+        },
+        "./package.json": "./package.json"
+    }
 }

@@ -27,54 +27,54 @@
 name: Triage
 
 on:
-  issues:
-    types: [opened]
-  pull_request:
-    types: [opened, synchronize, reopened]
-  # 只为 assign-pr 存在：该事件在 base 上下文运行且授予写权限，
-  # 是 fork PR 唯一能 assign 的入口；types 收窄到 opened，重新指派无意义。
-  pull_request_target:
-    types: [opened]
+    issues:
+        types: [opened]
+    pull_request:
+        types: [opened, synchronize, reopened]
+    # 只为 assign-pr 存在：该事件在 base 上下文运行且授予写权限，
+    # 是 fork PR 唯一能 assign 的入口；types 收窄到 opened，重新指派无意义。
+    pull_request_target:
+        types: [opened]
 
 jobs:
-  triage-issue:
-    if: github.event_name == 'issues'
-    runs-on: ubuntu-latest
-    permissions:
-      issues: write
-    steps:
-      - name: 自动指派并标记待确认
-        run: |
-          gh issue edit "${{ github.event.issue.number }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --add-assignee "Oppenheymu" \
-            --add-label "状态:待确认"
-        env:
-          GH_TOKEN: ${{ github.token }}
+    triage-issue:
+        if: github.event_name == 'issues'
+        runs-on: ubuntu-latest
+        permissions:
+            issues: write
+        steps:
+            - name: 自动指派并标记待确认
+              run: |
+                  gh issue edit "${{ github.event.issue.number }}" \
+                    --repo "$GITHUB_REPOSITORY" \
+                    --add-assignee "Oppenheymu" \
+                    --add-label "状态:待确认"
+              env:
+                  GH_TOKEN: ${{ github.token }}
 
-  assign-pr:
-    if: github.event_name == 'pull_request_target' && github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      - name: 自动指派维护者
-        run: |
-          gh pr edit "${{ github.event.pull_request.number }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --add-assignee "Oppenheymu"
-        env:
-          GH_TOKEN: ${{ github.token }}
+    assign-pr:
+        if: github.event_name == 'pull_request_target' && github.actor != 'dependabot[bot]'
+        runs-on: ubuntu-latest
+        permissions:
+            pull-requests: write
+        steps:
+            - name: 自动指派维护者
+              run: |
+                  gh pr edit "${{ github.event.pull_request.number }}" \
+                    --repo "$GITHUB_REPOSITORY" \
+                    --add-assignee "Oppenheymu"
+              env:
+                  GH_TOKEN: ${{ github.token }}
 
-  label-pr:
-    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - name: 按路径自动打标
-        uses: actions/labeler@v7
-        with:
-          configuration-path: .github/labeler.yml
-          sync-labels: false
+    label-pr:
+        if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: write
+        steps:
+            - name: 按路径自动打标
+              uses: actions/labeler@v7
+              with:
+                  configuration-path: .github/labeler.yml
+                  sync-labels: false

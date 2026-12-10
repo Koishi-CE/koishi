@@ -3,10 +3,10 @@
 // Copyright (c) 2026-present Koishi-CE contributors.
 
 .k-link {
-  cursor: pointer;
-  text-decoration: underline;
-
-  &:hover {
+    cursor: pointer;
     text-decoration: underline;
-  }
+
+    &:hover {
+        text-decoration: underline;
+    }
 }

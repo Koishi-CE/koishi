@@ -1,11 +1,9 @@
 {
-	"extends": "../../../../tsconfig.client",
-	"include": ["."],
-	"compilerOptions": {
-		"paths": {
-			"vue": [
-				"../../../../packages/web/client/node_modules/vue"
-			]
-		}
-	}
+    "extends": "../../../../tsconfig.client",
+    "include": ["."],
+    "compilerOptions": {
+        "paths": {
+            "vue": ["../../../../packages/web/client/node_modules/vue"]
+        }
+    }
 }

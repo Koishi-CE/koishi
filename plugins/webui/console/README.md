@@ -8,16 +8,16 @@ Koishi 的网页控制台宿主插件，移植自上游 [koishijs/webui](https:/
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `uiPath` | string | `""` | 控制台页面挂载路径 |
-| `apiPath` | string | `"/status"` | WebSocket 通道路径 |
-| `allowedOrigins` | string[] | `[]` | 允许连接 WebSocket 的额外来源，填写协议、域名和端口 |
-| `selfUrl` | string | `""` | 公网地址，用于拼接外网 endpoint |
-| `open` | boolean | - | 就绪后自动打开浏览器 |
-| `head` | object[] | - | 向 index.html 注入的自定义标签（tag / attrs / content） |
-| `heartbeat.interval` | number | 30 秒 | 心跳间隔 |
-| `heartbeat.timeout` | number | 1 分钟 | 心跳超时 |
+| 字段                 | 类型     | 默认值      | 说明                                                    |
+| -------------------- | -------- | ----------- | ------------------------------------------------------- |
+| `uiPath`             | string   | `""`        | 控制台页面挂载路径                                      |
+| `apiPath`            | string   | `"/status"` | WebSocket 通道路径                                      |
+| `allowedOrigins`     | string[] | `[]`        | 允许连接 WebSocket 的额外来源，填写协议、域名和端口     |
+| `selfUrl`            | string   | `""`        | 公网地址，用于拼接外网 endpoint                         |
+| `open`               | boolean  | -           | 就绪后自动打开浏览器                                    |
+| `head`               | object[] | -           | 向 index.html 注入的自定义标签（tag / attrs / content） |
+| `heartbeat.interval` | number   | 30 秒       | 心跳间隔                                                |
+| `heartbeat.timeout`  | number   | 1 分钟      | 心跳超时                                                |
 
 另有隐藏的开发用配置（devMode、cacheDir、dev.fs 等），一般无需关心。
 
@@ -36,8 +36,8 @@ bun add @koishi-ce/plugin-console
 
 ```yaml
 plugins:
-  console:
-    open: true
+    console:
+        open: true
 ```
 
 启动后访问 `http://host:port/`（uiPath 为空时）即可打开控制台。
@@ -61,16 +61,16 @@ The protocol layer is the abstract base [`@koishi-ce/console`](https://github.co
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `uiPath` | string | `""` | Mount path of the console UI |
-| `apiPath` | string | `"/status"` | WebSocket channel path |
-| `allowedOrigins` | string[] | `[]` | Additional WebSocket origins, including scheme, host, and port |
-| `selfUrl` | string | `""` | Public URL used to build the external endpoint |
-| `open` | boolean | - | Open the browser automatically once ready |
-| `head` | object[] | - | Custom tags injected into index.html (tag / attrs / content) |
-| `heartbeat.interval` | number | 30s | Heartbeat interval |
-| `heartbeat.timeout` | number | 1min | Heartbeat timeout |
+| Field                | Type     | Default     | Description                                                    |
+| -------------------- | -------- | ----------- | -------------------------------------------------------------- |
+| `uiPath`             | string   | `""`        | Mount path of the console UI                                   |
+| `apiPath`            | string   | `"/status"` | WebSocket channel path                                         |
+| `allowedOrigins`     | string[] | `[]`        | Additional WebSocket origins, including scheme, host, and port |
+| `selfUrl`            | string   | `""`        | Public URL used to build the external endpoint                 |
+| `open`               | boolean  | -           | Open the browser automatically once ready                      |
+| `head`               | object[] | -           | Custom tags injected into index.html (tag / attrs / content)   |
+| `heartbeat.interval` | number   | 30s         | Heartbeat interval                                             |
+| `heartbeat.timeout`  | number   | 1min        | Heartbeat timeout                                              |
 
 Hidden development options (devMode, cacheDir, dev.fs) also exist.
 
@@ -89,8 +89,8 @@ bun add @koishi-ce/plugin-console
 
 ```yaml
 plugins:
-  console:
-    open: true
+    console:
+        open: true
 ```
 
 Then open `http://host:port/` (with an empty uiPath) to use the console.

@@ -12,10 +12,7 @@
  *    client 源码（供开发调试用）。
  */
 import { type Context, Schema } from "@koishi-ce/koishi";
-import {
-	ConfigWriter,
-	ServiceProvider,
-} from "../shared/index.ts";
+import { ConfigWriter, ServiceProvider } from "../shared/index.ts";
 import { PackageProvider } from "./packages.ts";
 
 export * from "../shared/index.ts";
@@ -28,21 +25,21 @@ export type Config = Record<never, never>;
 export const Config: Schema<Config> = Schema.object({});
 
 export function apply(ctx: Context) {
-	ctx.plugin(PackageProvider);
-	ctx.plugin(ConfigWriter);
-	ctx.plugin(ServiceProvider);
+    ctx.plugin(PackageProvider);
+    ctx.plugin(ConfigWriter);
+    ctx.plugin(ServiceProvider);
 
-	ctx.console.addEntry(
-		process.env["KOISHI_BASE"]
-			? [
-					`${process.env["KOISHI_BASE"]}/dist/index.js`,
-					`${process.env["KOISHI_BASE"]}/dist/style.css`,
-				]
-			: [
-					import.meta.url.replace(
-						/\/src\/[^/]+\/[^/]+$/,
-						"/client/index.ts",
-					),
-				],
-	);
+    ctx.console.addEntry(
+        process.env["KOISHI_BASE"]
+            ? [
+                  `${process.env["KOISHI_BASE"]}/dist/index.js`,
+                  `${process.env["KOISHI_BASE"]}/dist/style.css`,
+              ]
+            : [
+                  import.meta.url.replace(
+                      /\/src\/[^/]+\/[^/]+$/,
+                      "/client/index.ts",
+                  ),
+              ],
+    );
 }

@@ -1,4 +1,4 @@
 {
-	"extends": "../../../tsconfig.client",
-	"include": ["src"]
+    "extends": "../../../tsconfig.client",
+    "include": ["src"]
 }

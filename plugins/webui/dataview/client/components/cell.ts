@@ -21,69 +21,68 @@ export type CellModel = string | number | Date;
 
 /** 按字段类型渲染单元格的展示值 */
 export function renderCellValue(
-	fields: Fields | undefined,
-	field: string,
-	data: unknown,
+    fields: Fields | undefined,
+    field: string,
+    data: unknown,
 ) {
-	const fType = fields?.[field]?.deftype;
-	switch (fType) {
-		case "json":
-			return JSON.stringify(data);
-		case "date":
-			if (data instanceof Date) return dateStr(data);
-			break;
-		case "time":
-			if (data instanceof Date) return timeStr(data);
-			break;
-		case "timestamp":
-			if (data instanceof Date)
-				return `${dateStr(data)} ${timeStr(data)}`;
-			break;
-		case "binary":
-			return `<Binary len=${data}>`;
-	}
-	return data;
+    const fType = fields?.[field]?.deftype;
+    switch (fType) {
+        case "json":
+            return JSON.stringify(data);
+        case "date":
+            if (data instanceof Date) return dateStr(data);
+            break;
+        case "time":
+            if (data instanceof Date) return timeStr(data);
+            break;
+        case "timestamp":
+            if (data instanceof Date)
+                return `${dateStr(data)} ${timeStr(data)}`;
+            break;
+        case "binary":
+            return `<Binary len=${data}>`;
+    }
+    return data;
 }
 
 /** 把单元格数据转换为输入模型 */
 export function toModelValue(
-	fields: Fields | undefined,
-	field: string,
-	data: unknown,
+    fields: Fields | undefined,
+    field: string,
+    data: unknown,
 ): CellModel {
-	const fType = fields?.[field]?.deftype;
-	if (fType === "list" || fType === "json")
-		return JSON.stringify(data);
-	if (fType === "time" && typeof data === "string") {
-		const [h, m, s] = data.split(":");
-		const time = new Date();
-		time.setHours(
-			Number.parseInt(h ?? "0", 10),
-			Number.parseInt(m ?? "0", 10),
-			Number.parseInt(s ?? "0", 10),
-		);
-		return time;
-	}
-	return data as CellModel;
+    const fType = fields?.[field]?.deftype;
+    if (fType === "list" || fType === "json") return JSON.stringify(data);
+    if (fType === "time" && typeof data === "string") {
+        const [h, m, s] = data.split(":");
+        const time = new Date();
+        time.setHours(
+            Number.parseInt(h ?? "0", 10),
+            Number.parseInt(m ?? "0", 10),
+            Number.parseInt(s ?? "0", 10),
+        );
+        return time;
+    }
+    return data as CellModel;
 }
 
 /** 把输入模型转换回单元格数据 */
 export function fromModelValue(
-	fields: Fields | undefined,
-	field: string,
-	data: CellModel,
+    fields: Fields | undefined,
+    field: string,
+    data: CellModel,
 ): unknown {
-	const fType = fields?.[field]?.deftype;
-	switch (fType) {
-		case "unsigned":
-		case "integer":
-		case "float":
-		case "double":
-			return +data;
-		case "boolean":
-		case "list":
-		case "json":
-			return JSON.parse(String(data));
-	}
-	return data;
+    const fType = fields?.[field]?.deftype;
+    switch (fType) {
+        case "unsigned":
+        case "integer":
+        case "float":
+        case "double":
+            return +data;
+        case "boolean":
+        case "list":
+        case "json":
+            return JSON.parse(String(data));
+    }
+    return data;
 }

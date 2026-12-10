@@ -23,42 +23,42 @@ icons.register("check", Check);
 icons.register("trash-can", TrashCan);
 
 export default (ctx: Context) => {
-	ctx.page({
-		path: "/commands/:name*",
-		name: "指令管理",
-		icon: "activity:commands",
-		order: 500,
-		authority: 4,
-		component: Commands,
-	});
+    ctx.page({
+        path: "/commands/:name*",
+        name: "指令管理",
+        icon: "activity:commands",
+        order: 500,
+        authority: 4,
+        component: Commands,
+    });
 
-	ctx.slot({
-		type: "plugin-details",
-		component: Settings,
-		order: 200,
-	});
+    ctx.slot({
+        type: "plugin-details",
+        component: Settings,
+        order: 200,
+    });
 
-	ctx.slot({
-		type: "locale-main",
-		component: Locales,
-		order: 1000,
-	});
+    ctx.slot({
+        type: "locale-main",
+        component: Locales,
+        order: 1000,
+    });
 
-	ctx.menu("command", [
-		{
-			id: ".update",
-			icon: "save",
-			label: "保存更改",
-		},
-		{
-			id: ".remove",
-			icon: "trash-can",
-			label: "移除指令",
-		},
-		{
-			id: ".create",
-			icon: "add",
-			label: "创建指令",
-		},
-	]);
+    ctx.menu("command", [
+        {
+            id: ".update",
+            icon: "save",
+            label: "保存更改",
+        },
+        {
+            id: ".remove",
+            icon: "trash-can",
+            label: "移除指令",
+        },
+        {
+            id: ".create",
+            icon: "add",
+            label: "创建指令",
+        },
+    ]);
 };

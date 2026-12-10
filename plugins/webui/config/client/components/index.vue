@@ -88,12 +88,12 @@
  * 保存动作支持 ctrl+s 快捷键，保存前会用 schema 校验配置。
  */
 import {
-	clone,
-	message,
-	Schema,
-	send,
-	store,
-	useContext,
+    clone,
+    message,
+    Schema,
+    send,
+    store,
+    useContext,
 } from "@koishi-ce/client";
 import { computed, nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -103,14 +103,14 @@ import GroupSettings from "./group.vue";
 import PluginSettings from "./plugin.vue";
 import TreeView from "./tree.vue";
 import {
-	current,
-	dialogFork,
-	dialogSelect,
-	getFullName,
-	hasCoreDeps,
-	plugins,
-	removeItem,
-	type Tree,
+    current,
+    dialogFork,
+    dialogSelect,
+    getFullName,
+    hasCoreDeps,
+    plugins,
+    removeItem,
+    type Tree,
 } from "./utils";
 
 const { t } = useI18n();
@@ -123,14 +123,14 @@ const router = useRouter();
  * 路径不在配置树中时回退到根节点（空串）。
  */
 const path = computed<string>({
-	get() {
-		const name = route.path.slice(9);
-		return name in plugins.value.paths ? name : "";
-	},
-	set(name) {
-		if (!(name in plugins.value.paths)) name = "";
-		router.replace(`/plugins/${name}`);
-	},
+    get() {
+        const name = route.path.slice(9);
+        return name in plugins.value.paths ? name : "";
+    },
+    set(name) {
+        if (!(name in plugins.value.paths)) name = "";
+        router.replace(`/plugins/${name}`);
+    },
 });
 
 const config = ref();
@@ -140,9 +140,9 @@ const tree = ref<InstanceType<typeof TreeView>>();
 
 /** 弹窗打开后聚焦输入框（等待 DOM 渲染完成）。 */
 async function handleOpen() {
-	// https://github.com/element-plus/element-plus/issues/15250
-	await nextTick();
-	inputEl.value?.focus();
+    // https://github.com/element-plus/element-plus/issues/15250
+    await nextTick();
+    inputEl.value?.focus();
 }
 
 const remove = ref<Tree>();
@@ -153,22 +153,22 @@ const showRename = ref(false);
 const groupCreate = ref<string | null>(null);
 
 watch(remove, (value) => {
-	if (value) showRemove.value = true;
+    if (value) showRemove.value = true;
 });
 
 watch(rename, (value) => {
-	if (value) showRename.value = true;
+    if (value) showRename.value = true;
 });
 
 // 选中节点变化时同步 current,并把其配置克隆一份作为编辑副本
 watch(
-	() => plugins.value.paths[path.value],
-	(value) => {
-		current.value = value ?? current.value;
-		// path 恒回退根节点,理论上 value 不会为空;保守跳过克隆
-		if (value) config.value = clone(value.config);
-	},
-	{ immediate: true },
+    () => plugins.value.paths[path.value],
+    (value) => {
+        current.value = value ?? current.value;
+        // path 恒回退根节点,理论上 value 不会为空;保守跳过克隆
+        if (value) config.value = clone(value.config);
+    },
+    { immediate: true },
 );
 
 const ctx = useContext();
@@ -178,87 +178,81 @@ ctx.define("config.tree", current);
 
 // 添加插件:仅分组节点与根节点可用,打开插件选择弹窗
 ctx.action("config.tree.add-plugin", {
-	hidden: ({ config }) =>
-		!!config.tree.path && !config.tree.children,
-	action: ({ config }) =>
-		(dialogSelect.value = config.tree),
+    hidden: ({ config }) => !!config.tree.path && !config.tree.children,
+    action: ({ config }) => (dialogSelect.value = config.tree),
 });
 
 // 添加分组:仅分组节点与根节点可用,打开创建分组弹窗
 ctx.action("config.tree.add-group", {
-	hidden: ({ config }) =>
-		!!config.tree.path && !config.tree.children,
-	action: ({ config }) => {
-		groupCreate.value = config.tree.path;
-	},
+    hidden: ({ config }) => !!config.tree.path && !config.tree.children,
+    action: ({ config }) => {
+        groupCreate.value = config.tree.path;
+    },
 });
 
 /** 在当前分组下创建子分组（随机 ident）并跳转过去。 */
 function createGroup($label: string) {
-	const parent = groupCreate.value;
-	// 确认按钮只在弹窗打开时可见,parent 恒非空;防御空值直接跳过
-	if (parent === null) return;
-	const ident = Math.random().toString(36).slice(2, 8);
-	void send(`manager/reload`, parent, `group:${ident}`, {
-		$label,
-	});
-	router.replace(`/plugins/${ident}`);
-	groupCreate.value = null;
+    const parent = groupCreate.value;
+    // 确认按钮只在弹窗打开时可见,parent 恒非空;防御空值直接跳过
+    if (parent === null) return;
+    const ident = Math.random().toString(36).slice(2, 8);
+    void send(`manager/reload`, parent, `group:${ident}`, {
+        $label,
+    });
+    router.replace(`/plugins/${ident}`);
+    groupCreate.value = null;
 }
 
 // 克隆配置:以停用态在紧随原配置的位置复制一份并跳转
 ctx.action("config.tree.clone", {
-	hidden: ({ config }) =>
-		!config.tree.path || !!config.tree.children,
-	action: async ({ config }) => {
-		const parent = config.tree.parent;
-		// 分组父节点的 children 恒存在(clone 仅对插件节点可用);
-		// 根层级走 data.slice(1) 且不含全局设置键
-		const children = parent?.path
-			? parent.children
-			: plugins.value.data.slice(1);
-		const index = (children ?? []).findIndex(
-			(tree) => tree.path === config.tree.path,
-		);
-		const ident = Math.random().toString(36).slice(2, 8);
-		void send(
-			"manager/unload",
-			parent?.path ?? "",
-			`${config.tree.name}:${ident}`,
-			config.tree.config,
-			index + 1,
-		);
-		router.replace(`/plugins/${ident}`);
-	},
+    hidden: ({ config }) => !config.tree.path || !!config.tree.children,
+    action: async ({ config }) => {
+        const parent = config.tree.parent;
+        // 分组父节点的 children 恒存在(clone 仅对插件节点可用);
+        // 根层级走 data.slice(1) 且不含全局设置键
+        const children = parent?.path
+            ? parent.children
+            : plugins.value.data.slice(1);
+        const index = (children ?? []).findIndex(
+            (tree) => tree.path === config.tree.path,
+        );
+        const ident = Math.random().toString(36).slice(2, 8);
+        void send(
+            "manager/unload",
+            parent?.path ?? "",
+            `${config.tree.name}:${ident}`,
+            config.tree.config,
+            index + 1,
+        );
+        router.replace(`/plugins/${ident}`);
+    },
 });
 
 // 管理多份配置:打开 fork 管理弹窗
 ctx.action("config.tree.manage", {
-	hidden: ({ config }) =>
-		!config.tree.path || !!config.tree.children,
-	action: async ({ config }) => {
-		dialogFork.value = config.tree.name;
-	},
+    hidden: ({ config }) => !config.tree.path || !!config.tree.children,
+    action: async ({ config }) => {
+        dialogFork.value = config.tree.name;
+    },
 });
 
 // 重命名:打开重命名弹窗,写入 $label 元数据
 ctx.action("config.tree.rename", {
-	disabled: ({ config }) => !config.tree.path,
-	action: ({ config }) => {
-		input.value =
-			config.tree.label ||
-			(config.tree.name === "group"
-				? config.tree.path
-				: config.tree.name);
-		rename.value = config.tree;
-	},
+    disabled: ({ config }) => !config.tree.path,
+    action: ({ config }) => {
+        input.value =
+            config.tree.label ||
+            (config.tree.name === "group"
+                ? config.tree.path
+                : config.tree.name);
+        rename.value = config.tree;
+    },
 });
 
 // 移除:核心插件不可移除,其余弹出二次确认
 ctx.action("config.tree.remove", {
-	disabled: ({ config }) =>
-		!config.tree.path || hasCoreDeps(config.tree),
-	action: ({ config }) => (remove.value = config.tree),
+    disabled: ({ config }) => !config.tree.path || hasCoreDeps(config.tree),
+    action: ({ config }) => (remove.value = config.tree),
 });
 
 /**
@@ -268,95 +262,84 @@ ctx.action("config.tree.remove", {
  * @returns 校验通过（或插件无 schema）为 true，否则弹出错误提示
  */
 function checkConfig(name: string) {
-	let schema =
-		store.packages?.[getFullName(name) ?? ""]?.runtime
-			?.schema;
-	if (!schema) return true;
-	try {
-		new Schema(schema)(config.value);
-		return true;
-	} catch {
-		message.error(t("config.view.constraintError"));
-		return false;
-	}
+    let schema = store.packages?.[getFullName(name) ?? ""]?.runtime?.schema;
+    if (!schema) return true;
+    try {
+        new Schema(schema)(config.value);
+        return true;
+    } catch {
+        message.error(t("config.view.constraintError"));
+        return false;
+    }
 }
 
 // 保存/重载配置(ctrl+s):根节点走整份重载,其余按启停态走 unload/reload
 ctx.action("config.tree.save", {
-	shortcut: "ctrl+s",
-	disabled: (scope) =>
-		!scope?.config?.tree ||
-		!["config"].includes(
-			router.currentRoute.value?.meta?.activity?.id ?? "",
-		),
-	action: async ({ config: { tree } }) => {
-		const { disabled, path } = tree;
-		if (!disabled && !checkConfig(tree.name)) return;
-		if (!path)
-			return send("manager/app-reload", config.value);
-		try {
-			await execute(tree, disabled ? "unload" : "reload");
-			message.success(
-				t(
-					disabled
-						? "config.view.saved"
-						: "config.view.reloaded",
-				),
-			);
-		} catch (error) {
-			message.error(t("config.view.operationError"));
-		}
-	},
+    shortcut: "ctrl+s",
+    disabled: (scope) =>
+        !scope?.config?.tree ||
+        !["config"].includes(
+            router.currentRoute.value?.meta?.activity?.id ?? "",
+        ),
+    action: async ({ config: { tree } }) => {
+        const { disabled, path } = tree;
+        if (!disabled && !checkConfig(tree.name)) return;
+        if (!path) return send("manager/app-reload", config.value);
+        try {
+            await execute(tree, disabled ? "unload" : "reload");
+            message.success(
+                t(disabled ? "config.view.saved" : "config.view.reloaded"),
+            );
+        } catch (error) {
+            message.error(t("config.view.operationError"));
+        }
+    },
 });
 
 // 启用/停用切换:核心插件不可操作;启用前先做 schema 校验
 ctx.action("config.tree.toggle", {
-	disabled: ({ config }) =>
-		!config.tree.path || hasCoreDeps(config.tree),
-	action: async ({ config: { tree } }) => {
-		const { disabled, name } = tree;
-		if (disabled && !checkConfig(tree.name)) return;
-		try {
-			await execute(tree, disabled ? "reload" : "unload");
-			message.success(
-				t(
-					name === "group"
-						? disabled
-							? "config.view.groupEnabled"
-							: "config.view.groupDisabled"
-						: disabled
-							? "config.view.pluginEnabled"
-							: "config.view.pluginDisabled",
-				),
-			);
-		} catch (error) {
-			message.error(t("config.view.operationError"));
-		}
-	},
+    disabled: ({ config }) => !config.tree.path || hasCoreDeps(config.tree),
+    action: async ({ config: { tree } }) => {
+        const { disabled, name } = tree;
+        if (disabled && !checkConfig(tree.name)) return;
+        try {
+            await execute(tree, disabled ? "reload" : "unload");
+            message.success(
+                t(
+                    name === "group"
+                        ? disabled
+                            ? "config.view.groupEnabled"
+                            : "config.view.groupDisabled"
+                        : disabled
+                          ? "config.view.pluginEnabled"
+                          : "config.view.pluginDisabled",
+                ),
+            );
+        } catch (error) {
+            message.error(t("config.view.operationError"));
+        }
+    },
 });
 
 /** 把启停/重载事件连同编辑副本一并发送给服务端。 */
-async function execute(
-	tree: Tree,
-	event: "unload" | "reload",
-) {
-	return await send(
-		`manager/${event}`,
-		tree.parent?.path ?? "",
-		tree.id,
-		config.value,
-	);
+async function execute(tree: Tree, event: "unload" | "reload") {
+    return await send(
+        `manager/${event}`,
+        tree.parent?.path ?? "",
+        tree.id,
+        config.value,
+    );
 }
 
 /** 确认重命名：更新本地标签并把 $label 元数据写入配置（空名即删除）。 */
 function renameItem(tree: Tree | undefined, name: string) {
-	// 确认按钮只在重命名弹窗打开时可点,tree 恒非空;防御空值直接跳过
-	if (!tree) return;
-	showRename.value = false;
-	tree.label = name;
-	void send("manager/meta", tree.path, {
-		$label: name || null,
-	});
+    // 确认按钮只在重命名弹窗打开时可点,tree 恒非空;防御空值直接跳过
+    if (!tree) return;
+    showRename.value = false;
+    tree.label = name;
+    void send("manager/meta", tree.path, {
+        $label: name || null,
+    });
 }
 </script>
 

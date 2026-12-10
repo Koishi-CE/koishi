@@ -2,10 +2,10 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  broadcast:
-    description: Broadcast an alle Kanäle
-    options:
-      forced: Broadcast unter Umgehung des silent-Tags
-      only: Broadcast nur an die vom aktuellen Konto betreuten Gruppen
-    messages:
-      expect-text: Bitte geben Sie den zu sendenden Text ein.
+    broadcast:
+        description: Broadcast an alle Kanäle
+        options:
+            forced: Broadcast unter Umgehung des silent-Tags
+            only: Broadcast nur an die vom aktuellen Konto betreuten Gruppen
+        messages:
+            expect-text: Bitte geben Sie den zu sendenden Text ein.

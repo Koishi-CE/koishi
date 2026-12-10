@@ -71,86 +71,84 @@ import StarFull from "~icons/k/star-full";
 import Tag from "~icons/k/tag";
 
 const misc: Record<string, Component> = {
-	asc: Asc,
-	award: Award,
-	balance: Balance,
-	close: Close,
-	desc: Desc,
-	download: Download,
-	"file-archive": FileArchive,
-	"heart-pulse": HeartPulse,
-	insecure: Insecure,
-	installed: Installed,
-	newborn: Newborn,
-	portable: Portable,
-	preview: Preview,
-	search: Search,
-	"star-empty": StarEmpty,
-	"star-full": StarFull,
-	"star-half": StarHalf,
-	tag: Tag,
-	verified: Verified,
+    asc: Asc,
+    award: Award,
+    balance: Balance,
+    close: Close,
+    desc: Desc,
+    download: Download,
+    "file-archive": FileArchive,
+    "heart-pulse": HeartPulse,
+    insecure: Insecure,
+    installed: Installed,
+    newborn: Newborn,
+    portable: Portable,
+    preview: Preview,
+    search: Search,
+    "star-empty": StarEmpty,
+    "star-full": StarFull,
+    "star-half": StarHalf,
+    tag: Tag,
+    verified: Verified,
 };
 
 const outline: Record<string, Component> = {
-	"outline:adapter": OutlineAdapter,
-	"outline:ai": OutlineAi,
-	"outline:core": OutlineCore,
-	"outline:extension": OutlineExtension,
-	"outline:game": OutlineGame,
-	"outline:gametool": OutlineGametool,
-	"outline:general": OutlineGeneral,
-	"outline:image": OutlineImage,
-	"outline:life": OutlineLife,
-	"outline:manage": OutlineManage,
-	"outline:media": OutlineMedia,
-	"outline:meme": OutlineMeme,
-	"outline:other": OutlineOther,
-	"outline:preset": OutlinePreset,
-	"outline:tool": OutlineTool,
-	"outline:webui": OutlineWebUI,
+    "outline:adapter": OutlineAdapter,
+    "outline:ai": OutlineAi,
+    "outline:core": OutlineCore,
+    "outline:extension": OutlineExtension,
+    "outline:game": OutlineGame,
+    "outline:gametool": OutlineGametool,
+    "outline:general": OutlineGeneral,
+    "outline:image": OutlineImage,
+    "outline:life": OutlineLife,
+    "outline:manage": OutlineManage,
+    "outline:media": OutlineMedia,
+    "outline:meme": OutlineMeme,
+    "outline:other": OutlineOther,
+    "outline:preset": OutlinePreset,
+    "outline:tool": OutlineTool,
+    "outline:webui": OutlineWebUI,
 };
 
 const solid: Record<string, Component> = {
-	"solid:adapter": SolidAdapter,
-	"solid:ai": SolidAi,
-	"solid:all": SolidAll,
-	"solid:core": SolidCore,
-	"solid:extension": SolidExtension,
-	"solid:game": SolidGame,
-	"solid:gametool": SolidGametool,
-	"solid:general": SolidGeneral,
-	"solid:image": SolidImage,
-	"solid:life": SolidLife,
-	"solid:manage": SolidManage,
-	"solid:media": SolidMedia,
-	"solid:meme": SolidMeme,
-	"solid:other": SolidOther,
-	"solid:preset": SolidPreset,
-	"solid:tool": SolidTool,
-	"solid:webui": SolidWebUI,
+    "solid:adapter": SolidAdapter,
+    "solid:ai": SolidAi,
+    "solid:all": SolidAll,
+    "solid:core": SolidCore,
+    "solid:extension": SolidExtension,
+    "solid:game": SolidGame,
+    "solid:gametool": SolidGametool,
+    "solid:general": SolidGeneral,
+    "solid:image": SolidImage,
+    "solid:life": SolidLife,
+    "solid:manage": SolidManage,
+    "solid:media": SolidMedia,
+    "solid:meme": SolidMeme,
+    "solid:other": SolidOther,
+    "solid:preset": SolidPreset,
+    "solid:tool": SolidTool,
+    "solid:webui": SolidWebUI,
 };
 
 const registry: Record<string, Component> = {
-	...misc,
-	...outline,
-	...solid,
+    ...misc,
+    ...outline,
+    ...solid,
 };
 
 export const MarketIcon = defineComponent({
-	props: {
-		name: String,
-	},
-	setup(props) {
-		return () => {
-			const icon = props.name
-				? registry[props.name]
-				: undefined;
-			return icon
-				? h(icon, {
-						class: "market-icon",
-					})
-				: [];
-		};
-	},
+    props: {
+        name: String,
+    },
+    setup(props) {
+        return () => {
+            const icon = props.name ? registry[props.name] : undefined;
+            return icon
+                ? h(icon, {
+                      class: "market-icon",
+                  })
+                : [];
+        };
+    },
 });

@@ -2,14 +2,15 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-@use './mixins.scss' as *;
+@use "./mixins.scss" as *;
 
-:root, .theme-root {
-  &[theme=solarized-dark] {
-    --bg1: #10252c;
-    --bg2: #10252c;
-    --bg3: #132c34;
+:root,
+.theme-root {
+    &[theme="solarized-dark"] {
+        --bg1: #10252c;
+        --bg2: #10252c;
+        --bg3: #132c34;
 
-    @include apply-color(primary, #47cfc4);
-  }
+        @include apply-color(primary, #47cfc4);
+    }
 }

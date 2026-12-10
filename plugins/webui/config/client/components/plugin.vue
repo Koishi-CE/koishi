@@ -121,19 +121,19 @@ import { computed, provide, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import KModifier from "./modifier.vue";
 import {
-	dialogFork,
-	type EnvInfo,
-	envMap,
-	name,
-	plugins,
-	type Tree,
+    dialogFork,
+    type EnvInfo,
+    envMap,
+    name,
+    plugins,
+    type Tree,
 } from "./utils";
 
 const { t } = useI18n();
 
 const props = defineProps<{
-	current: Tree;
-	modelValue: Record<string, unknown>;
+    current: Tree;
+    modelValue: Record<string, unknown>;
 }>();
 
 const emit = defineEmits(["update:modelValue"]);
@@ -141,38 +141,33 @@ const emit = defineEmits(["update:modelValue"]);
 const ctx = useContext();
 
 const config = computed({
-	get: () => props.modelValue,
-	set: (value) => emit("update:modelValue", value),
+    get: () => props.modelValue,
+    set: (value) => emit("update:modelValue", value),
 });
 
 // name 非空时 getFullName 必命中 packages 的某个键(envMap 同理),
 // 而模板仅在 name 非空分支读取 env/local,undefined 分支不可达,
 // 故收窄为非空以匹配运行时形态
-const env = computed(
-	() => envMap.value[name.value ?? ""] as EnvInfo,
-);
+const env = computed(() => envMap.value[name.value ?? ""] as EnvInfo);
 const local = computed(
-	() =>
-		store.packages?.[
-			name.value ?? ""
-		] as PackageProvider.Data,
+    () => store.packages?.[name.value ?? ""] as PackageProvider.Data,
 );
 // 提示语按插件来源区分:工作区插件提示检查源码,市场插件提示联系作者
 const hint = computed(() =>
-	local.value.workspace
-		? t("config.plugin.hintSource")
-		: t("config.plugin.hintAuthor"),
+    local.value.workspace
+        ? t("config.plugin.hintSource")
+        : t("config.plugin.hintAuthor"),
 );
 
 // store 中缺少该插件的运行时信息时,主动向服务端请求解析
 watch(
-	local,
-	(value) => {
-		// name 为空的条目(全局设置占位)无运行时信息可言,跳过请求
-		if (!value || value.runtime || !value.name) return;
-		void send("config/request-runtime", value.name);
-	},
-	{ immediate: true },
+    local,
+    (value) => {
+        // name 为空的条目(全局设置占位)无运行时信息可言,跳过请求
+        if (!value || value.runtime || !value.name) return;
+        void send("config/request-runtime", value.name);
+    },
+    { immediate: true },
 );
 
 // 向下注入共享状态,供其它插件的自定义区块取用
@@ -181,8 +176,8 @@ provide("plugin:env", env);
 provide("manager.settings.local", local);
 provide("manager.settings.config", config);
 provide(
-	"manager.settings.current",
-	computed(() => props.current),
+    "manager.settings.current",
+    computed(() => props.current),
 );
 </script>
 

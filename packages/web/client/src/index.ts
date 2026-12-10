@@ -15,9 +15,7 @@
  * - 声明可被其它插件以 `declare module` 合并增强的 `ActionContext`、
  *   `Config` 接口。
  */
-import install, {
-	provideStore,
-} from "@koishi-ce/components";
+import install, { provideStore } from "@koishi-ce/components";
 import { Context } from "./context";
 import { store } from "./data";
 
@@ -34,25 +32,22 @@ import type { ScopeStatus as CordisScopeStatus } from "cordis";
 // 禁止对其实施运行时访问/再导出(TS2748);这里按等价值展开为 const 对象,
 // 与 cordis(@cordisjs/core)运行时导出的枚举数值保持一致
 export const ScopeStatus = {
-	PENDING: 0,
-	LOADING: 1,
-	ACTIVE: 2,
-	FAILED: 3,
-	DISPOSED: 4,
+    PENDING: 0,
+    LOADING: 1,
+    ACTIVE: 2,
+    FAILED: 3,
+    DISPOSED: 4,
 } as const;
 
-export type ScopeStatus =
-	(typeof ScopeStatus)[keyof typeof ScopeStatus];
+export type ScopeStatus = (typeof ScopeStatus)[keyof typeof ScopeStatus];
 // 编译期对账守卫：本地数值集与 cordis 的枚举类型双向一致，cordis 升级
 // 增删枚举值或改值时此处类型错误强制同步（键名不在 const enum 的类型
 // 面内，数值对账已覆盖实际语义风险）
-type _ScopeStatusGuard = [CordisScopeStatus] extends [
-	ScopeStatus,
-]
-	? [ScopeStatus] extends [CordisScopeStatus]
-		? true
-		: never
-	: never;
+type _ScopeStatusGuard = [CordisScopeStatus] extends [ScopeStatus]
+    ? [ScopeStatus] extends [CordisScopeStatus]
+        ? true
+        : never
+    : never;
 const _scopeStatusGuard: _ScopeStatusGuard = true;
 void _scopeStatusGuard;
 
@@ -80,8 +75,8 @@ export interface ActionContext {}
 
 /** 客户端本地配置（持久化于 localStorage，读写见 plugins/setting.ts） */
 export interface Config {
-	/** 界面语言，如 "zh-CN" / "en-US" */
-	locale?: string;
+    /** 界面语言，如 "zh-CN" / "en-US" */
+    locale?: string;
 }
 
 /** 根 Context：整个控制台前端共享的唯一上下文实例 */

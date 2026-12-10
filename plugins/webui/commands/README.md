@@ -13,9 +13,9 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `command <name>` | 4 | 管理指定指令，操作均写回插件配置 |
+| 指令             | 权限 | 说明                             |
+| ---------------- | ---- | -------------------------------- |
+| `command <name>` | 4    | 管理指定指令，操作均写回插件配置 |
 
 选项：
 
@@ -30,13 +30,13 @@
 
 本插件自身的配置在控制台中隐藏（指令覆盖记录由管理页自动维护）。内部结构为 `Schema.dict(Override)`，以指令名为键，每条 Override 的字段如下：
 
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| `name` | string | 形如 `parent/child`，声明指令在指令树中的归属 |
-| `create` | boolean | 标记该指令由本插件创建（卸载时连同指令一起销毁） |
-| `aliases` | dict | 别名覆盖，只保留与初始状态不同的部分 |
-| `options` | dict | 选项声明覆盖 |
-| `config` | any | 指令配置覆盖 |
+| 字段      | 类型    | 说明                                             |
+| --------- | ------- | ------------------------------------------------ |
+| `name`    | string  | 形如 `parent/child`，声明指令在指令树中的归属    |
+| `create`  | boolean | 标记该指令由本插件创建（卸载时连同指令一起销毁） |
+| `aliases` | dict    | 别名覆盖，只保留与初始状态不同的部分             |
+| `options` | dict    | 选项声明覆盖                                     |
+| `config`  | any     | 指令配置覆盖                                     |
 
 ## 用法
 
@@ -50,7 +50,7 @@ bun add @koishi-ce/plugin-commands
 
 ```yaml
 plugins:
-  commands: {}
+    commands: {}
 ```
 
 ## 备注
@@ -78,9 +78,9 @@ Command management plugin, ported from `plugins/commands` of the upstream [koish
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `command <name>` | 4 | Manage the given command; all changes are persisted |
+| Command          | Authority | Description                                         |
+| ---------------- | --------- | --------------------------------------------------- |
+| `command <name>` | 4         | Manage the given command; all changes are persisted |
 
 Options:
 
@@ -107,7 +107,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  commands: {}
+    commands: {}
 ```
 
 ## Notes

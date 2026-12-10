@@ -26,20 +26,16 @@
  * 虚拟滚动渲染全部记录，把每条记录拼装成带 ANSI 颜色的终端风格行，
  * 可选显示指向日志来源插件的跳转链接；本次启动的首条日志上方绘制分隔线。
  */
-import {
-	store,
-	Time,
-	VirtualList,
-} from "@koishi-ce/client";
+import { store, Time, VirtualList } from "@koishi-ce/client";
 import {} from "@koishi-ce/plugin-config";
 import { AnsiUp } from "ansi_up";
 import { Logger } from "reggol";
 import type { LogRecord } from "./record.ts";
 
 const props = defineProps<{
-	logs: LogRecord[];
-	showLink?: boolean;
-	maxHeight?: string;
+    logs: LogRecord[];
+    showLink?: boolean;
+    maxHeight?: string;
 }>();
 
 // ansi_up 在不同环境下的导出形状不一致，因此这里统一按实例化后使用；
@@ -48,12 +44,8 @@ const converter = new AnsiUp();
 converter.url_allowlist = {};
 
 /** 生成一段 ANSI 颜色转义序列（8/16 色码 + 可选装饰，如加粗 ";1"）。 */
-function renderColor(
-	code: number,
-	value: string,
-	decoration = "",
-) {
-	return `\u001b[3${code < 8 ? code : `8;5;${code}`}${decoration}m${value}\u001b[0m`;
+function renderColor(code: number, value: string, decoration = "") {
+    return `\u001b[3${code < 8 ? code : `8;5;${code}`}${decoration}m${value}\u001b[0m`;
 }
 
 const showTime = "yyyy-MM-dd hh:mm:ss";
@@ -65,15 +57,15 @@ const showTime = "yyyy-MM-dd hh:mm:ss";
  * @param index 该行在 logs 中的全局索引（virtual-list 插槽携带）
  */
 function isStart(index: number) {
-	const record = props.logs[index];
-	const previous = props.logs[index - 1];
-	return (
-		!!index &&
-		record !== undefined &&
-		previous !== undefined &&
-		previous.id > record.id &&
-		record.name === "app"
-	);
+    const record = props.logs[index];
+    const previous = props.logs[index - 1];
+    return (
+        !!index &&
+        record !== undefined &&
+        previous !== undefined &&
+        previous.id > record.id &&
+        record.name === "app"
+    );
 }
 
 /**
@@ -82,31 +74,25 @@ function isStart(index: number) {
  * @param index 该行在 logs 中的全局索引（virtual-list 插槽携带）
  */
 function renderLine(index: number) {
-	const record = props.logs[index];
-	// 插槽索引必然落在数组范围内，判空仅防御类型层（noUncheckedIndexedAccess）
-	if (!record) return "";
-	const prefix = `[${record.type.charAt(0).toUpperCase()}]`;
-	const space = " ";
-	let indent = 3 + space.length,
-		output = "";
-	indent += showTime.length + space.length;
-	output +=
-		renderColor(
-			8,
-			Time.template(showTime, new Date(record.timestamp)),
-		) + space;
-	// 第二参数传颜色支持级别:原 `{ colors: 3 }` 是 reggol v1 的选项形态,v2
-	// 只接受 false | ColorSupportLevel;传 1 与旧代码运行时实际行为一致(16 色表)
-	const code = Logger.code(record.name, 1);
-	const label = renderColor(code, record.name, ";1");
-	const padLength = label.length - record.name.length;
-	output +=
-		prefix + space + label.padEnd(padLength) + space;
-	output += record.content.replace(
-		/\n/g,
-		`\n${" ".repeat(indent)}`,
-	);
-	return converter.ansi_to_html(output);
+    const record = props.logs[index];
+    // 插槽索引必然落在数组范围内，判空仅防御类型层（noUncheckedIndexedAccess）
+    if (!record) return "";
+    const prefix = `[${record.type.charAt(0).toUpperCase()}]`;
+    const space = " ";
+    let indent = 3 + space.length,
+        output = "";
+    indent += showTime.length + space.length;
+    output +=
+        renderColor(8, Time.template(showTime, new Date(record.timestamp))) +
+        space;
+    // 第二参数传颜色支持级别:原 `{ colors: 3 }` 是 reggol v1 的选项形态,v2
+    // 只接受 false | ColorSupportLevel;传 1 与旧代码运行时实际行为一致(16 色表)
+    const code = Logger.code(record.name, 1);
+    const label = renderColor(code, record.name, ";1");
+    const padLength = label.length - record.name.length;
+    output += prefix + space + label.padEnd(padLength) + space;
+    output += record.content.replace(/\n/g, `\n${" ".repeat(indent)}`);
+    return converter.ansi_to_html(output);
 }
 </script>
 

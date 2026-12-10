@@ -54,10 +54,7 @@
 </template>
 
 <script lang="ts" setup>
-import {
-	type LegacyMenuItem,
-	useContext,
-} from "@koishi-ce/client";
+import { type LegacyMenuItem, useContext } from "@koishi-ce/client";
 import { computed, ref, useSlots } from "vue";
 import { useRoute } from "vue-router";
 import LayoutHeader from "./header.vue";
@@ -66,12 +63,12 @@ import LayoutMenuItem from "./menu-item.vue";
 // 各 class prop 用于向对应区域追加自定义类名；menu 传数组时作为
 // 菜单项列表直接渲染，menuData 则作为菜单触发时的附加数据传入
 defineProps<{
-	main?: string;
-	left?: string;
-	right?: string;
-	container?: string;
-	menu?: string | LegacyMenuItem[];
-	menuData?: unknown;
+    main?: string;
+    left?: string;
+    right?: string;
+    container?: string;
+    menu?: string | LegacyMenuItem[];
+    menuData?: unknown;
 }>();
 
 const slots = useSlots();
@@ -84,10 +81,10 @@ const isRightAsideOpen = ref(false);
 
 // 布局类名：左右插槽是否存在决定骨架形态，开合状态配合移动端抽屉样式
 const styles = computed(() => ({
-	"has-left-aside": slots["left"],
-	"has-right-aside": slots["right"],
-	"is-left-aside-open": isLeftAsideOpen.value,
-	"is-right-aside-open": isRightAsideOpen.value,
+    "has-left-aside": slots["left"],
+    "has-right-aside": slots["right"],
+    "is-left-aside-open": isLeftAsideOpen.value,
+    "is-right-aside-open": isRightAsideOpen.value,
 }));
 </script>
 

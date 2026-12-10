@@ -15,11 +15,11 @@ import KModifier from "./modifier.vue";
 import type { Tree } from "./utils";
 
 defineProps<{
-	current: Tree;
+    current: Tree;
 }>();
 
 const config = defineModel<Record<string, unknown>>({
-	required: true,
+    required: true,
 });
 </script>
 

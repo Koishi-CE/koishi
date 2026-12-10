@@ -2,10 +2,10 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  broadcast:
-    description: Diffuser sur tous les canaux
-    options:
-      forced: Diffuser en ignorant le marqueur silent
-      only: Ne diffuser que vers les groupes gérés par le compte actuel
-    messages:
-      expect-text: Veuillez saisir le texte à envoyer.
+    broadcast:
+        description: Diffuser sur tous les canaux
+        options:
+            forced: Diffuser en ignorant le marqueur silent
+            only: Ne diffuser que vers les groupes gérés par le compte actuel
+        messages:
+            expect-text: Veuillez saisir le texte à envoyer.

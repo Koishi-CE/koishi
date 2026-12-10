@@ -167,20 +167,20 @@ packages/web/
 
 前端合计约 **4.6 万行** 源码(23 个前端单元,client/ + src/ 的 ts/vue/scss,不含 svg / yml 词典 / lottie 数据):
 
-| 包 | 行数 | 包 | 行数 |
-| --- | ---: | --- | ---: |
-| plugins/webui/market(含 vendor) | 9731 | plugins/webui/sandbox | 1866 |
-| plugins/webui/config | 4483 | plugins/webui/console | 1776 |
-| packages/web/components | 4335 | plugins/webui/analytics | 1756 |
-| packages/web/app | 2688 | plugins/webui/dataview | 1594 |
-| plugins/webui/explorer | 2359 | plugins/webui/status | 1425 |
-| plugins/webui/auth | 2359 | plugins/webui/insight | 1217 |
-| plugins/webui/commands | 2177 | plugins/webui/logger | 999 |
-| packages/web/client | 1996 | packages/web/builder | 893 |
-| plugins/webui/admin | 1984 | plugins/webui/locales | 778 |
-| plugins/webui/notifier | 650 | plugins/webui/theme-vanilla | 299 |
-| plugins/webui/welcome | 289 | plugins/webui/oobe | 62 |
-| plugins/webui/actions | 56 | | |
+| 包                              | 行数 | 包                          | 行数 |
+| ------------------------------- | ---: | --------------------------- | ---: |
+| plugins/webui/market(含 vendor) | 9731 | plugins/webui/sandbox       | 1866 |
+| plugins/webui/config            | 4483 | plugins/webui/console       | 1776 |
+| packages/web/components         | 4335 | plugins/webui/analytics     | 1756 |
+| packages/web/app                | 2688 | plugins/webui/dataview      | 1594 |
+| plugins/webui/explorer          | 2359 | plugins/webui/status        | 1425 |
+| plugins/webui/auth              | 2359 | plugins/webui/insight       | 1217 |
+| plugins/webui/commands          | 2177 | plugins/webui/logger        |  999 |
+| packages/web/client             | 1996 | packages/web/builder        |  893 |
+| plugins/webui/admin             | 1984 | plugins/webui/locales       |  778 |
+| plugins/webui/notifier          |  650 | plugins/webui/theme-vanilla |  299 |
+| plugins/webui/welcome           |  289 | plugins/webui/oobe          |   62 |
+| plugins/webui/actions           |   56 |                             |      |
 
 ### 1.2 五层架构图景
 
@@ -241,18 +241,18 @@ console 宿主插件(server 侧)工程质量仍是矩阵之最:403/404 判定的
 
 ### P1(高:正确性 / 发布面 / 安全 / 结构性重复)
 
-| # | 问题 | 证据 |
-| --- | --- | --- |
-| 1 | **builder 失败路径静默降级组**:裸包名/路径拼错 → `client/` 不存在 → 静默 return 零产物零报错,CLI exit 0 无法区分「没有前端」与「路径错了」;`findModulePath` indexOf 切片 -1 时静默产出畸形路径(pnpm store/非标布局下触发);`assertRepoLayout` 仅查 cwd 有 package.json;`build()` **先删 dist 再构建**,失败时旧产物已清零且无回滚;"imported multiple times" 告警按文本 includes 吞掉(未按 warning.id 圈定),真实循环依赖告警一并被吞;工作区 manifest 读失败空 catch 静默跳过全部别名 | bin.ts:53-57 / index.ts:149,163-167,101,189-201 / assemble.ts:45-55,68-74 |
-| 2 | **builder 重复组**:`BuildResult` 接口两处同构定义(注释自认);icons+vue(comments:false)+yaml+unocss 插件组装在 index.ts 两处与 assemble.ts 一处复制粘贴,uno 配置三份各写一遍,iconsPlugin 三次重复初始化 | index.ts:30-37,215-239,331-351 / assemble.ts:29-37,131-145 |
-| 3 | **console 主体资源 403 判定弱放行**:主体分支路径含 `"node_modules"` 子串即绕过 root 前缀约束,可借 `../` 构造穿越读取 root 外同串路径文件;对照同文件 `@plugin-*` 分支已是严格 `base + sep` 前缀判定,主体分支应对齐 | console/src/node/assets.ts:165-171(对照 :141-150) |
-| 4 | **client data.ts RPC 缺陷组**:`receive` 每事件仅存一个监听多模块同注册互相覆盖(且核心模块自占 "data"/"patch"/"response",插件误用同名事件即静默顶掉 store 同步,无任何防护);RPC 超时 setTimeout 应答后不清理;应用首次连接的 Promise 裸调无消费者(unhandled rejection);socket 为 null 时 send 静默 return 与 Promisify 类型不符 | data.ts:87-96,76-83,73 / app/src/index.ts:38-41 |
-| 5 | **i18n 结构债(恶化)**:语言清单硬编码 3+1 处(client i18n.ts/messages.ts/setting.ts + locales 闸门),无对账;页名硬编码中文 ≥9 处(logger/auth/locales/commands/admin/market/sandbox),公共可见面系统性无 i18n;market install.vue 全文、admin group.vue、auth login-form、commands 全文硬编码;market version.vue 同页双语文机制混用呈半翻译态;包根死词典组:admin/auth 7 语仅 zh-CN 被导入(其余 6 语死资产)、market 14 件仅 2 件被导入(12 件死资产) | messages.ts:14-31 / setting.ts:165-173 / i18n.ts:115-142 / logger/client/index.ts:20 等 / market/client/components/install.vue / market/src/node/index.ts:17-18 |
-| 6 | **commands 别名重名检测失效**:aliases 是数组,以字符串索引恒 undefined,检测从未生效;代码已有在案注释(以 Reflect.get 忠实复刻错误语义),属待定夺项;正确修法 = 把别名摊平成 Set 按 InputName 查 | commands/client/command.vue:267-283 |
-| 7 | **oobe 占位空壳**:18 行 `apply` 空实现,README 声称「引导流程实际逻辑位于 @koishi-ce/client」,但 client 包 grep oobe/引导/first-run 零命中——市场上可装可载,功能在本仓不存在;审计后还给空壳补了「空转测试」,为不存在功能维护测试资产 | oobe/src/index.ts:18 / oobe/src/index.test.ts |
-| 8 | **前端测试盲区**:builder 路径推算(单点故障面)、client data.ts RPC、messages 词典摘取、config 配置树,四块高风险纯逻辑零测试;builder 目录全仓零测试 | 全仓 *.test.* 分布 |
-| 9 | **克隆代码组(收窄后残余)**:getShortname 在 config client 与 node registry 两份实现(正则逐字符一致,已注释声明对齐,无一致性闸门);toValue 解包在 app 两处 menu-item 重复且行为漂移(theme 版每次调用新建 cordis scope,同次渲染 label/icon/action 拿到的不是同一实例,layout 版复用单 scope);dataview client 跨树 import `../src/shared/codec.ts`(exports 未声明该子路径,包面替代路径存在但未采用) | config/client/index.ts:49-54 ↔ packages/node/registry/src/local.ts:42-47 / app/src/theme/menu/menu-item.vue:16,59-67 ↔ layout/menu-item.vue:49-64 / dataview/client/utils.ts:19 |
-| 10 | **schemastery-vue 双镜像无闸门**:ambient 垫片(shims.d.ts)与真实模块(schemastery-client.ts)是同一套实体的两份声明,两侧注释互指「必须同步修改」但无编译期或 CI 校验;有技术原因(compiler-sfc 只认 paths 指向的真实文件),闸门形式 = 两侧实体清单 diff | components/src/shims.d.ts:14-16 ↔ form/schemastery-client.ts:18-19 |
+| #   | 问题                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | 证据                                                                                                                                                                            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **builder 失败路径静默降级组**:裸包名/路径拼错 → `client/` 不存在 → 静默 return 零产物零报错,CLI exit 0 无法区分「没有前端」与「路径错了」;`findModulePath` indexOf 切片 -1 时静默产出畸形路径(pnpm store/非标布局下触发);`assertRepoLayout` 仅查 cwd 有 package.json;`build()` **先删 dist 再构建**,失败时旧产物已清零且无回滚;"imported multiple times" 告警按文本 includes 吞掉(未按 warning.id 圈定),真实循环依赖告警一并被吞;工作区 manifest 读失败空 catch 静默跳过全部别名 | bin.ts:53-57 / index.ts:149,163-167,101,189-201 / assemble.ts:45-55,68-74                                                                                                       |
+| 2   | **builder 重复组**:`BuildResult` 接口两处同构定义(注释自认);icons+vue(comments:false)+yaml+unocss 插件组装在 index.ts 两处与 assemble.ts 一处复制粘贴,uno 配置三份各写一遍,iconsPlugin 三次重复初始化                                                                                                                                                                                                                                                                             | index.ts:30-37,215-239,331-351 / assemble.ts:29-37,131-145                                                                                                                      |
+| 3   | **console 主体资源 403 判定弱放行**:主体分支路径含 `"node_modules"` 子串即绕过 root 前缀约束,可借 `../` 构造穿越读取 root 外同串路径文件;对照同文件 `@plugin-*` 分支已是严格 `base + sep` 前缀判定,主体分支应对齐                                                                                                                                                                                                                                                                 | console/src/node/assets.ts:165-171(对照 :141-150)                                                                                                                               |
+| 4   | **client data.ts RPC 缺陷组**:`receive` 每事件仅存一个监听多模块同注册互相覆盖(且核心模块自占 "data"/"patch"/"response",插件误用同名事件即静默顶掉 store 同步,无任何防护);RPC 超时 setTimeout 应答后不清理;应用首次连接的 Promise 裸调无消费者(unhandled rejection);socket 为 null 时 send 静默 return 与 Promisify 类型不符                                                                                                                                                      | data.ts:87-96,76-83,73 / app/src/index.ts:38-41                                                                                                                                 |
+| 5   | **i18n 结构债(恶化)**:语言清单硬编码 3+1 处(client i18n.ts/messages.ts/setting.ts + locales 闸门),无对账;页名硬编码中文 ≥9 处(logger/auth/locales/commands/admin/market/sandbox),公共可见面系统性无 i18n;market install.vue 全文、admin group.vue、auth login-form、commands 全文硬编码;market version.vue 同页双语文机制混用呈半翻译态;包根死词典组:admin/auth 7 语仅 zh-CN 被导入(其余 6 语死资产)、market 14 件仅 2 件被导入(12 件死资产)                                      | messages.ts:14-31 / setting.ts:165-173 / i18n.ts:115-142 / logger/client/index.ts:20 等 / market/client/components/install.vue / market/src/node/index.ts:17-18                 |
+| 6   | **commands 别名重名检测失效**:aliases 是数组,以字符串索引恒 undefined,检测从未生效;代码已有在案注释(以 Reflect.get 忠实复刻错误语义),属待定夺项;正确修法 = 把别名摊平成 Set 按 InputName 查                                                                                                                                                                                                                                                                                       | commands/client/command.vue:267-283                                                                                                                                             |
+| 7   | **oobe 占位空壳**:18 行 `apply` 空实现,README 声称「引导流程实际逻辑位于 @koishi-ce/client」,但 client 包 grep oobe/引导/first-run 零命中——市场上可装可载,功能在本仓不存在;审计后还给空壳补了「空转测试」,为不存在功能维护测试资产                                                                                                                                                                                                                                                | oobe/src/index.ts:18 / oobe/src/index.test.ts                                                                                                                                   |
+| 8   | **前端测试盲区**:builder 路径推算(单点故障面)、client data.ts RPC、messages 词典摘取、config 配置树,四块高风险纯逻辑零测试;builder 目录全仓零测试                                                                                                                                                                                                                                                                                                                                 | 全仓 _.test._ 分布                                                                                                                                                              |
+| 9   | **克隆代码组(收窄后残余)**:getShortname 在 config client 与 node registry 两份实现(正则逐字符一致,已注释声明对齐,无一致性闸门);toValue 解包在 app 两处 menu-item 重复且行为漂移(theme 版每次调用新建 cordis scope,同次渲染 label/icon/action 拿到的不是同一实例,layout 版复用单 scope);dataview client 跨树 import `../src/shared/codec.ts`(exports 未声明该子路径,包面替代路径存在但未采用)                                                                                      | config/client/index.ts:49-54 ↔ packages/node/registry/src/local.ts:42-47 / app/src/theme/menu/menu-item.vue:16,59-67 ↔ layout/menu-item.vue:49-64 / dataview/client/utils.ts:19 |
+| 10  | **schemastery-vue 双镜像无闸门**:ambient 垫片(shims.d.ts)与真实模块(schemastery-client.ts)是同一套实体的两份声明,两侧注释互指「必须同步修改」但无编译期或 CI 校验;有技术原因(compiler-sfc 只认 paths 指向的真实文件),闸门形式 = 两侧实体清单 diff                                                                                                                                                                                                                                 | components/src/shims.d.ts:14-16 ↔ form/schemastery-client.ts:18-19                                                                                                              |
 
 ### P2(中:一致性 / 可访问性 / 死代码 / 脆弱点)
 

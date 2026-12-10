@@ -19,20 +19,18 @@ import { fileURLToPath } from "node:url";
 import type { Entry } from "./entry.ts";
 
 export function clientEntry(metaUrl: string): Entry.Files {
-	if (process.env["KOISHI_BASE"]) {
-		return [
-			`${process.env["KOISHI_BASE"]}/dist/index.js`,
-			`${process.env["KOISHI_BASE"]}/dist/style.css`,
-		];
-	}
-	if (process.env["KOISHI_ENV"] === "browser") {
-		return [
-			metaUrl.replace(/\/src\/[^/]+$/, "/client/index.ts"),
-		];
-	}
-	const dir = fileURLToPath(new URL(".", metaUrl));
-	return {
-		dev: resolve(dir, "../client/index.ts"),
-		prod: resolve(dir, "../dist"),
-	};
+    if (process.env["KOISHI_BASE"]) {
+        return [
+            `${process.env["KOISHI_BASE"]}/dist/index.js`,
+            `${process.env["KOISHI_BASE"]}/dist/style.css`,
+        ];
+    }
+    if (process.env["KOISHI_ENV"] === "browser") {
+        return [metaUrl.replace(/\/src\/[^/]+$/, "/client/index.ts")];
+    }
+    const dir = fileURLToPath(new URL(".", metaUrl));
+    return {
+        dev: resolve(dir, "../client/index.ts"),
+        prod: resolve(dir, "../dist"),
+    };
 }

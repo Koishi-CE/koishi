@@ -36,10 +36,7 @@ import { store, useConfig } from "@koishi-ce/client";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { getShortName } from "./dependency-helpers.ts";
-import {
-	createIgnoreRule,
-	type IgnorePreset,
-} from "./ignore-policy.ts";
+import { createIgnoreRule, type IgnorePreset } from "./ignore-policy.ts";
 
 const props = defineProps<{ name: string }>();
 
@@ -49,18 +46,13 @@ const { t } = useI18n();
 const config = useConfig();
 
 /** 目标包当前生效的最新版本(规则构造与「忽略此版本」选项消费)。 */
-const latest = computed(
-	() => store.dependencies?.[props.name]?.latest,
-);
+const latest = computed(() => store.dependencies?.[props.name]?.latest);
 
 const preset = ref<IgnorePreset>("version");
 
 function confirm() {
-	const rules = (config.value.market.ignoreUpdates ??= {});
-	rules[props.name] = createIgnoreRule(
-		preset.value,
-		latest.value,
-	);
-	emit("close");
+    const rules = (config.value.market.ignoreUpdates ??= {});
+    rules[props.name] = createIgnoreRule(preset.value, latest.value);
+    emit("close");
 }
 </script>

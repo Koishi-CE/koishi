@@ -10,20 +10,20 @@
  * 共享的响应式状态（current、dialogFork、dialogSelect）。
  */
 import {
-	root as rootContext,
-	router,
-	ScopeStatus,
-	send,
-	store,
+    root as rootContext,
+    router,
+    ScopeStatus,
+    send,
+    store,
 } from "@koishi-ce/client";
 import type { Dict } from "@koishi-ce/koishi";
 import { computed, ref } from "vue";
 import { coreDeps, envMap } from "./env-info.ts";
 
 declare module "@koishi-ce/client" {
-	interface ActionContext {
-		"config.tree": Tree;
-	}
+    interface ActionContext {
+        "config.tree": Tree;
+    }
 }
 
 /**
@@ -31,20 +31,20 @@ declare module "@koishi-ce/client" {
  * path 是去掉插件名前缀的路径标识，与路由 /plugins/:name 对应。
  */
 export interface Tree {
-	/** 配置键（形如 `name:ident`，分组为 `group:ident`） */
-	id: string;
-	/** 插件短名（分组为 "group"，根节点为空串） */
-	name: string;
-	/** 分组路径标识（根节点为空串），同时用作路由参数 */
-	path: string;
-	/** 用户自定义标签（$label），展示时代替插件名 */
-	label?: string;
-	/** 该节点的原始配置对象 */
-	config?: unknown;
-	parent?: Tree;
-	/** 是否处于停用状态（配置键带 ~ 前缀） */
-	disabled?: boolean;
-	children?: Tree[];
+    /** 配置键（形如 `name:ident`，分组为 `group:ident`） */
+    id: string;
+    /** 插件短名（分组为 "group"，根节点为空串） */
+    name: string;
+    /** 分组路径标识（根节点为空串），同时用作路由参数 */
+    path: string;
+    /** 用户自定义标签（$label），展示时代替插件名 */
+    label?: string;
+    /** 该节点的原始配置对象 */
+    config?: unknown;
+    parent?: Tree;
+    /** 是否处于停用状态（配置键带 ~ 前缀） */
+    disabled?: boolean;
+    children?: Tree[];
 }
 
 /** fork 管理弹窗当前展示的插件名（关闭弹窗即 undefined）。 */
@@ -60,9 +60,9 @@ export const dialogSelect = ref<Tree>();
  * 使 current 在类型与运行时上恒非空。
  */
 export const current = ref<Tree>({
-	id: "",
-	name: "",
-	path: "",
+    id: "",
+    name: "",
+    path: "",
 });
 
 /**
@@ -72,13 +72,10 @@ export const current = ref<Tree>({
  * @param tree 配置树节点
  */
 export function hasCoreDeps(tree: Tree): boolean {
-	if (
-		tree.name &&
-		coreDeps.includes(getFullName(tree.name) ?? "")
-	)
-		return true;
-	if (tree.children) return tree.children.some(hasCoreDeps);
-	return false;
+    if (tree.name && coreDeps.includes(getFullName(tree.name) ?? ""))
+        return true;
+    if (tree.children) return tree.children.some(hasCoreDeps);
+    return false;
 }
 
 /**
@@ -94,33 +91,33 @@ export function hasCoreDeps(tree: Tree): boolean {
  * @returns 完整包名；找不到时为 undefined
  */
 export function getFullName(shortname: string) {
-	if (!shortname) return shortname;
-	if (shortname.startsWith("./")) {
-		// 提前收窄空值：Object.values 的 lib 重载对 `T | {}` 联合会把
-		// 回调参数推成 unknown，早退保持 data 的真实载荷类型
-		const { packages } = store;
-		if (!packages) return shortname;
-		return Object.values(packages).find((data) =>
-			data.paths?.includes(shortname),
-		)?.package?.name;
-	}
-	if (shortname.includes("/")) {
-		const [left, right] = shortname.split("/");
-		return [`${left}/koishi-plugin-${right}`].find(
-			(name) => name in (store.packages || {}),
-		);
-	}
-	return [
-		`@koishi-ce/plugin-${shortname}`,
-		`@koishijs/plugin-${shortname}`,
-		`koishi-plugin-${shortname}`,
-	].find((name) => name in (store.packages || {}));
+    if (!shortname) return shortname;
+    if (shortname.startsWith("./")) {
+        // 提前收窄空值：Object.values 的 lib 重载对 `T | {}` 联合会把
+        // 回调参数推成 unknown，早退保持 data 的真实载荷类型
+        const { packages } = store;
+        if (!packages) return shortname;
+        return Object.values(packages).find((data) =>
+            data.paths?.includes(shortname),
+        )?.package?.name;
+    }
+    if (shortname.includes("/")) {
+        const [left, right] = shortname.split("/");
+        return [`${left}/koishi-plugin-${right}`].find(
+            (name) => name in (store.packages || {}),
+        );
+    }
+    return [
+        `@koishi-ce/plugin-${shortname}`,
+        `@koishijs/plugin-${shortname}`,
+        `koishi-plugin-${shortname}`,
+    ].find((name) => name in (store.packages || {}));
 }
 
 /** 当前选中插件的完整包名。 */
 export const name = computed(() => {
-	if (!current.value) return;
-	return getFullName(current.value.name);
+    if (!current.value) return;
+    return getFullName(current.value.name);
 });
 
 /**
@@ -129,19 +126,18 @@ export const name = computed(() => {
  * 否则为空（正常）。
  */
 export const type = computed(() => {
-	const env = envMap.value[name.value ?? ""];
-	if (!env) return;
-	if (env.warning && current.value?.disabled)
-		return "warning";
-	for (const name in env.using) {
-		if (name in (store.services || {})) {
-			if (env.impl.includes(name)) return "warning";
-		} else {
-			if (env.using[name]?.required) return "warning";
-		}
-	}
-	// 无警示时返回 undefined（无类型标记）
-	return;
+    const env = envMap.value[name.value ?? ""];
+    if (!env) return;
+    if (env.warning && current.value?.disabled) return "warning";
+    for (const name in env.using) {
+        if (name in (store.services || {})) {
+            if (env.impl.includes(name)) return "warning";
+        } else {
+            if (env.using[name]?.required) return "warning";
+        }
+    }
+    // 无警示时返回 undefined（无类型标记）
+    return;
 });
 
 /**
@@ -157,33 +153,31 @@ export const type = computed(() => {
  * @returns 节点列表（保持配置文件中的书写顺序）
  */
 function getTree(
-	parent: Tree,
-	plugins: Record<string, unknown> | undefined,
+    parent: Tree,
+    plugins: Record<string, unknown> | undefined,
 ): Tree[] {
-	const trees: Tree[] = [];
-	if (!plugins) return trees;
-	for (let key in plugins) {
-		if (key.startsWith("$")) continue;
-		// 配置值本质是任意 JSON 对象（插件配置或嵌套分组），此处按字典收窄使用
-		const config = plugins[key] as
-			| Record<string, unknown>
-			| undefined;
-		const node = { config, parent } as Tree;
-		if (key.startsWith("~")) {
-			node.disabled = true;
-			key = key.slice(1);
-		}
-		node.name = key.split(":", 1)[0] ?? "";
-		node.id = key;
-		node.path = key.slice(node.name.length + 1);
-		const label = config?.["$label"] as string | undefined;
-		if (label !== undefined) node.label = label;
-		if (key.startsWith("group:")) {
-			node.children = getTree(node, config);
-		}
-		trees.push(node);
-	}
-	return trees;
+    const trees: Tree[] = [];
+    if (!plugins) return trees;
+    for (let key in plugins) {
+        if (key.startsWith("$")) continue;
+        // 配置值本质是任意 JSON 对象（插件配置或嵌套分组），此处按字典收窄使用
+        const config = plugins[key] as Record<string, unknown> | undefined;
+        const node = { config, parent } as Tree;
+        if (key.startsWith("~")) {
+            node.disabled = true;
+            key = key.slice(1);
+        }
+        node.name = key.split(":", 1)[0] ?? "";
+        node.id = key;
+        node.path = key.slice(node.name.length + 1);
+        const label = config?.["$label"] as string | undefined;
+        if (label !== undefined) node.label = label;
+        if (key.startsWith("group:")) {
+            node.children = getTree(node, config);
+        }
+        trees.push(node);
+    }
+    return trees;
 }
 
 /**
@@ -194,40 +188,38 @@ function getTree(
  * - paths：路径 → 节点的索引表。
  */
 export const plugins = computed(() => {
-	const root: Tree = {
-		name: "",
-		id: "",
-		path: "",
-		// computed 内调用全局 t 会建立对 locale 的依赖，切语言时整棵树重算
-		label: rootContext.$i18n.t(
-			"config.view.globalSettings",
-		),
-		config: store.config,
-		children: [],
-	};
-	const data = [root];
-	const expanded: string[] = [];
-	const forks: Dict<string[]> = {};
-	const paths: Dict<Tree> = {
-		"": root,
-	};
-	for (const node of getTree(root, store.config?.plugins)) {
-		data.push(node);
-		traverse(node);
-	}
-	/** 收集展开状态、fork 索引与路径索引。 */
-	function traverse(tree: Tree) {
-		const collapsed = (
-			tree.config as Record<string, unknown> | undefined
-		)?.["$collapsed"];
-		if (!collapsed && tree.children) {
-			expanded.push(tree.path);
-		}
-		(forks[tree.name] ||= []).push(tree.path);
-		paths[tree.path] = tree;
-		tree.children?.forEach(traverse);
-	}
-	return { data, forks, paths, expanded };
+    const root: Tree = {
+        name: "",
+        id: "",
+        path: "",
+        // computed 内调用全局 t 会建立对 locale 的依赖，切语言时整棵树重算
+        label: rootContext.$i18n.t("config.view.globalSettings"),
+        config: store.config,
+        children: [],
+    };
+    const data = [root];
+    const expanded: string[] = [];
+    const forks: Dict<string[]> = {};
+    const paths: Dict<Tree> = {
+        "": root,
+    };
+    for (const node of getTree(root, store.config?.plugins)) {
+        data.push(node);
+        traverse(node);
+    }
+    /** 收集展开状态、fork 索引与路径索引。 */
+    function traverse(tree: Tree) {
+        const collapsed = (
+            tree.config as Record<string, unknown> | undefined
+        )?.["$collapsed"];
+        if (!collapsed && tree.children) {
+            expanded.push(tree.path);
+        }
+        (forks[tree.name] ||= []).push(tree.path);
+        paths[tree.path] = tree;
+        tree.children?.forEach(traverse);
+    }
+    return { data, forks, paths, expanded };
 });
 
 /**
@@ -237,25 +229,26 @@ export const plugins = computed(() => {
  * @param tree 配置树节点（fork 表中的路径尚未建树时可能为空，按停用处理）
  */
 export function getStatus(tree: Tree | undefined) {
-	// forks 与 paths 由同一次 traverse 构建，正常恒能命中；此处仅作防御
-	if (!tree) return "disabled";
-	switch (
-		store.packages?.[getFullName(tree.name) ?? ""]?.runtime
-			?.forks?.[tree.path]?.status
-	) {
-		case ScopeStatus.PENDING:
-			return "pending";
-		case ScopeStatus.LOADING:
-			return "loading";
-		case ScopeStatus.ACTIVE:
-			return "active";
-		case ScopeStatus.FAILED:
-			return "failed";
-		case ScopeStatus.DISPOSED:
-			return "disposed";
-		default:
-			return "disabled";
-	}
+    // forks 与 paths 由同一次 traverse 构建，正常恒能命中；此处仅作防御
+    if (!tree) return "disabled";
+    switch (
+        store.packages?.[getFullName(tree.name) ?? ""]?.runtime?.forks?.[
+            tree.path
+        ]?.status
+    ) {
+        case ScopeStatus.PENDING:
+            return "pending";
+        case ScopeStatus.LOADING:
+            return "loading";
+        case ScopeStatus.ACTIVE:
+            return "active";
+        case ScopeStatus.FAILED:
+            return "failed";
+        case ScopeStatus.DISPOSED:
+            return "disposed";
+        default:
+            return "disabled";
+    }
 }
 
 /**
@@ -264,9 +257,9 @@ export function getStatus(tree: Tree | undefined) {
  * @param tree 待移除的配置树节点（节点尚未建树时可能为空，直接跳过）
  */
 export async function removeItem(tree: Tree | undefined) {
-	// 同 getStatus：正常恒非空，此处仅作防御
-	if (!tree) return;
-	const parent = tree.parent?.path ?? "";
-	void send("manager/remove", parent, tree.id);
-	await router.replace(`/plugins/${parent}`);
+    // 同 getStatus：正常恒非空，此处仅作防御
+    if (!tree) return;
+    const parent = tree.parent?.path ?? "";
+    void send("manager/remove", parent, tree.id);
+    await router.replace(`/plugins/${parent}`);
 }

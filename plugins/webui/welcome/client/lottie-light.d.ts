@@ -8,6 +8,6 @@
  * 此处桥接到根入口的类型（导出形状完全一致）。
  */
 declare module "lottie-web/build/player/esm/lottie_light.min.js" {
-	export * from "lottie-web";
-	export { default } from "lottie-web";
+    export * from "lottie-web";
+    export { default } from "lottie-web";
 }

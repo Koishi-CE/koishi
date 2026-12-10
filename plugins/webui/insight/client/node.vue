@@ -37,8 +37,8 @@
 import type { Node } from "./utils";
 
 defineProps<{
-	node: Node;
-	isActive: boolean;
+    node: Node;
+    isActive: boolean;
 }>();
 </script>
 

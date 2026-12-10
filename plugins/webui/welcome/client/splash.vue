@@ -31,29 +31,26 @@ const container = ref<HTMLElement>();
 let animation: AnimationItem | undefined;
 
 onMounted(() => {
-	// 减少动态效果偏好下不挂动画，欢迎卡回落为静态形态
-	// （高度回落见 welcome.vue 的 :has() 回退规则）
-	if (
-		matchMedia("(prefers-reduced-motion: reduce)").matches
-	)
-		return;
-	const el = container.value;
-	if (!el) return;
-	animation = lottie.loadAnimation({
-		animationData: splashData,
-		container: el,
-		renderer: "svg",
-		loop: true,
-		autoplay: true,
-		rendererSettings: {
-			preserveAspectRatio: "xMidYMid slice",
-		},
-	});
+    // 减少动态效果偏好下不挂动画，欢迎卡回落为静态形态
+    // （高度回落见 welcome.vue 的 :has() 回退规则）
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = container.value;
+    if (!el) return;
+    animation = lottie.loadAnimation({
+        animationData: splashData,
+        container: el,
+        renderer: "svg",
+        loop: true,
+        autoplay: true,
+        rendererSettings: {
+            preserveAspectRatio: "xMidYMid slice",
+        },
+    });
 });
 
 onBeforeUnmount(() => {
-	animation?.destroy();
-	animation = undefined;
+    animation?.destroy();
+    animation = undefined;
 });
 </script>
 

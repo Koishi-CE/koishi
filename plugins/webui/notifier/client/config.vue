@@ -21,64 +21,60 @@ import type NotifierService from "@koishi-ce/plugin-notifier/src";
 // 模板中调用 segment.parse 需要值导入（type-only 导入不进入模板运行时上下文）
 import segment from "@satorijs/element";
 import {
-	computed,
-	type FunctionalComponent,
-	h,
-	inject,
-	type Ref,
-	resolveComponent,
+    computed,
+    type FunctionalComponent,
+    h,
+    inject,
+    type Ref,
+    resolveComponent,
 } from "vue";
 import { sanitizeAttrs } from "./sanitize.ts";
 
 // 由配置管理面板注入的「当前插件」信息（此处仅需 path 字段）
-const current = inject<Ref<{ path: string }>>(
-	"manager.settings.current",
-);
+const current = inject<Ref<{ path: string }>>("manager.settings.current");
 
 /** notifier RPC 单条数据的本地形状镜像：useRpc 的类型参数所引
  * @koishi-ce/plugin-notifier/src 在浏览器端工程解析不到（tsconfig paths
  * 配置债），filter 回调按 node 侧 Notifier.Data 的形状本地注解。 */
 interface NotifierItem {
-	type: "primary" | "success" | "warning" | "danger";
-	content: string;
-	paths?: string[];
+    type: "primary" | "success" | "warning" | "danger";
+    content: string;
+    paths?: string[];
 }
 
 const data = useRpc<NotifierService.Data>();
 
 // 仅保留归属当前插件、且内容非空的通知
 const notifiers = computed(() => {
-	// 注入缺失（未在配置面板上下文中渲染）时无从判定归属，保守返回空列表
-	const path = current?.value.path;
-	if (!path) return [];
-	return data.value.notifiers.filter(
-		(item: NotifierItem) => {
-			return item.paths?.includes(path) && item.content;
-		},
-	);
+    // 注入缺失（未在配置面板上下文中渲染）时无从判定归属，保守返回空列表
+    const path = current?.value.path;
+    if (!path) return [];
+    return data.value.notifiers.filter((item: NotifierItem) => {
+        return item.paths?.includes(path) && item.content;
+    });
 });
 
 // 可直接透传为原生 vnode 的元素标签白名单
 const forward = [
-	"div",
-	"ul",
-	"ol",
-	"li",
-	"br",
-	"span",
-	"p",
-	"img",
-	"audio",
-	"video",
-	"b",
-	"strong",
-	"i",
-	"em",
-	"u",
-	"ins",
-	"s",
-	"del",
-	"code",
+    "div",
+    "ul",
+    "ol",
+    "li",
+    "br",
+    "span",
+    "p",
+    "img",
+    "audio",
+    "video",
+    "b",
+    "strong",
+    "i",
+    "em",
+    "u",
+    "ins",
+    "s",
+    "del",
+    "code",
 ];
 
 /**
@@ -90,59 +86,56 @@ const forward = [
  * - progress 渲染为 el-progress；template 仅展开子元素。
  */
 const render: FunctionalComponent<{
-	children: segment[];
+    children: segment[];
 }> = ({ children }, ctx) => {
-	return children.map(({ type, attrs, children }) => {
-		if (type === "text") {
-			// attrs 为索引签名类型，方括号取值以满足 noPropertyAccessFromIndexSignature
-			return attrs["content"];
-		} else if (forward.includes(type)) {
-			return h(type, sanitizeAttrs(type, attrs), {
-				default: () => render({ children }, ctx),
-			});
-		} else if (type === "spl") {
-			const safeAttrs = sanitizeAttrs("spl", attrs);
-			const extraClass = safeAttrs["class"];
-			return h(
-				"span",
-				{
-					...safeAttrs,
-					class: extraClass
-						? ["spoiler", extraClass]
-						: "spoiler",
-				},
-				{
-					default: () => render({ children }, ctx),
-				},
-			);
-		} else if (type === "button") {
-			const safeAttrs = sanitizeAttrs("button", attrs);
-			return h(
-				resolveComponent("el-button"),
-				{
-					...safeAttrs,
-					disabled:
-						Boolean(safeAttrs["disabled"]) ||
-						(store.user?.authority ?? 0) < 4,
-					onClick: () =>
-						send("notifier/button", attrs["onClick"]),
-				},
-				{
-					default: () => render({ children }, ctx),
-				},
-			);
-		} else if (type === "progress") {
-			return h(
-				resolveComponent("el-progress"),
-				sanitizeAttrs("progress", attrs),
-				{
-					default: () => render({ children }, ctx),
-				},
-			);
-		} else if (type === "template") {
-			return render({ children }, ctx);
-		}
-	});
+    return children.map(({ type, attrs, children }) => {
+        if (type === "text") {
+            // attrs 为索引签名类型，方括号取值以满足 noPropertyAccessFromIndexSignature
+            return attrs["content"];
+        } else if (forward.includes(type)) {
+            return h(type, sanitizeAttrs(type, attrs), {
+                default: () => render({ children }, ctx),
+            });
+        } else if (type === "spl") {
+            const safeAttrs = sanitizeAttrs("spl", attrs);
+            const extraClass = safeAttrs["class"];
+            return h(
+                "span",
+                {
+                    ...safeAttrs,
+                    class: extraClass ? ["spoiler", extraClass] : "spoiler",
+                },
+                {
+                    default: () => render({ children }, ctx),
+                },
+            );
+        } else if (type === "button") {
+            const safeAttrs = sanitizeAttrs("button", attrs);
+            return h(
+                resolveComponent("el-button"),
+                {
+                    ...safeAttrs,
+                    disabled:
+                        Boolean(safeAttrs["disabled"]) ||
+                        (store.user?.authority ?? 0) < 4,
+                    onClick: () => send("notifier/button", attrs["onClick"]),
+                },
+                {
+                    default: () => render({ children }, ctx),
+                },
+            );
+        } else if (type === "progress") {
+            return h(
+                resolveComponent("el-progress"),
+                sanitizeAttrs("progress", attrs),
+                {
+                    default: () => render({ children }, ctx),
+                },
+            );
+        } else if (type === "template") {
+            return render({ children }, ctx);
+        }
+    });
 };
 </script>
 

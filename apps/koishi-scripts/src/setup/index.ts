@@ -29,144 +29,111 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { cwd, loadHostManifest } from "../index.ts";
+import { gitConfig, parseFlags, resolveAnswers } from "./answers.ts";
 import {
-	gitConfig,
-	parseFlags,
-	resolveAnswers,
-} from "./answers.ts";
-import {
-	FALLBACK_VERSIONS,
-	type SetupOptions,
-	type Versions,
+    FALLBACK_VERSIONS,
+    type SetupOptions,
+    type Versions,
 } from "./manifests.ts";
-import {
-	writePackageFiles,
-	writeRootFiles,
-} from "./writer.ts";
+import { writePackageFiles, writeRootFiles } from "./writer.ts";
 
 /**
  * setup 主流程：问询 → 目录规划 → 写盘 → git init → 打印后续步骤。
  * 返回退出码（0 成功）。
  */
 export default async function runSetup(
-	args: readonly string[],
+    args: readonly string[],
 ): Promise<number> {
-	const flags = parseFlags(args);
-	const options: SetupOptions = {
-		monorepo:
-			args.includes("--monorepo") || args.includes("-m"),
-		console:
-			args.includes("--console") || args.includes("-c"),
-	};
-	const answers = await resolveAnswers(flags);
+    const flags = parseFlags(args);
+    const options: SetupOptions = {
+        monorepo: args.includes("--monorepo") || args.includes("-m"),
+        console: args.includes("--console") || args.includes("-c"),
+    };
+    const answers = await resolveAnswers(flags);
 
-	// monorepo：仓库根 external/<dirname>/，插件包在 packages/<dirname>/
-	const rootDir = join(cwd, "external");
-	const targetDir = options.monorepo
-		? join(
-				rootDir,
-				answers.dirname,
-				"packages",
-				answers.dirname,
-			)
-		: join(rootDir, answers.dirname);
-	const workspaceDir = options.monorepo
-		? join(rootDir, answers.dirname)
-		: targetDir;
-	if (
-		existsSync(workspaceDir) &&
-		readdirSync(workspaceDir).length > 0
-	) {
-		throw new Error(
-			`目标目录已存在且非空：external/${answers.dirname}`,
-		);
-	}
+    // monorepo：仓库根 external/<dirname>/，插件包在 packages/<dirname>/
+    const rootDir = join(cwd, "external");
+    const targetDir = options.monorepo
+        ? join(rootDir, answers.dirname, "packages", answers.dirname)
+        : join(rootDir, answers.dirname);
+    const workspaceDir = options.monorepo
+        ? join(rootDir, answers.dirname)
+        : targetDir;
+    if (existsSync(workspaceDir) && readdirSync(workspaceDir).length > 0) {
+        throw new Error(`目标目录已存在且非空：external/${answers.dirname}`);
+    }
 
-	// 作者（git 全局 user.name/email）与主分支（git init.defaultBranch，未配置则 main）
-	const userName = gitConfig("user.name");
-	const userEmail = gitConfig("user.email");
-	const authorLine =
-		userName !== ""
-			? userEmail !== ""
-				? `${userName} <${userEmail}>`
-				: userName
-			: "";
-	const branch = gitConfig("init.defaultBranch") || "main";
+    // 作者（git 全局 user.name/email）与主分支（git init.defaultBranch，未配置则 main）
+    const userName = gitConfig("user.name");
+    const userEmail = gitConfig("user.email");
+    const authorLine =
+        userName !== ""
+            ? userEmail !== ""
+                ? `${userName} <${userEmail}>`
+                : userName
+            : "";
+    const branch = gitConfig("init.defaultBranch") || "main";
 
-	// koishi 生态版本号：宿主清单优先，兜底常量
-	const host = await loadHostManifest();
-	const versions: Versions = {
-		koishi:
-			host?.dependencies?.["koishi"] ??
-			FALLBACK_VERSIONS.koishi,
-		"@koishijs/client":
-			host?.devDependencies?.["@koishijs/client"] ??
-			FALLBACK_VERSIONS["@koishijs/client"],
-		"@koishijs/plugin-console":
-			host?.dependencies?.["@koishijs/plugin-console"] ??
-			FALLBACK_VERSIONS["@koishijs/plugin-console"],
-	};
+    // koishi 生态版本号：宿主清单优先，兜底常量
+    const host = await loadHostManifest();
+    const versions: Versions = {
+        koishi: host?.dependencies?.["koishi"] ?? FALLBACK_VERSIONS.koishi,
+        "@koishijs/client":
+            host?.devDependencies?.["@koishijs/client"] ??
+            FALLBACK_VERSIONS["@koishijs/client"],
+        "@koishijs/plugin-console":
+            host?.dependencies?.["@koishijs/plugin-console"] ??
+            FALLBACK_VERSIONS["@koishijs/plugin-console"],
+    };
 
-	const projectDir = workspaceDir;
-	console.log(
-		`\n[setup] 目标目录：${projectDir.slice(cwd.length + 1) || projectDir}`,
-	);
-	console.log(
-		`[setup] 包名：${answers.name}@0.1.0　主分支：${branch}　作者：${authorLine || "（未知）"}\n`,
-	);
+    const projectDir = workspaceDir;
+    console.log(
+        `\n[setup] 目标目录：${projectDir.slice(cwd.length + 1) || projectDir}`,
+    );
+    console.log(
+        `[setup] 包名：${answers.name}@0.1.0　主分支：${branch}　作者：${authorLine || "（未知）"}\n`,
+    );
 
-	if (options.monorepo) {
-		writeRootFiles(
-			projectDir,
-			answers,
-			authorLine,
-			branch,
-			"monorepo",
-		);
-		writePackageFiles(
-			targetDir,
-			answers,
-			versions,
-			authorLine,
-			options,
-			true,
-		);
-	} else {
-		writePackageFiles(
-			targetDir,
-			answers,
-			versions,
-			authorLine,
-			options,
-			false,
-		);
-		writeRootFiles(
-			targetDir,
-			answers,
-			authorLine,
-			branch,
-			"single",
-		);
-	}
+    if (options.monorepo) {
+        writeRootFiles(projectDir, answers, authorLine, branch, "monorepo");
+        writePackageFiles(
+            targetDir,
+            answers,
+            versions,
+            authorLine,
+            options,
+            true,
+        );
+    } else {
+        writePackageFiles(
+            targetDir,
+            answers,
+            versions,
+            authorLine,
+            options,
+            false,
+        );
+        writeRootFiles(targetDir, answers, authorLine, branch, "single");
+    }
 
-	const gitInit = Bun.spawnSync({
-		cmd: ["git", "init", "-b", branch],
-		cwd: projectDir,
-		stdout: "ignore",
-		stderr: "ignore",
-	});
-	console.log(
-		gitInit.success
-			? `[setup] ✅ 已初始化 git 仓库（分支 ${branch}）`
-			: "[setup] ⚠️ git init 失败（不影响脚手架文件）",
-	);
+    const gitInit = Bun.spawnSync({
+        cmd: ["git", "init", "-b", branch],
+        cwd: projectDir,
+        stdout: "ignore",
+        stderr: "ignore",
+    });
+    console.log(
+        gitInit.success
+            ? `[setup] ✅ 已初始化 git 仓库（分支 ${branch}）`
+            : "[setup] ⚠️ git init 失败（不影响脚手架文件）",
+    );
 
-	console.log(`
+    console.log(`
 [setup] 🎉 完成！后续步骤：
   1. cd ${projectDir.slice(cwd.length + 1) || projectDir}
   2. 在宿主工作区根执行 bun install（注册 workspace 依赖到 lockfile）
   3. ${options.monorepo ? `bun run build && bun run --filter ${answers.name} check` : "bun run check && bun run build"} 验证门禁
   4. 没有 remote 时自行创建 GitHub 仓库并 git remote add origin …
   5. 开始写代码；用户可见改动随提交写 changeset（见 AGENTS.md）`);
-	return 0;
+    return 0;
 }

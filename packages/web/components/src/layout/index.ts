@@ -11,9 +11,9 @@ import TabItem from "./tab-item.vue";
 
 /** 注册布局组件（k-card / k-content / k-empty / k-tab-group / k-tab-item） */
 export default function (app: App) {
-	app.component("k-card", Card);
-	app.component("k-content", Content);
-	app.component("k-empty", Empty);
-	app.component("k-tab-group", TabGroup);
-	app.component("k-tab-item", TabItem);
+    app.component("k-card", Card);
+    app.component("k-content", Content);
+    app.component("k-empty", Empty);
+    app.component("k-tab-group", TabGroup);
+    app.component("k-tab-item", TabItem);
 }

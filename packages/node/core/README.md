@@ -32,11 +32,13 @@ Koishi 框架的核心包，移植自上游 [koishijs/koishi](https://github.com
 ```ts
 import { App, defineConfig } from "@koishi-ce/core";
 
-const app = new App(defineConfig({
-  plugins: {
-    "console": {},
-  },
-}));
+const app = new App(
+    defineConfig({
+        plugins: {
+            console: {},
+        },
+    }),
+);
 
 await app.start();
 ```

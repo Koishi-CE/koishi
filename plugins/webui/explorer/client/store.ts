@@ -15,48 +15,45 @@ import type { Entry } from "@koishi-ce/plugin-explorer";
 import { type Directive, reactive, ref, watch } from "vue";
 
 declare module "@koishi-ce/client" {
-	interface ActionContext {
-		"explorer.tree": TreeEntry;
-	}
+    interface ActionContext {
+        "explorer.tree": TreeEntry;
+    }
 }
 
 /** 文件树节点的客户端扩展：记录展开状态（el-tree 的 key 与过滤依赖它）。 */
 export interface TreeEntry extends Entry {
-	expanded?: boolean;
+    expanded?: boolean;
 }
 
 /** 全部条目的扁平索引：键为以 / 开头的完整相对路径，值为对应 Entry。 */
 export const files = reactive<Dict<Entry>>({});
 
 watch(
-	() => store.explorer,
-	() => {
-		const oldFiles = { ...files };
-		// store.explorer 与 entry.children 都可能为 undefined,
-		// 函数体内已有空值短路,参数类型如实放宽
-		function traverse(
-			entries: Entry[] | undefined,
-			prefix = "/",
-		) {
-			if (!entries) return;
-			for (const entry of entries) {
-				entry.filename = prefix + entry.name;
-				files[entry.filename] = entry;
-				delete oldFiles[entry.filename];
-				traverse(entry.children, `${entry.filename}/`);
-			}
-		}
-		traverse(store.explorer);
-		for (const filename in oldFiles) {
-			delete files[filename];
-		}
-	},
-	{ immediate: true },
+    () => store.explorer,
+    () => {
+        const oldFiles = { ...files };
+        // store.explorer 与 entry.children 都可能为 undefined,
+        // 函数体内已有空值短路,参数类型如实放宽
+        function traverse(entries: Entry[] | undefined, prefix = "/") {
+            if (!entries) return;
+            for (const entry of entries) {
+                entry.filename = prefix + entry.name;
+                files[entry.filename] = entry;
+                delete oldFiles[entry.filename];
+                traverse(entry.children, `${entry.filename}/`);
+            }
+        }
+        traverse(store.explorer);
+        for (const filename in oldFiles) {
+            delete files[filename];
+        }
+    },
+    { immediate: true },
 );
 
 /** v-focus 自定义指令：挂载后立即聚焦（供树内重命名输入框使用）。 */
 export const vFocus: Directive = {
-	mounted: (el) => el.focus(),
+    mounted: (el) => el.focus(),
 };
 
 /** 正在上传的目标目录（以 / 结尾）；非 null 时显示上传对话框，null 表示关闭。 */

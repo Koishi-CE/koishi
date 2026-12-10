@@ -24,4 +24,4 @@
 version: 2
 projectIgnorePaths: []
 githubApp:
-  enabled: true
+    enabled: true

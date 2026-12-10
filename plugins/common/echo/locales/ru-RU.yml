@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  echo:
-    description: Отправить сообщения
-    options:
-      escape: Отправить экранированное сообщение
-      unescape: Отправить разэкранированное сообщение
-      user: Отправить пользователю
-      channel: Отправить в канал
-      guild: Указать идентификатор группы
-    messages:
-      expect-text: Пожалуйста, введите текст для отправки.
-      platform-not-found: Указанная платформа не найдена.
+    echo:
+        description: Отправить сообщения
+        options:
+            escape: Отправить экранированное сообщение
+            unescape: Отправить разэкранированное сообщение
+            user: Отправить пользователю
+            channel: Отправить в канал
+            guild: Указать идентификатор группы
+        messages:
+            expect-text: Пожалуйста, введите текст для отправки.
+            platform-not-found: Указанная платформа не найдена.

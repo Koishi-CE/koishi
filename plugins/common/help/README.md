@@ -6,9 +6,9 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `help [command:string]` | 0 | 显示帮助信息，选项 `-H, --showHidden` 查看隐藏的选项和指令 |
+| 指令                    | 权限 | 说明                                                       |
+| ----------------------- | ---- | ---------------------------------------------------------- |
+| `help [command:string]` | 0    | 显示帮助信息，选项 `-H, --showHidden` 查看隐藏的选项和指令 |
 
 - 不带参数时列出当前可用的全部指令（按显示名排序），带参数时输出目标指令的详细帮助。
 - 注册全局快捷调用「帮助」（fuzzy 匹配）。
@@ -17,22 +17,22 @@
 
 ## 配置项
 
-| 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `shortcut` | boolean | `true` | 是否启用快捷调用 |
-| `options` | boolean | `true` | 是否为每个指令添加 `-h, --help` 选项 |
+| 字段       | 类型    | 默认值 | 说明                                 |
+| ---------- | ------- | ------ | ------------------------------------ |
+| `shortcut` | boolean | `true` | 是否启用快捷调用                     |
+| `options`  | boolean | `true` | 是否为每个指令添加 `-h, --help` 选项 |
 
 ### 指令与选项配置扩展
 
 本插件经 `ctx.schema.extend` 为每条指令及指令选项追加以下配置（出现在各指令的配置中，而非本插件的配置）：
 
-| 位置 | 字段 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- | --- |
-| 指令 | `hidden` | 计算属性 boolean | `false` | 在帮助菜单中隐藏指令 |
-| 指令 | `hideOptions` | boolean | `false` | 是否隐藏所有选项 |
-| 指令 | `params` | any | — | 帮助信息的本地化参数 |
-| 选项 | `hidden` | 计算属性 boolean | `false` | 在帮助菜单中隐藏选项 |
-| 选项 | `params` | any | — | 帮助信息的本地化参数 |
+| 位置 | 字段          | 类型             | 默认值  | 说明                 |
+| ---- | ------------- | ---------------- | ------- | -------------------- |
+| 指令 | `hidden`      | 计算属性 boolean | `false` | 在帮助菜单中隐藏指令 |
+| 指令 | `hideOptions` | boolean          | `false` | 是否隐藏所有选项     |
+| 指令 | `params`      | any              | —       | 帮助信息的本地化参数 |
+| 选项 | `hidden`      | 计算属性 boolean | `false` | 在帮助菜单中隐藏选项 |
+| 选项 | `params`      | any              | —       | 帮助信息的本地化参数 |
 
 ## 用法
 
@@ -44,7 +44,7 @@ bun add @koishi-ce/plugin-help
 
 ```yaml
 plugins:
-  help: {}
+    help: {}
 ```
 
 ## 备注
@@ -67,9 +67,9 @@ A help command plugin, ported from `plugins/common/help` of the upstream [koishi
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `help [command:string]` | 0 | Show help; the `-H, --showHidden` option reveals hidden options and commands |
+| Command                 | Authority | Description                                                                  |
+| ----------------------- | --------- | ---------------------------------------------------------------------------- |
+| `help [command:string]` | 0         | Show help; the `-H, --showHidden` option reveals hidden options and commands |
 
 - Without arguments it lists all available commands; with an argument it shows detailed help for the target command.
 - Registers the global shortcut "帮助" (Chinese, fuzzy matching).
@@ -78,22 +78,22 @@ A help command plugin, ported from `plugins/common/help` of the upstream [koishi
 
 ## Configuration
 
-| Field | Type | Default | Description |
-| --- | --- | --- | --- |
-| `shortcut` | boolean | `true` | Whether to enable the shortcut |
-| `options` | boolean | `true` | Whether to add a `-h, --help` option to every command |
+| Field      | Type    | Default | Description                                           |
+| ---------- | ------- | ------- | ----------------------------------------------------- |
+| `shortcut` | boolean | `true`  | Whether to enable the shortcut                        |
+| `options`  | boolean | `true`  | Whether to add a `-h, --help` option to every command |
 
 ### Command and Option Config Extensions
 
 Via `ctx.schema.extend`, the following fields are appended to every command and option config (on each command, not on this plugin):
 
-| Scope | Field | Type | Default | Description |
-| --- | --- | --- | --- | --- |
-| Command | `hidden` | computed boolean | `false` | Hide the command from help menus |
-| Command | `hideOptions` | boolean | `false` | Hide all options |
-| Command | `params` | any | — | Localization params for help output |
-| Option | `hidden` | computed boolean | `false` | Hide the option from help menus |
-| Option | `params` | any | — | Localization params for help output |
+| Scope   | Field         | Type             | Default | Description                         |
+| ------- | ------------- | ---------------- | ------- | ----------------------------------- |
+| Command | `hidden`      | computed boolean | `false` | Hide the command from help menus    |
+| Command | `hideOptions` | boolean          | `false` | Hide all options                    |
+| Command | `params`      | any              | —       | Localization params for help output |
+| Option  | `hidden`      | computed boolean | `false` | Hide the option from help menus     |
+| Option  | `params`      | any              | —       | Localization params for help output |
 
 ## Usage
 
@@ -105,7 +105,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  help: {}
+    help: {}
 ```
 
 ## Notes

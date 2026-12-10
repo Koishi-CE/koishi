@@ -14,10 +14,10 @@ import { defineConfig } from "tsdown";
  * 经 CLI 的动态导入被 rolldown 拆为独立 chunk，一并落在 lib/ 下。
  */
 const config: UserConfig = {
-	entry: {
-		index: "src/index.ts",
-		bin: "src/bin.ts",
-	},
+    entry: {
+        index: "src/index.ts",
+        bin: "src/bin.ts",
+    },
 };
 
 export default defineConfig([config]);

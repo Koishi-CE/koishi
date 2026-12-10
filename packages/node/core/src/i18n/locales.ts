@@ -14,8 +14,8 @@ import type { I18n } from "./index.ts";
 
 /** 装载内置语言包（空键位、简体中文、英语） */
 export function defineBuiltInLocales(i18n: I18n) {
-	// 空语言（""）注册空键位，保证完全无语言匹配时渲染链路可用
-	i18n.define("", { "": "" });
-	i18n.define("zh-CN", zhCN);
-	i18n.define("en-US", enUS);
+    // 空语言（""）注册空键位，保证完全无语言匹配时渲染链路可用
+    i18n.define("", { "": "" });
+    i18n.define("zh-CN", zhCN);
+    i18n.define("en-US", enUS);
 }

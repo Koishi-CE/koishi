@@ -23,12 +23,12 @@ import type { Session } from "./session/index.ts";
 
 /** 计算属性的附加选项。 */
 export namespace Computed {
-	export interface Options {
-		/** 计算过程中需要预取的用户表字段 */
-		userFields?: User.Field[];
-		/** 计算过程中需要预取的频道表字段 */
-		channelFields?: Channel.Field[];
-	}
+    export interface Options {
+        /** 计算过程中需要预取的用户表字段 */
+        userFields?: User.Field[];
+        /** 计算过程中需要预取的频道表字段 */
+        channelFields?: Channel.Field[];
+    }
 }
 
 /**
@@ -40,10 +40,7 @@ export namespace Computed {
  *
  * 插件配置中大量使用该类型（如权限等级、开关项），让配置可以按用户/频道变化。
  */
-export type Computed<T> =
-	| T
-	| Eval.Expr<T>
-	| ((session: Session) => T);
+export type Computed<T> = T | Eval.Expr<T> | ((session: Session) => T);
 /**
  * 会话过滤器：接收一个 Session，返回该会话是否允许通过。
  * 挂在 Context 上即成为该上下文的事件准入条件。
@@ -54,34 +51,34 @@ export type Filter = (session: Session) => boolean;
 // 脱离原文件而失效（rolldown-plugin-dts fake-js 警告）；包名在仓内经 tsconfig
 // paths 解析到 src/index.ts，发布后解析到 lib/index.d.ts 自身，两侧均可正确合并
 declare module "@koishi-ce/core" {
-	interface Context {
-		/** 过滤服务实例，提供过滤器组合的底层方法 */
-		$filter: FilterService;
-		/** 当前上下文的会话过滤器 */
-		filter: Filter;
-		/** 接受所有会话（过滤恒真） */
-		any(): this;
-		/** 拒绝所有会话（过滤恒假） */
-		never(): this;
-		/** 并集：当前过滤器或 arg 通过即通过 */
-		union(arg: Filter | this): this;
-		/** 交集：当前过滤器与 arg 都通过才通过 */
-		intersect(arg: Filter | this): this;
-		/** 差集：当前过滤器通过且 arg 不通过才通过 */
-		exclude(arg: Filter | this): this;
-		/** 只接受指定 userId 的会话；不传参数则要求 userId 非空 */
-		user(...values: string[]): this;
-		/** 只接受指定 selfId（机器人账号）的会话 */
-		self(...values: string[]): this;
-		/** 只接受指定 guildId 的会话 */
-		guild(...values: string[]): this;
-		/** 只接受指定 channelId 的会话 */
-		channel(...values: string[]): this;
-		/** 只接受指定平台的会话 */
-		platform(...values: string[]): this;
-		/** 只接受私聊（isDirect）会话 */
-		private(...values: string[]): this;
-	}
+    interface Context {
+        /** 过滤服务实例，提供过滤器组合的底层方法 */
+        $filter: FilterService;
+        /** 当前上下文的会话过滤器 */
+        filter: Filter;
+        /** 接受所有会话（过滤恒真） */
+        any(): this;
+        /** 拒绝所有会话（过滤恒假） */
+        never(): this;
+        /** 并集：当前过滤器或 arg 通过即通过 */
+        union(arg: Filter | this): this;
+        /** 交集：当前过滤器与 arg 都通过才通过 */
+        intersect(arg: Filter | this): this;
+        /** 差集：当前过滤器通过且 arg 不通过才通过 */
+        exclude(arg: Filter | this): this;
+        /** 只接受指定 userId 的会话；不传参数则要求 userId 非空 */
+        user(...values: string[]): this;
+        /** 只接受指定 selfId（机器人账号）的会话 */
+        self(...values: string[]): this;
+        /** 只接受指定 guildId 的会话 */
+        guild(...values: string[]): this;
+        /** 只接受指定 channelId 的会话 */
+        channel(...values: string[]): this;
+        /** 只接受指定平台的会话 */
+        platform(...values: string[]): this;
+        /** 只接受私聊（isDirect）会话 */
+        private(...values: string[]): this;
+    }
 }
 
 /**
@@ -91,117 +88,100 @@ declare module "@koishi-ce/core" {
  * 不传 values 则只要求该字段为真值（非空即通过），用于"任意群 / 任意用户"这类场景。
  */
 function property<K extends keyof Session>(
-	ctx: Context,
-	key: K,
-	...values: Session[K][]
+    ctx: Context,
+    key: K,
+    ...values: Session[K][]
 ) {
-	return ctx.intersect((session: Session) => {
-		return values.length
-			? values.includes(session[key])
-			: !!session[key];
-	});
+    return ctx.intersect((session: Session) => {
+        return values.length ? values.includes(session[key]) : !!session[key];
+    });
 }
 
 /** 过滤服务：把过滤器组合方法挂到每个 Context 上。 */
 export class FilterService {
-	private ctx: Context;
+    private ctx: Context;
 
-	constructor(ctx: Context) {
-		this.ctx = ctx;
-		// 标记当前活跃上下文，供 cordis 依赖注入系统识别服务归属
-		defineProperty(this, CordisContext.current, ctx);
+    constructor(ctx: Context) {
+        this.ctx = ctx;
+        // 标记当前活跃上下文，供 cordis 依赖注入系统识别服务归属
+        defineProperty(this, CordisContext.current, ctx);
 
-		// 根上下文默认放行所有会话
-		ctx.filter = () => true;
-		ctx.on("internal/runtime", (runtime) => {
-			// uid 为空的 runtime（匿名/临时运行时）不参与过滤聚合
-			if (!runtime.uid) return;
-			// 父 runtime 的过滤器 = 任一子 runtime 的过滤器通过即通过。
-			// 这样事件分发时只需自顶向下试探，遇到通过的分枝才继续下钻
-			runtime.ctx.filter = (session) => {
-				return runtime.children.some((p) =>
-					p.ctx.filter(session),
-				);
-			};
-		});
-	}
+        // 根上下文默认放行所有会话
+        ctx.filter = () => true;
+        ctx.on("internal/runtime", (runtime) => {
+            // uid 为空的 runtime（匿名/临时运行时）不参与过滤聚合
+            if (!runtime.uid) return;
+            // 父 runtime 的过滤器 = 任一子 runtime 的过滤器通过即通过。
+            // 这样事件分发时只需自顶向下试探，遇到通过的分枝才继续下钻
+            runtime.ctx.filter = (session) => {
+                return runtime.children.some((p) => p.ctx.filter(session));
+            };
+        });
+    }
 
-	/** 返回一个接受所有会话的新上下文。 */
-	any() {
-		return this.ctx.extend({ filter: () => true });
-	}
+    /** 返回一个接受所有会话的新上下文。 */
+    any() {
+        return this.ctx.extend({ filter: () => true });
+    }
 
-	/** 返回一个拒绝所有会话的新上下文。 */
-	never() {
-		return this.ctx.extend({ filter: () => false });
-	}
+    /** 返回一个拒绝所有会话的新上下文。 */
+    never() {
+        return this.ctx.extend({ filter: () => false });
+    }
 
-	/** 与传入过滤器（或另一上下文的过滤器）取并集，返回新上下文。 */
-	/** 组合辅助：解析传入的过滤器，以 combine 归并当前过滤器后派生新上下文 */
-	private combine(
-		arg: Filter | Context,
-		combine: (self: boolean, other: boolean) => boolean,
-	) {
-		const filter =
-			typeof arg === "function" ? arg : arg.filter;
-		return this.ctx.extend({
-			filter: (s: Session) =>
-				combine(this.ctx.filter(s), filter(s)),
-		});
-	}
+    /** 与传入过滤器（或另一上下文的过滤器）取并集，返回新上下文。 */
+    /** 组合辅助：解析传入的过滤器，以 combine 归并当前过滤器后派生新上下文 */
+    private combine(
+        arg: Filter | Context,
+        combine: (self: boolean, other: boolean) => boolean,
+    ) {
+        const filter = typeof arg === "function" ? arg : arg.filter;
+        return this.ctx.extend({
+            filter: (s: Session) => combine(this.ctx.filter(s), filter(s)),
+        });
+    }
 
-	union(arg: Filter | Context) {
-		return this.combine(
-			arg,
-			(self, other) => self || other,
-		);
-	}
+    union(arg: Filter | Context) {
+        return this.combine(arg, (self, other) => self || other);
+    }
 
-	/** 与传入过滤器取交集，返回新上下文。 */
-	intersect(arg: Filter | Context) {
-		return this.combine(
-			arg,
-			(self, other) => self && other,
-		);
-	}
+    /** 与传入过滤器取交集，返回新上下文。 */
+    intersect(arg: Filter | Context) {
+        return this.combine(arg, (self, other) => self && other);
+    }
 
-	/** 从当前过滤器中排除传入过滤器命中的会话，返回新上下文。 */
-	exclude(arg: Filter | Context) {
-		return this.combine(
-			arg,
-			(self, other) => self && !other,
-		);
-	}
+    /** 从当前过滤器中排除传入过滤器命中的会话，返回新上下文。 */
+    exclude(arg: Filter | Context) {
+        return this.combine(arg, (self, other) => self && !other);
+    }
 
-	/** 只保留指定用户的会话；不传参数则要求会话带有 userId。 */
-	user(...values: string[]) {
-		return property(this.ctx, "userId", ...values);
-	}
+    /** 只保留指定用户的会话；不传参数则要求会话带有 userId。 */
+    user(...values: string[]) {
+        return property(this.ctx, "userId", ...values);
+    }
 
-	/** 只保留指定机器人账号（selfId）的会话。 */
-	self(...values: string[]) {
-		return property(this.ctx, "selfId", ...values);
-	}
+    /** 只保留指定机器人账号（selfId）的会话。 */
+    self(...values: string[]) {
+        return property(this.ctx, "selfId", ...values);
+    }
 
-	/** 只保留指定群的会话；不传参数则要求会话发生在群聊中。 */
-	guild(...values: string[]) {
-		return property(this.ctx, "guildId", ...values);
-	}
+    /** 只保留指定群的会话；不传参数则要求会话发生在群聊中。 */
+    guild(...values: string[]) {
+        return property(this.ctx, "guildId", ...values);
+    }
 
-	/** 只保留指定频道的会话。 */
-	channel(...values: string[]) {
-		return property(this.ctx, "channelId", ...values);
-	}
+    /** 只保留指定频道的会话。 */
+    channel(...values: string[]) {
+        return property(this.ctx, "channelId", ...values);
+    }
 
-	/** 只保留指定平台（protocol）的会话。 */
-	platform(...values: string[]) {
-		return property(this.ctx, "platform", ...values);
-	}
+    /** 只保留指定平台（protocol）的会话。 */
+    platform(...values: string[]) {
+        return property(this.ctx, "platform", ...values);
+    }
 
-	/** 只保留私聊会话。 */
-	private() {
-		return this.ctx.intersect(
-			(session) => session.isDirect,
-		);
-	}
+    /** 只保留私聊会话。 */
+    private() {
+        return this.ctx.intersect((session) => session.isDirect);
+    }
 }

@@ -99,27 +99,24 @@
 import { useI18nText } from "@koishi-ce/components";
 import type { SearchObject } from "@koishi-ce/registry";
 import { md5 } from "@noble/hashes/legacy.js";
-import {
-	bytesToHex,
-	utf8ToBytes,
-} from "@noble/hashes/utils.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 import { computed, inject, reactive } from "vue";
 import { useI18n } from "vue-i18n";
 import { safeHttpUrl } from "../url.ts";
 import {
-	badges,
-	getUsers,
-	kConfig,
-	MarketIcon,
-	resolveCategory,
-	validate,
+    badges,
+    getUsers,
+    kConfig,
+    MarketIcon,
+    resolveCategory,
+    validate,
 } from "../vendor";
 
 defineEmits(["query"]);
 
 const props = defineProps<{
-	data: SearchObject;
-	gravatar?: string;
+    data: SearchObject;
+    gravatar?: string;
 }>();
 
 const config = inject(kConfig, {});
@@ -127,119 +124,96 @@ const config = inject(kConfig, {});
 const tt = useI18nText();
 
 const homepage = computed(() => {
-	// npmmirror 的搜索结果可能不带 links 字段；对远端 URL 严格校验 http/https 协议
-	const { homepage, repository } =
-		props.data.package.links ?? {};
-	const safeHome = safeHttpUrl(homepage);
-	if (safeHome) return safeHome;
-	if (repository) {
-		return safeHttpUrl(
-			repository
-				.replace(/^git\+/, "")
-				.replace(/\.git$/, ""),
-		);
-	}
-	// 既无主页也无存储库（或协议非法）时无链接，显式返回 undefined（卡片不再可点击跳转）
-	return undefined;
+    // npmmirror 的搜索结果可能不带 links 字段；对远端 URL 严格校验 http/https 协议
+    const { homepage, repository } = props.data.package.links ?? {};
+    const safeHome = safeHttpUrl(homepage);
+    if (safeHome) return safeHome;
+    if (repository) {
+        return safeHttpUrl(
+            repository.replace(/^git\+/, "").replace(/\.git$/, ""),
+        );
+    }
+    // 既无主页也无存储库（或协议非法）时无链接，显式返回 undefined（卡片不再可点击跳转）
+    return undefined;
 });
 
-const npmLink = computed(() =>
-	safeHttpUrl(props.data.package.links?.["npm"]),
-);
+const npmLink = computed(() => safeHttpUrl(props.data.package.links?.["npm"]));
 
 const sizeLink = computed(() =>
-	safeHttpUrl(props.data.package.links?.["size"]),
+    safeHttpUrl(props.data.package.links?.["size"]),
 );
 
 const badge = computed(() => {
-	for (const type in badges) {
-		const item = badges[type];
-		if (!item) continue;
-		if (item.hidden?.(config, "card")) continue;
-		if (validate(props.data, item.query))
-			return { type, ...item };
-	}
-	// 不满足任何徽章条件时无徽章，显式返回 undefined（徽章区块不渲染）
-	return undefined;
+    for (const type in badges) {
+        const item = badges[type];
+        if (!item) continue;
+        if (item.hidden?.(config, "card")) continue;
+        if (validate(props.data, item.query)) return { type, ...item };
+    }
+    // 不满足任何徽章条件时无徽章，显式返回 undefined（徽章区块不渲染）
+    return undefined;
 });
 
 // 心跳新鲜度：更新越近心越红越亮，14 天内附加辉光（75 天指数半衰）
 const heartStyle = computed(() => {
-	const age =
-		Date.now() - new Date(props.data.updatedAt).getTime();
-	const freshness = Math.exp(
-		-age / (1000 * 3600 * 24 * 75),
-	);
-	return {
-		"--heart-mix": `${Math.round(82 * freshness)}%`,
-		"--heart-opacity": (0.7 + 0.25 * freshness).toFixed(2),
-		"--heart-glow":
-			freshness > Math.exp(-14 / 75) ? "1" : "0",
-	} as Record<string, string>;
+    const age = Date.now() - new Date(props.data.updatedAt).getTime();
+    const freshness = Math.exp(-age / (1000 * 3600 * 24 * 75));
+    return {
+        "--heart-mix": `${Math.round(82 * freshness)}%`,
+        "--heart-opacity": (0.7 + 0.25 * freshness).toFixed(2),
+        "--heart-glow": freshness > Math.exp(-14 / 75) ? "1" : "0",
+    } as Record<string, string>;
 });
 
 // 头像加载失败后以类目色首字母占位，避免裂图
-const failedAvatars = reactive(
-	new Set<string | undefined>(),
-);
+const failedAvatars = reactive(new Set<string | undefined>());
 
 // gravatar 摘要在浏览器里同步计算：crypto.subtle 在局域网 HTTP 下为 undefined，
 // 而多数镜像（如 create-koishi 模板默认的 cravatar.cn）只认 MD5 不认 SHA-256
 function getAvatar(email: string | undefined) {
-	return (
-		(props.gravatar || "https://s.gravatar.com") +
-		"/avatar/" +
-		(email
-			? bytesToHex(md5(utf8ToBytes(email.toLowerCase())))
-			: "") +
-		".png?d=mp"
-	);
+    return (
+        (props.gravatar || "https://s.gravatar.com") +
+        "/avatar/" +
+        (email ? bytesToHex(md5(utf8ToBytes(email.toLowerCase()))) : "") +
+        ".png?d=mp"
+    );
 }
 
 function formatValue(value: number) {
-	return value >= 100
-		? +value.toFixed()
-		: +value.toFixed(1);
+    return value >= 100 ? +value.toFixed() : +value.toFixed(1);
 }
 
 function formatSize(value: number) {
-	if (value >= (1 << 20) * 1000) {
-		return `${formatValue(value / (1 << 30))} GB`;
-	} else if (value >= (1 << 10) * 1000) {
-		return `${formatValue(value / (1 << 20))} MB`;
-	} else {
-		return `${formatValue(value / (1 << 10))} KB`;
-	}
+    if (value >= (1 << 20) * 1000) {
+        return `${formatValue(value / (1 << 30))} GB`;
+    } else if (value >= (1 << 10) * 1000) {
+        return `${formatValue(value / (1 << 20))} MB`;
+    } else {
+        return `${formatValue(value / (1 << 10))} KB`;
+    }
 }
 
 const { t, locale } = useI18n();
 const countFormatter = computed(
-	() =>
-		new Intl.NumberFormat(locale.value, {
-			maximumFractionDigits: 1,
-		}),
+    () =>
+        new Intl.NumberFormat(locale.value, {
+            maximumFractionDigits: 1,
+        }),
 );
-const formatCount = (value: number) =>
-	countFormatter.value.format(value);
+const formatCount = (value: number) => countFormatter.value.format(value);
 
 function timeAgo(time: string) {
-	const now = new Date();
-	const input = new Date(time);
-	const diff = now.getTime() - input.getTime();
-	if (diff < 30000) return t("market.time.just-now");
-	if (diff < 3600000)
-		return t("market.time.minutes-ago", [
-			Math.floor(diff / 60000),
-		]);
-	if (diff < 86400000)
-		return t("market.time.hours-ago", [
-			Math.floor(diff / 3600000),
-		]);
-	if (diff < 604800000)
-		return t("market.time.days-ago", [
-			Math.floor(diff / 86400000),
-		]);
-	return input.toLocaleDateString();
+    const now = new Date();
+    const input = new Date(time);
+    const diff = now.getTime() - input.getTime();
+    if (diff < 30000) return t("market.time.just-now");
+    if (diff < 3600000)
+        return t("market.time.minutes-ago", [Math.floor(diff / 60000)]);
+    if (diff < 86400000)
+        return t("market.time.hours-ago", [Math.floor(diff / 3600000)]);
+    if (diff < 604800000)
+        return t("market.time.days-ago", [Math.floor(diff / 86400000)]);
+    return input.toLocaleDateString();
 }
 </script>
 

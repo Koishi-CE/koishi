@@ -16,8 +16,8 @@ import type { Manifest, PackageJson } from "./types.ts";
  * 或回退值（两个重载）。
  */
 export interface Ensure<T> {
-	(value: unknown): T | undefined;
-	(value: unknown, fallback: T): T;
+    (value: unknown): T | undefined;
+    (value: unknown, fallback: T): T;
 }
 
 // 实现重载签名的惯用写法：无回退时实际返回 undefined，
@@ -25,70 +25,61 @@ export interface Ensure<T> {
 // 故回退分支断言为 T 不影响对外类型的安全。
 /** 清洗为数组：仅当输入确为 string[] 时返回，否则取回退值 */
 const ensureArray: Ensure<string[]> = (
-	value: unknown,
-	fallback?: string[],
+    value: unknown,
+    fallback?: string[],
 ): string[] => {
-	if (!Array.isArray(value)) return fallback as string[];
-	return value.filter(
-		(x): x is string => typeof x === "string",
-	);
+    if (!Array.isArray(value)) return fallback as string[];
+    return value.filter((x): x is string => typeof x === "string");
 };
 
 /** 禁止写入字典的原型保留键 */
-const FORBIDDEN_DICT_KEYS = new Set([
-	"__proto__",
-	"constructor",
-	"prototype",
-]);
+const FORBIDDEN_DICT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 /** 清洗为字符串字典：丢弃值不是 string 的键，类型不符时取回退值 */
 const ensureDict: Ensure<Dict<string>> = (
-	value: unknown,
-	fallback?: Dict<string>,
+    value: unknown,
+    fallback?: Dict<string>,
 ): Dict<string> => {
-	if (typeof value !== "object" || value === null)
-		return fallback as Dict<string>;
-	return Object.entries(value).reduce<Dict<string>>(
-		(dict, [key, value]) => {
-			if (
-				typeof value === "string" &&
-				!FORBIDDEN_DICT_KEYS.has(key)
-			) {
-				dict[key] = value;
-			}
-			return dict;
-		},
-		Object.create(null) as Dict<string>,
-	);
+    if (typeof value !== "object" || value === null)
+        return fallback as Dict<string>;
+    return Object.entries(value).reduce<Dict<string>>(
+        (dict, [key, value]) => {
+            if (typeof value === "string" && !FORBIDDEN_DICT_KEYS.has(key)) {
+                dict[key] = value;
+            }
+            return dict;
+        },
+        Object.create(null) as Dict<string>,
+    );
 };
 
 // https://github.com/microsoft/TypeScript/issues/15713#issuecomment-499474386
 // （按 typeof 动态校验原始类型的工厂写法参考自该 issue）
 /** 原始类型守卫工厂：按传入的 typeof 结果名校验 boolean / number / string */
 const primitive =
-	<T>(type: string): Ensure<T> =>
-	(value: unknown, fallback?: T): T => {
-		if (typeof value !== type) return fallback as T;
-		// typeof 已按 type 名校验通过，断言为 T 是安全的
-		return value as T;
-	};
+    <T>(type: string): Ensure<T> =>
+    (value: unknown, fallback?: T): T => {
+        if (typeof value !== type) return fallback as T;
+        // typeof 已按 type 名校验通过，断言为 T 是安全的
+        return value as T;
+    };
 
 /** Ensure 系列守卫的统一出口，消费方经 Ensure.array(...) 等调用 */
 export const Ensure = {
-	array: ensureArray,
-	dict: ensureDict,
-	boolean: primitive<boolean>("boolean"),
-	number: primitive<number>("number"),
-	string: primitive<string>("string"),
+    array: ensureArray,
+    dict: ensureDict,
+    boolean: primitive<boolean>("boolean"),
+    number: primitive<number>("number"),
+    string: primitive<string>("string"),
 };
 
 // exactOptionalPropertyTypes：仅在值存在时写入可选属性
 function assignIfDefined<T, K extends keyof T>(
-	target: T,
-	key: K,
-	value: T[K] | undefined,
+    target: T,
+    key: K,
+    value: T[K] | undefined,
 ) {
-	if (value !== undefined) target[key] = value;
+    if (value !== undefined) target[key] = value;
 }
 
 /**
@@ -102,86 +93,53 @@ function assignIfDefined<T, K extends keyof T>(
  *   impl:*、locale:*）折算进对应清单字段，用过的关键词从 keywords 剔除。
  */
 export function conclude(meta: PackageJson) {
-	const koishi = meta.koishi;
-	const manifest: Manifest = {
-		description:
-			Ensure.dict(koishi?.description) ||
-			Ensure.string(meta.description, ""),
-		locales: Ensure.array(koishi?.locales, []),
-		service: {
-			required: Ensure.array(koishi?.service?.required, []),
-			optional: Ensure.array(koishi?.service?.optional, []),
-			implements: Ensure.array(
-				koishi?.service?.implements,
-				[],
-			),
-		},
-	};
-	assignIfDefined(
-		manifest,
-		"hidden",
-		Ensure.boolean(koishi?.hidden),
-	);
-	assignIfDefined(
-		manifest,
-		"preview",
-		Ensure.boolean(koishi?.preview),
-	);
-	assignIfDefined(
-		manifest,
-		"insecure",
-		Ensure.boolean(koishi?.insecure),
-	);
-	assignIfDefined(
-		manifest,
-		"browser",
-		Ensure.boolean(koishi?.browser),
-	);
-	assignIfDefined(
-		manifest,
-		"category",
-		Ensure.string(koishi?.category),
-	);
-	assignIfDefined(
-		manifest,
-		"public",
-		Ensure.array(koishi?.public),
-	);
+    const koishi = meta.koishi;
+    const manifest: Manifest = {
+        description:
+            Ensure.dict(koishi?.description) ||
+            Ensure.string(meta.description, ""),
+        locales: Ensure.array(koishi?.locales, []),
+        service: {
+            required: Ensure.array(koishi?.service?.required, []),
+            optional: Ensure.array(koishi?.service?.optional, []),
+            implements: Ensure.array(koishi?.service?.implements, []),
+        },
+    };
+    assignIfDefined(manifest, "hidden", Ensure.boolean(koishi?.hidden));
+    assignIfDefined(manifest, "preview", Ensure.boolean(koishi?.preview));
+    assignIfDefined(manifest, "insecure", Ensure.boolean(koishi?.insecure));
+    assignIfDefined(manifest, "browser", Ensure.boolean(koishi?.browser));
+    assignIfDefined(manifest, "category", Ensure.string(koishi?.category));
+    assignIfDefined(manifest, "public", Ensure.array(koishi?.public));
 
-	if (typeof manifest.description === "string") {
-		manifest.description = manifest.description.slice(
-			0,
-			1024,
-		);
-	} else if (manifest.description) {
-		const dict = manifest.description;
-		for (const key in dict) {
-			const text = dict[key];
-			if (text !== undefined)
-				dict[key] = text.slice(0, 1024);
-		}
-	}
+    if (typeof manifest.description === "string") {
+        manifest.description = manifest.description.slice(0, 1024);
+    } else if (manifest.description) {
+        const dict = manifest.description;
+        for (const key in dict) {
+            const text = dict[key];
+            if (text !== undefined) dict[key] = text.slice(0, 1024);
+        }
+    }
 
-	meta.keywords = Ensure.array(meta.keywords, []).filter(
-		(keyword) => {
-			if (!keyword.includes(":")) return true;
-			if (keyword === "market:hidden") {
-				manifest.hidden = true;
-			} else if (keyword.startsWith("required:")) {
-				manifest.service.required.push(keyword.slice(9));
-			} else if (keyword.startsWith("optional:")) {
-				manifest.service.optional.push(keyword.slice(9));
-			} else if (keyword.startsWith("impl:")) {
-				manifest.service.implements.push(keyword.slice(5));
-			} else if (keyword.startsWith("locale:")) {
-				manifest.locales.push(keyword.slice(7));
-			}
-			// 含 ":" 的关键词在被消费后一律从 keywords 中剔除
-			return false;
-		},
-	);
+    meta.keywords = Ensure.array(meta.keywords, []).filter((keyword) => {
+        if (!keyword.includes(":")) return true;
+        if (keyword === "market:hidden") {
+            manifest.hidden = true;
+        } else if (keyword.startsWith("required:")) {
+            manifest.service.required.push(keyword.slice(9));
+        } else if (keyword.startsWith("optional:")) {
+            manifest.service.optional.push(keyword.slice(9));
+        } else if (keyword.startsWith("impl:")) {
+            manifest.service.implements.push(keyword.slice(5));
+        } else if (keyword.startsWith("locale:")) {
+            manifest.locales.push(keyword.slice(7));
+        }
+        // 含 ":" 的关键词在被消费后一律从 keywords 中剔除
+        return false;
+    });
 
-	return manifest;
+    return manifest;
 }
 
 /**
@@ -213,57 +171,48 @@ export function conclude(meta: PackageJson) {
  *   不设上限（退化为任务数）；NaN / 0 / 负数按 1。
  */
 export async function mapLimit<T, R>(
-	items: readonly T[],
-	concurrency: number,
-	mapper: (item: T, index: number) => Awaitable<R>,
+    items: readonly T[],
+    concurrency: number,
+    mapper: (item: T, index: number) => Awaitable<R>,
 ): Promise<R[]> {
-	if (!items.length) return [];
-	const results = new Array<R>(items.length);
-	// 首个失败记录于此：failed 与 error 分离，while 条件只看 failed，
-	// 已派发的 worker 也会因 failed 置位停止派发新任务
-	let failed = false;
-	let error: unknown;
-	let next = 0;
-	const worker = async () => {
-		while (next < items.length && !failed) {
-			const index = next++;
-			try {
-				// Awaitable<R> 对未约束泛型 R 在 await 展开后仍保留条件类型，
-				// 无法直接化简为 R，此处断言一次
-				results[index] = (await mapper(
-					items[index] as T,
-					index,
-				)) as R;
-			} catch (reason) {
-				if (!failed) {
-					failed = true;
-					error = reason;
-				}
-			}
-		}
-	};
-	// 并发数上限：任务数少于并发时按任务数起 worker
-	let limit: number;
-	if (concurrency === Number.POSITIVE_INFINITY) {
-		// 不设上限：与任务数一致（全部并发）
-		limit = items.length;
-	} else if (
-		Number.isFinite(concurrency) &&
-		concurrency > 0
-	) {
-		limit = Math.min(
-			items.length,
-			Math.max(1, Math.floor(concurrency)),
-		);
-	} else {
-		// NaN / 0 / 负数：保守按 1 串行
-		limit = 1;
-	}
-	const workers: Promise<void>[] = [];
-	for (let i = 0; i < limit; i++) {
-		workers.push(worker());
-	}
-	await Promise.all(workers);
-	if (failed) throw error;
-	return results;
+    if (!items.length) return [];
+    const results = new Array<R>(items.length);
+    // 首个失败记录于此：failed 与 error 分离，while 条件只看 failed，
+    // 已派发的 worker 也会因 failed 置位停止派发新任务
+    let failed = false;
+    let error: unknown;
+    let next = 0;
+    const worker = async () => {
+        while (next < items.length && !failed) {
+            const index = next++;
+            try {
+                // Awaitable<R> 对未约束泛型 R 在 await 展开后仍保留条件类型，
+                // 无法直接化简为 R，此处断言一次
+                results[index] = (await mapper(items[index] as T, index)) as R;
+            } catch (reason) {
+                if (!failed) {
+                    failed = true;
+                    error = reason;
+                }
+            }
+        }
+    };
+    // 并发数上限：任务数少于并发时按任务数起 worker
+    let limit: number;
+    if (concurrency === Number.POSITIVE_INFINITY) {
+        // 不设上限：与任务数一致（全部并发）
+        limit = items.length;
+    } else if (Number.isFinite(concurrency) && concurrency > 0) {
+        limit = Math.min(items.length, Math.max(1, Math.floor(concurrency)));
+    } else {
+        // NaN / 0 / 负数：保守按 1 串行
+        limit = 1;
+    }
+    const workers: Promise<void>[] = [];
+    for (let i = 0; i < limit; i++) {
+        workers.push(worker());
+    }
+    await Promise.all(workers);
+    if (failed) throw error;
+    return results;
 }

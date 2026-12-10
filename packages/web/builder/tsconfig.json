@@ -1,7 +1,7 @@
 {
-	"extends": "../../../tsconfig.base",
-	"compilerOptions": {
-		"resolveJsonModule": true
-	},
-	"include": ["src", "tests"]
+    "extends": "../../../tsconfig.base",
+    "compilerOptions": {
+        "resolveJsonModule": true
+    },
+    "include": ["src", "tests"]
 }

@@ -13,113 +13,96 @@
  */
 
 import { afterAll, describe, expect, it } from "bun:test";
-import {
-	mkdtempSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build, type PluginOption } from "vite";
-import {
-	iconsPlugin,
-	unsetIconSize,
-} from "../src/icons.ts";
+import { iconsPlugin, unsetIconSize } from "../src/icons.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "koishi-icons-"));
-afterAll(() =>
-	rmSync(dir, { recursive: true, force: true }),
-);
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 /** 用给定插件编译一个图标资产，返回生成的模块源码 */
 async function compileIcon(
-	plugins: PluginOption[],
-	icon = "activity-market",
+    plugins: PluginOption[],
+    icon = "activity-market",
 ): Promise<string> {
-	let seq = 0;
-	const entry = join(dir, `entry-${++seq}.ts`);
-	writeFileSync(
-		entry,
-		`import Icon from "~icons/k/${icon}";\nexport default Icon;\n`,
-	);
-	const result = await build({
-		configFile: false,
-		logLevel: "error",
-		root: dir,
-		build: {
-			write: false,
-			lib: {
-				entry,
-				formats: ["es"],
-				fileName: () => "out.js",
-			},
-			rollupOptions: { external: ["vue"] },
-			minify: false,
-		},
-		plugins,
-	});
-	// lib 模式恒返回 RollupOutput（watcher 只在 build.watch 下产生）
-	const bundle = Array.isArray(result) ? result : [result];
-	const chunk = bundle
-		.flatMap((output) =>
-			"output" in output ? output.output : [],
-		)
-		.find((item) => item.type === "chunk");
-	return chunk?.type === "chunk" ? chunk.code : "";
+    let seq = 0;
+    const entry = join(dir, `entry-${++seq}.ts`);
+    writeFileSync(
+        entry,
+        `import Icon from "~icons/k/${icon}";\nexport default Icon;\n`,
+    );
+    const result = await build({
+        configFile: false,
+        logLevel: "error",
+        root: dir,
+        build: {
+            write: false,
+            lib: {
+                entry,
+                formats: ["es"],
+                fileName: () => "out.js",
+            },
+            rollupOptions: { external: ["vue"] },
+            minify: false,
+        },
+        plugins,
+    });
+    // lib 模式恒返回 RollupOutput（watcher 只在 build.watch 下产生）
+    const bundle = Array.isArray(result) ? result : [result];
+    const chunk = bundle
+        .flatMap((output) => ("output" in output ? output.output : []))
+        .find((item) => item.type === "chunk");
+    return chunk?.type === "chunk" ? chunk.code : "";
 }
 
 describe("unsetIconSize", () => {
-	it("把 width / height 置为 iconify 的取消关键字，其余属性不动", () => {
-		const props: Record<string, string> = {
-			class: "k-icon",
-			viewBox: "0 0 512 512",
-		};
-		unsetIconSize(props);
-		expect(props["width"]).toBe("unset");
-		expect(props["height"]).toBe("unset");
-		expect(props["viewBox"]).toBe("0 0 512 512");
-		expect(props["class"]).toBe("k-icon");
-	});
+    it("把 width / height 置为 iconify 的取消关键字，其余属性不动", () => {
+        const props: Record<string, string> = {
+            class: "k-icon",
+            viewBox: "0 0 512 512",
+        };
+        unsetIconSize(props);
+        expect(props["width"]).toBe("unset");
+        expect(props["height"]).toBe("unset");
+        expect(props["viewBox"]).toBe("0 0 512 512");
+        expect(props["class"]).toBe("k-icon");
+    });
 });
 
 describe("iconsPlugin 的尺寸产物", () => {
-	it("svg 根元素不带 width / height 属性", async () => {
-		const code = await compileIcon([await iconsPlugin()]);
-		expect(code).toContain("k-activity-market");
-		expect(code).toContain("viewBox");
-		expect(code).not.toContain("1.2em");
-		expect(code).not.toMatch(/\bwidth:\s*"/);
-		expect(code).not.toMatch(/\bheight:\s*"/);
-	});
+    it("svg 根元素不带 width / height 属性", async () => {
+        const code = await compileIcon([await iconsPlugin()]);
+        expect(code).toContain("k-activity-market");
+        expect(code).toContain("viewBox");
+        expect(code).not.toContain("1.2em");
+        expect(code).not.toMatch(/\bwidth:\s*"/);
+        expect(code).not.toMatch(/\bheight:\s*"/);
+    });
 
-	it("保留说明中的反向事实：customizer 里 delete 会被后续尺寸写入覆盖", async () => {
-		const Icons = (await import("unplugin-icons/vite"))
-			.default;
-		const { FileSystemIconLoader } = await import(
-			"unplugin-icons/loaders"
-		);
-		const { createRequire } = await import("node:module");
-		const { dirname, resolve } = await import("node:path");
-		const manifestPath = createRequire(
-			import.meta.url,
-		).resolve("@koishi-ce/components/package.json");
-		const iconsDir = resolve(
-			dirname(manifestPath),
-			"assets/icons",
-		);
-		const code = await compileIcon([
-			Icons({
-				compiler: "vue3",
-				customCollections: {
-					k: FileSystemIconLoader(iconsDir),
-				},
-				iconCustomizer(_collection, _icon, props) {
-					delete props["width"];
-					delete props["height"];
-				},
-			}),
-		]);
-		expect(code).toContain('width: "1.2em"');
-		expect(code).toContain('height: "1.2em"');
-	});
+    it("保留说明中的反向事实：customizer 里 delete 会被后续尺寸写入覆盖", async () => {
+        const Icons = (await import("unplugin-icons/vite")).default;
+        const { FileSystemIconLoader } = await import("unplugin-icons/loaders");
+        const { createRequire } = await import("node:module");
+        const { dirname, resolve } = await import("node:path");
+        const manifestPath = createRequire(import.meta.url).resolve(
+            "@koishi-ce/components/package.json",
+        );
+        const iconsDir = resolve(dirname(manifestPath), "assets/icons");
+        const code = await compileIcon([
+            Icons({
+                compiler: "vue3",
+                customCollections: {
+                    k: FileSystemIconLoader(iconsDir),
+                },
+                iconCustomizer(_collection, _icon, props) {
+                    delete props["width"];
+                    delete props["height"];
+                },
+            }),
+        ]);
+        expect(code).toContain('width: "1.2em"');
+        expect(code).toContain('height: "1.2em"');
+    });
 });

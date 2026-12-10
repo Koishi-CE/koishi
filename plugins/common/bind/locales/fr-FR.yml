@@ -2,22 +2,22 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands.bind:
-  description: Lier au compte
-  options:
-    remove: Délier
-  messages:
-    generated-1: |-
-      La commande Bind permet de lier les données utilisateur entre plusieurs plateformes. Pendant le processus de liaison, les données utilisateur de la plateforme d'origine sont entièrement conservées, tandis que celles de la plateforme cible sont remplacées par celles de la plateforme d'origine.
-      Veuillez vérifier que la plateforme actuelle est votre plateforme cible, puis envoyez avec votre compte le texte suivant au bot sur la plateforme d'origine dans les 5 minutes :
-      {0}
-      Une fois la liaison terminée, vous pouvez à tout moment utiliser « bind -r » pour la délier.
-    generated-2: |-
-      Jeton vérifié avec succès ! La deuxième étape va maintenant être effectuée.
-      Veuillez envoyer avec votre compte le texte suivant au bot sur la plateforme cible dans les 5 minutes :
-      {0}
-      Remarque : la plateforme actuelle est votre plateforme d'origine. Les données utilisateur présentes ici remplaceront celles de la plateforme cible.
-    self-1: Veuillez saisir le texte sur la plateforme d'origine.
-    self-2: Veuillez saisir le texte sur la plateforme cible.
-    success: Le compte a été lié avec succès !
-    remove-success: Le compte a été délié avec succès !
-    remove-original: "Impossible de délier : il s'agit de votre compte d'origine."
+    description: Lier au compte
+    options:
+        remove: Délier
+    messages:
+        generated-1: |-
+            La commande Bind permet de lier les données utilisateur entre plusieurs plateformes. Pendant le processus de liaison, les données utilisateur de la plateforme d'origine sont entièrement conservées, tandis que celles de la plateforme cible sont remplacées par celles de la plateforme d'origine.
+            Veuillez vérifier que la plateforme actuelle est votre plateforme cible, puis envoyez avec votre compte le texte suivant au bot sur la plateforme d'origine dans les 5 minutes :
+            {0}
+            Une fois la liaison terminée, vous pouvez à tout moment utiliser « bind -r » pour la délier.
+        generated-2: |-
+            Jeton vérifié avec succès ! La deuxième étape va maintenant être effectuée.
+            Veuillez envoyer avec votre compte le texte suivant au bot sur la plateforme cible dans les 5 minutes :
+            {0}
+            Remarque : la plateforme actuelle est votre plateforme d'origine. Les données utilisateur présentes ici remplaceront celles de la plateforme cible.
+        self-1: Veuillez saisir le texte sur la plateforme d'origine.
+        self-2: Veuillez saisir le texte sur la plateforme cible.
+        success: Le compte a été lié avec succès !
+        remove-success: Le compte a été délié avec succès !
+        remove-original: "Impossible de délier : il s'agit de votre compte d'origine."

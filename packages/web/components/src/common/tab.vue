@@ -19,8 +19,8 @@
 
 <script lang="ts" setup>
 defineProps<{
-	data: Record<string | number, string> | readonly string[];
-	modelValue: string | number;
+    data: Record<string | number, string> | readonly string[];
+    modelValue: string | number;
 }>();
 
 defineEmits(["update:modelValue"]);

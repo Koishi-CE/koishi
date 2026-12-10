@@ -2,14 +2,14 @@
 # Copyright (c) 2019-present Shigma and Koishijs contributors.
 
 commands:
-  callme:
-    description: Eigenen Spitznamen ändern
-    messages:
-      current: Na klar, {0}!
-      unnamed: Sie haben sich noch keinen Spitznamen gegeben~
-      unchanged: Der Spitzname hat sich nicht geändert.
-      empty: Der Spitzname darf nicht leer sein.
-      invalid: Der Spitzname darf nur reinen Text enthalten.
-      duplicate: Der Spitzname darf nicht bereits von einem anderen Benutzer verwendet werden.
-      updated: Alles klar, {0}, freut mich, Sie kennenzulernen!
-      failed: Der Spitzname konnte nicht geändert werden.
+    callme:
+        description: Eigenen Spitznamen ändern
+        messages:
+            current: Na klar, {0}!
+            unnamed: Sie haben sich noch keinen Spitznamen gegeben~
+            unchanged: Der Spitzname hat sich nicht geändert.
+            empty: Der Spitzname darf nicht leer sein.
+            invalid: Der Spitzname darf nur reinen Text enthalten.
+            duplicate: Der Spitzname darf nicht bereits von einem anderen Benutzer verwendet werden.
+            updated: Alles klar, {0}, freut mich, Sie kennenzulernen!
+            failed: Der Spitzname konnte nicht geändert werden.

@@ -9,7 +9,7 @@ import Tab from "./tab.vue";
 
 /** 注册公共基础组件（k-button / k-hint / k-tab） */
 export default function (app: App) {
-	app.component("k-button", Button);
-	app.component("k-hint", Hint);
-	app.component("k-tab", Tab);
+    app.component("k-button", Button);
+    app.component("k-hint", Hint);
+    app.component("k-tab", Tab);
 }

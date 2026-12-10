@@ -33,80 +33,80 @@ import DOMPurify from "dompurify";
  * 刻意不含 img —— 非 unsafe 模式下图片被整体丢弃。
  */
 const allowedTags = [
-	// 内容分区
-	"address",
-	"article",
-	"aside",
-	"footer",
-	"header",
-	"h1",
-	"h2",
-	"h3",
-	"h4",
-	"h5",
-	"h6",
-	"hgroup",
-	"main",
-	"nav",
-	"section",
-	// 文本内容
-	"blockquote",
-	"dd",
-	"div",
-	"dl",
-	"dt",
-	"figcaption",
-	"figure",
-	"hr",
-	"li",
-	"main",
-	"ol",
-	"p",
-	"pre",
-	"ul",
-	// 行内文本语义
-	"a",
-	"abbr",
-	"b",
-	"bdi",
-	"bdo",
-	"br",
-	"cite",
-	"code",
-	"data",
-	"dfn",
-	"em",
-	"i",
-	"kbd",
-	"mark",
-	"q",
-	"rb",
-	"rp",
-	"rt",
-	"rtc",
-	"ruby",
-	"s",
-	"samp",
-	"small",
-	"span",
-	"strong",
-	"sub",
-	"sup",
-	"time",
-	"u",
-	"var",
-	"wbr",
-	// 表格
-	"caption",
-	"col",
-	"colgroup",
-	"table",
-	"tbody",
-	"td",
-	"tfoot",
-	"th",
-	"thead",
-	"tr",
+    // 内容分区
+    "address",
+    "article",
+    "aside",
+    "footer",
+    "header",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hgroup",
+    "main",
+    "nav",
+    "section",
+    // 文本内容
+    "blockquote",
+    "dd",
+    "div",
+    "dl",
+    "dt",
+    "figcaption",
+    "figure",
+    "hr",
+    "li",
+    "main",
+    "ol",
+    "p",
+    "pre",
+    "ul",
+    // 行内文本语义
+    "a",
+    "abbr",
+    "b",
+    "bdi",
+    "bdo",
+    "br",
+    "cite",
+    "code",
+    "data",
+    "dfn",
+    "em",
+    "i",
+    "kbd",
+    "mark",
+    "q",
+    "rb",
+    "rp",
+    "rt",
+    "rtc",
+    "ruby",
+    "s",
+    "samp",
+    "small",
+    "span",
+    "strong",
+    "sub",
+    "sup",
+    "time",
+    "u",
+    "var",
+    "wbr",
+    // 表格
+    "caption",
+    "col",
+    "colgroup",
+    "table",
+    "tbody",
+    "td",
+    "tfoot",
+    "th",
+    "thead",
+    "tr",
 ];
 
 /** 链接协议白名单（单一事实来源，供下方 URI 正则构造使用）。 */
@@ -125,8 +125,8 @@ const allowedProtocols = ["http", "https", "mailto", "tel"];
  * ——会在 DOM 解析阶段先被解码归一，再落到本正则判定，因此同样被拒。
  */
 const allowedUri = new RegExp(
-	`^(?:(?:${allowedProtocols.join("|")}):|[^a-z]|[a-z+.\\-]+(?:[^a-z+.\\-:]|$))`,
-	"i",
+    `^(?:(?:${allowedProtocols.join("|")}):|[^a-z]|[a-z+.\\-]+(?:[^a-z+.\\-:]|$))`,
+    "i",
 );
 
 /**
@@ -138,11 +138,11 @@ const allowedUri = new RegExp(
  * `<a>` 的 href / title 例外」，故一并关闭。
  */
 const config = {
-	ALLOWED_TAGS: allowedTags,
-	ALLOWED_ATTR: ["href", "title"],
-	ALLOWED_URI_REGEXP: allowedUri,
-	ALLOW_DATA_ATTR: false,
-	ALLOW_ARIA_ATTR: false,
+    ALLOWED_TAGS: allowedTags,
+    ALLOWED_ATTR: ["href", "title"],
+    ALLOWED_URI_REGEXP: allowedUri,
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
 };
 
 /**
@@ -150,37 +150,24 @@ const config = {
  * 在严格白名单（已含 kbd / sup / sub 等）基础上仅追加 img / details / summary，
  * 仍严格剔除 script / iframe / object / embed / style / svg 及所有事件处理器。
  */
-const richAllowedTags = [
-	...allowedTags,
-	"img",
-	"details",
-	"summary",
-];
+const richAllowedTags = [...allowedTags, "img", "details", "summary"];
 
 const richConfig = {
-	ALLOWED_TAGS: richAllowedTags,
-	ALLOWED_ATTR: [
-		"href",
-		"title",
-		"src",
-		"alt",
-		"width",
-		"height",
-		"open",
-	],
-	ALLOWED_URI_REGEXP: allowedUri,
-	ALLOW_DATA_ATTR: false,
-	ALLOW_ARIA_ATTR: false,
+    ALLOWED_TAGS: richAllowedTags,
+    ALLOWED_ATTR: ["href", "title", "src", "alt", "width", "height", "open"],
+    ALLOWED_URI_REGEXP: allowedUri,
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
 };
 
 const RICH_ALL_ATTRS = [
-	"href",
-	"title",
-	"src",
-	"alt",
-	"width",
-	"height",
-	"open",
+    "href",
+    "title",
+    "src",
+    "alt",
+    "width",
+    "height",
+    "open",
 ];
 
 const EXPLICIT_PROTOCOL_RE = /^[a-z][a-z0-9+.-]*:/i;
@@ -198,56 +185,50 @@ const HTTP_PROTOCOL_RE = /^https?:/i;
  * afterSanitize* 阶段是安全的（该阶段的写入不再参与校验，也无需参与）。
  */
 function hardenAttributes(node: Element) {
-	if (node.tagName.toLowerCase() !== "a") {
-		node.removeAttribute("href");
-		node.removeAttribute("title");
-		return;
-	}
-	if (!node.hasAttribute("href")) return;
-	node.setAttribute("rel", "noopener noreferrer");
-	node.setAttribute("target", "_blank");
+    if (node.tagName.toLowerCase() !== "a") {
+        node.removeAttribute("href");
+        node.removeAttribute("title");
+        return;
+    }
+    if (!node.hasAttribute("href")) return;
+    node.setAttribute("rel", "noopener noreferrer");
+    node.setAttribute("target", "_blank");
 }
 
 /** 富文档模式属性收敛钩子：按标签分别收敛允许的属性，并限制 img[src] 协议。 */
 function hardenRichAttributes(node: Element) {
-	const tag = node.tagName.toLowerCase();
-	if (tag === "a") {
-		for (const attr of [
-			"src",
-			"alt",
-			"width",
-			"height",
-			"open",
-		]) {
-			node.removeAttribute(attr);
-		}
-		if (!node.hasAttribute("href")) return;
-		node.setAttribute("rel", "noopener noreferrer");
-		node.setAttribute("target", "_blank");
-		return;
-	}
-	if (tag === "img") {
-		node.removeAttribute("href");
-		node.removeAttribute("open");
-		const src = node.getAttribute("src")?.trim();
-		if (
-			src &&
-			EXPLICIT_PROTOCOL_RE.test(src) &&
-			!HTTP_PROTOCOL_RE.test(src)
-		) {
-			node.removeAttribute("src");
-		}
-		return;
-	}
-	if (tag === "details") {
-		for (const attr of RICH_ALL_ATTRS) {
-			if (attr !== "open") node.removeAttribute(attr);
-		}
-		return;
-	}
-	for (const attr of RICH_ALL_ATTRS) {
-		node.removeAttribute(attr);
-	}
+    const tag = node.tagName.toLowerCase();
+    if (tag === "a") {
+        for (const attr of ["src", "alt", "width", "height", "open"]) {
+            node.removeAttribute(attr);
+        }
+        if (!node.hasAttribute("href")) return;
+        node.setAttribute("rel", "noopener noreferrer");
+        node.setAttribute("target", "_blank");
+        return;
+    }
+    if (tag === "img") {
+        node.removeAttribute("href");
+        node.removeAttribute("open");
+        const src = node.getAttribute("src")?.trim();
+        if (
+            src &&
+            EXPLICIT_PROTOCOL_RE.test(src) &&
+            !HTTP_PROTOCOL_RE.test(src)
+        ) {
+            node.removeAttribute("src");
+        }
+        return;
+    }
+    if (tag === "details") {
+        for (const attr of RICH_ALL_ATTRS) {
+            if (attr !== "open") node.removeAttribute(attr);
+        }
+        return;
+    }
+    for (const attr of RICH_ALL_ATTRS) {
+        node.removeAttribute(attr);
+    }
 }
 
 /** 已绑定的消毒实例（严格模式 / 富文档模式各持独立实例），以及绑定的 DOM 视图。 */
@@ -266,44 +247,34 @@ let purifierView: unknown;
  * window 时求值的，此处传入 window 仍能得到功能完整的实例。
  */
 function ensurePurifiers(): {
-	strict: Purifier;
-	rich: Purifier;
+    strict: Purifier;
+    rich: Purifier;
 } {
-	// client 工程（tsconfig.web.json）带 DOM lib，globalThis.window 在类型上
-	// 即为 Window | undefined（无 DOM 的运行时取到 undefined），无需断言
-	const view = globalThis.window;
-	if (!view) {
-		throw new Error(
-			"k-markdown 的消毒层需要 DOM 才能工作：浏览器下由宿主提供，" +
-				"测试下须在首次调用 sanitize() 之前注入 globalThis.window",
-		);
-	}
-	if (
-		!strictPurifier ||
-		!richPurifier ||
-		purifierView !== view
-	) {
-		purifierView = view;
-		strictPurifier = DOMPurify(view);
-		strictPurifier.addHook(
-			"afterSanitizeAttributes",
-			hardenAttributes,
-		);
-		richPurifier = DOMPurify(view);
-		richPurifier.addHook(
-			"afterSanitizeAttributes",
-			hardenRichAttributes,
-		);
-	}
-	return { strict: strictPurifier, rich: richPurifier };
+    // client 工程（tsconfig.web.json）带 DOM lib，globalThis.window 在类型上
+    // 即为 Window | undefined（无 DOM 的运行时取到 undefined），无需断言
+    const view = globalThis.window;
+    if (!view) {
+        throw new Error(
+            "k-markdown 的消毒层需要 DOM 才能工作：浏览器下由宿主提供，" +
+                "测试下须在首次调用 sanitize() 之前注入 globalThis.window",
+        );
+    }
+    if (!strictPurifier || !richPurifier || purifierView !== view) {
+        purifierView = view;
+        strictPurifier = DOMPurify(view);
+        strictPurifier.addHook("afterSanitizeAttributes", hardenAttributes);
+        richPurifier = DOMPurify(view);
+        richPurifier.addHook("afterSanitizeAttributes", hardenRichAttributes);
+    }
+    return { strict: strictPurifier, rich: richPurifier };
 }
 
 /** 严格消毒 HTML：标签白名单 + 属性收敛 + 链接协议白名单 + `<a>` 加固。 */
 export function sanitize(html: string): string {
-	return ensurePurifiers().strict.sanitize(html, config);
+    return ensurePurifiers().strict.sanitize(html, config);
 }
 
 /** 富文档消毒 HTML：在严格白名单外仅额外放行 img / details / summary 等安全展示性标签。 */
 export function sanitizeRich(html: string): string {
-	return ensurePurifiers().rich.sanitize(html, richConfig);
+    return ensurePurifiers().rich.sanitize(html, richConfig);
 }

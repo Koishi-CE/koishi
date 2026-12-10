@@ -26,7 +26,7 @@ import type { Message } from "@koishi-ce/plugin-sandbox";
 import { MessageContent } from "@satorijs/components-vue";
 
 defineProps<{
-	data: Message;
+    data: Message;
 }>();
 
 const trigger = useMenu("sandbox.message");

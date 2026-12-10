@@ -6,9 +6,9 @@
 
 ## 指令
 
-| 指令 | 权限 | 说明 |
-| --- | --- | --- |
-| `callme [name:text]` | 1 | 查询或设置当前用户的称呼，别名 `nn`，并注册快捷调用「叫我 XX」 |
+| 指令                 | 权限 | 说明                                                           |
+| -------------------- | ---- | -------------------------------------------------------------- |
+| `callme [name:text]` | 1    | 查询或设置当前用户的称呼，别名 `nn`，并注册快捷调用「叫我 XX」 |
 
 - 不带参数时查询当前称呼。
 - 新称呼与其他用户重名时会拒绝修改。
@@ -27,7 +27,7 @@ bun add @koishi-ce/plugin-callme
 
 ```yaml
 plugins:
-  callme: {}
+    callme: {}
 ```
 
 ## 备注
@@ -48,9 +48,9 @@ A nickname plugin, ported from `plugins/common/callme` of the upstream [koishijs
 
 ## Commands
 
-| Command | Authority | Description |
-| --- | --- | --- |
-| `callme [name:text]` | 1 | Query or set the current user's nickname; alias `nn`, with the shortcut "叫我 XX" (Chinese only) |
+| Command              | Authority | Description                                                                                      |
+| -------------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `callme [name:text]` | 1         | Query or set the current user's nickname; alias `nn`, with the shortcut "叫我 XX" (Chinese only) |
 
 Calling it without arguments queries the current nickname; duplicate nicknames are rejected.
 
@@ -68,7 +68,7 @@ The plugin can also be installed from the console plugin market, then enabled in
 
 ```yaml
 plugins:
-  callme: {}
+    callme: {}
 ```
 
 ## Notes

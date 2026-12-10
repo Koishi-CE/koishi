@@ -10,11 +10,11 @@
 
 ```jsonc
 {
-  "dependencies": {
-    "koishi": "npm:@koishi-ce/koishi-shim@^4.18.11",
-    "@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
-    "@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11"
-  }
+    "dependencies": {
+        "koishi": "npm:@koishi-ce/koishi-shim@^4.18.11",
+        "@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
+        "@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11"
+    }
 }
 ```
 
@@ -42,11 +42,11 @@ Pin the names via npm aliases in `package.json` (preconfigured by the `create-ko
 
 ```jsonc
 {
-  "dependencies": {
-    "koishi": "npm:@koishi-ce/koishi-shim@^4.18.11",
-    "@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
-    "@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11"
-  }
+    "dependencies": {
+        "koishi": "npm:@koishi-ce/koishi-shim@^4.18.11",
+        "@koishijs/core": "npm:@koishi-ce/koishi-shim@4.18.11",
+        "@koishijs/loader": "npm:@koishi-ce/koishi-shim@^4.18.11"
+    }
 }
 ```
 

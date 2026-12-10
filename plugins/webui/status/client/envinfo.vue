@@ -20,28 +20,24 @@
 </template>
 
 <script lang="ts" setup>
-import {
-	capitalize,
-	message,
-	store,
-} from "@koishi-ce/client";
+import { capitalize, message, store } from "@koishi-ce/client";
 import { copyToClipboard } from "./utils";
 
 // 将 envinfo 的 { 分组: { 条目: 值 } } 结构展开为缩进的多行文本后复制
 async function copyInfo() {
-	// 触发按钮本身带 v-if="store.envinfo" 守卫，?? {} 仅作类型层兜底
-	const text = Object.entries(store.envinfo ?? {})
-		.map(([key, data]) => {
-			return (
-				`${capitalize(key)}:\n` +
-				Object.entries(data)
-					.map(([key, value]) => `    ${key}: ${value}`)
-					.join("\n")
-			);
-		})
-		.join("\n\n");
-	await copyToClipboard(text);
-	message.success("已复制环境信息！");
+    // 触发按钮本身带 v-if="store.envinfo" 守卫，?? {} 仅作类型层兜底
+    const text = Object.entries(store.envinfo ?? {})
+        .map(([key, data]) => {
+            return (
+                `${capitalize(key)}:\n` +
+                Object.entries(data)
+                    .map(([key, value]) => `    ${key}: ${value}`)
+                    .join("\n")
+            );
+        })
+        .join("\n\n");
+    await copyToClipboard(text);
+    message.success("已复制环境信息！");
 }
 </script>
 

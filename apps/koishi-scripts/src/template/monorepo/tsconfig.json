@@ -1,9 +1,9 @@
 {
-  "extends": "./tsconfig.base",
-  "compilerOptions": {
-    "paths": {
-      "koishi-plugin-@@DIRNAME@@-*": ["packages/*/src"],
-      "koishi-plugin-*": ["packages/*/src"]
+    "extends": "./tsconfig.base",
+    "compilerOptions": {
+        "paths": {
+            "koishi-plugin-@@DIRNAME@@-*": ["packages/*/src"],
+            "koishi-plugin-*": ["packages/*/src"]
+        }
     }
-  }
 }
