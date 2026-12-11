@@ -68,7 +68,7 @@
         "@koishi-ce/loader": "workspace:*",
         "@koishi-ce/plugin-config": "workspace:*",
         "@koishi-ce/plugin-database-memory": "workspace:*",
-        "@noble/hashes": "^2.4.0",
+        "@noble/hashes": "^2.5.0",
         "@types/semver": "catalog:test",
         "@vueuse/core": "catalog:web",
         "cosmokit": "catalog:",
