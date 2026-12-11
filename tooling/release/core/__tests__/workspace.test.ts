@@ -8,8 +8,8 @@ import { join } from "node:path";
 import type { PkgInfo } from "../workspace.ts";
 import {
     discoverPackages,
-    filterDowngrades,
     isDowngrade,
+    planPublish,
     topoSort,
 } from "../workspace.ts";
 
@@ -26,7 +26,6 @@ function pkg(
         name,
         version: "1.0.0",
         dir: `/tmp/${name}`,
-        manifestPath: `/tmp/${name}/package.json`,
         dependencies: fields.dependencies ?? {},
         peerDependencies: fields.peerDependencies ?? {},
         optionalDependencies: fields.optionalDependencies ?? {},
@@ -143,21 +142,26 @@ test("降级判定：完整版本序（major/minor/patch 与 prerelease 字典�
     expect(isDowngrade("not-semver", published)).toBe(false);
 });
 
-test("降级过滤：downgraded 从 toPublish 剔除，其余保持顺序", () => {
-    const a = pkg("@t/a");
-    const b = pkg("@t/b");
-    const c = pkg("@t/c");
-    const plan = {
-        toPublish: [a, b, c],
-        skipped: [],
-    };
-    const { toPublish, downgraded } = filterDowngrades(
-        plan,
+test("发布计划：按依赖顺序发布，并分别跳过已发、降级和未选中的包", () => {
+    const dependency = pkg("@t/dependency");
+    const dependent = pkg("@t/dependent", {
+        dependencies: { [dependency.name]: "workspace:*" },
+    });
+    const published = pkg("@t/published");
+    const downgrade = pkg("@t/downgrade");
+    const excluded = pkg("@t/excluded");
+    const plan = planPublish(
+        [dependent, published, downgrade, excluded, dependency],
         new Map([
-            ["@t/b", new Set(["2.0.0"])],
-            ["@t/a", new Set()],
+            [published.name, new Set([published.version, "2.0.0"])],
+            [downgrade.name, new Set(["2.0.0"])],
         ]),
+        [dependent.name, dependency.name],
     );
-    expect(downgraded).toEqual([b]);
-    expect(toPublish).toEqual([a, c]);
+    expect(plan.toPublish).toEqual([dependency, dependent]);
+    expect(plan.skipped).toEqual([
+        { pkg: published, reason: "published" },
+        { pkg: downgrade, reason: "downgrade" },
+        { pkg: excluded, reason: "excluded" },
+    ]);
 });

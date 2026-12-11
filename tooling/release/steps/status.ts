@@ -11,9 +11,7 @@ import {
 import {
     countPendingChangesets,
     discoverPackages,
-    filterDowngrades,
     planPublish,
-    topoSort,
 } from "../core/workspace.ts";
 
 /** status：只读概览。 */
@@ -33,8 +31,8 @@ export async function cmdStatus(): Promise<number> {
         return 0;
     }
     const published = await fetchAllPublished(pkgs, "[status]");
-    const plan = planPublish(pkgs, published);
-    const { toPublish, downgraded } = filterDowngrades(plan, published);
+    const { toPublish, skipped } = planPublish(pkgs, published);
+    const downgraded = skipped.filter(({ reason }) => reason === "downgrade");
     const fresh = toPublish.filter(
         (pkg) => (published.get(pkg.name)?.size ?? 0) === 0,
     );
@@ -42,7 +40,7 @@ export async function cmdStatus(): Promise<number> {
         console.log(
             `[status] ⚠️ 本地版本低于 registry（${downgraded.length} 个，需排查）：`,
         );
-        for (const pkg of downgraded) {
+        for (const { pkg } of downgraded) {
             console.log(`  ${pkg.name}@${pkg.version}`);
         }
     }
@@ -50,14 +48,14 @@ export async function cmdStatus(): Promise<number> {
         console.log(
             `[status] 待发布 ${toPublish.length} 个（其中首发 ${fresh.length} 个），发布序：`,
         );
-        for (const pkg of topoSort(toPublish)) {
+        for (const pkg of toPublish) {
             console.log(
                 `  ${pkg.name}@${pkg.version}${fresh.includes(pkg) ? "（首发）" : ""}`,
             );
         }
     } else {
-        console.log("[status] 全部包已与 registry 同步");
+        console.log("[status] 无待发布版本");
     }
-    console.log(`[status] 已同步 ${plan.skipped.length} 个`);
+    console.log(`[status] 已同步 ${skipped.length - downgraded.length} 个`);
     return 0;
 }

@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-// version 子命令：消费 .changeset/ 条目 + bun install 刷新 lockfile + 可选
-// 提交推送。CI 里「构建」与「发布」必须拆成权限不同的两个 job（发布 job 才
-// 拿 id-token: write），一条 pipeline 串不完，故把提交与推送开放为旗标。
-// 带 --commit / --push 时强制在 main 上：版本提交直推 main 是全仓唯一的既定
-// 例外（见 AGENTS.md 的 git 提交流程节），但绝不允许从别的分支 --push 把该
-// 分支的提交推到 main。
 import { randomUUID } from "node:crypto";
 import {
     existsSync,
@@ -16,11 +10,10 @@ import {
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
-import { capture, run } from "../../shared/exec.ts";
-import type { Options } from "../core/options.ts";
+import { join } from "node:path";
+import { run } from "../../shared/exec.ts";
 import { ROOT } from "../core/options.ts";
-import { countPendingChangesets, discoverPackages } from "../core/workspace.ts";
+import { countPendingChangesets } from "../core/workspace.ts";
 
 const CONSOLE_HOST = "@koishi-ce/plugin-console";
 // 这些包是宿主 dist 的总装输入，发布联动与 npm 运行时依赖无关。
@@ -37,31 +30,21 @@ interface PlannedRelease {
     newVersion: string;
 }
 
-/** version 环的实际执行；bumpedDirs 供 pipeline 提交版本变化用。 */
 export async function runVersion(
-    options: Options,
+    dryRun: boolean,
     root = ROOT,
-): Promise<{
-    code: number;
-    consumed: boolean;
-    bumpedDirs: string[];
-}> {
+): Promise<number> {
     const pending = countPendingChangesets(root);
-    const stop = (code: number, consumed: boolean) => ({
-        code,
-        consumed,
-        bumpedDirs: [] as string[],
-    });
     if (pending.count === 0) {
         console.log("[version] 无 pending changeset，跳过");
-        return stop(0, false);
+        return 0;
     }
     const bin = join(ROOT, "node_modules", "@changesets", "cli", "bin.js");
     if (!existsSync(bin)) {
         process.stderr.write(
             "[version] ❌ 未找到 @changesets/cli（先 bun install）\n",
         );
-        return stop(1, false);
+        return 1;
     }
 
     // 读取 Changesets 的完整计划，覆盖由依赖传播而间接升版的总装输入。
@@ -76,7 +59,7 @@ export async function runVersion(
         console.log(
             `[version] ❌ 读取 changeset 发布计划失败（退出码 ${code}）`,
         );
-        return stop(code, false);
+        return code;
     }
     const { releases } = JSON.parse(readFileSync(planFile, "utf8")) as {
         releases: PlannedRelease[];
@@ -95,24 +78,21 @@ export async function runVersion(
     const consumptionCount = pending.count + Number(consoleNote !== undefined);
     if (consoleNote !== undefined) {
         console.log(
-            `[version] ${options.dryRun ? "[dry-run] " : ""}${CONSOLE_HOST} 联动升 patch：${consoleNote}`,
+            `[version] ${dryRun ? "[dry-run] " : ""}${CONSOLE_HOST} 联动升 patch：${consoleNote}`,
         );
     }
-    if (options.dryRun) {
+    if (dryRun) {
         const listed = plannedBumps.map(
             ({ name, oldVersion, newVersion }) =>
                 `  ${name}: ${oldVersion} → ${newVersion}`,
         );
         console.log(
-            `[version] [dry-run] 将执行 changeset version 消费 ${consumptionCount} 个条目，随后 bun install 刷新 lockfile`,
+            `[version] [dry-run] 将执行 changeset version 消费 ${consumptionCount} 个条目，随后刷新 bun.lock`,
         );
         for (const line of listed) console.log(line);
-        return stop(0, false);
+        return 0;
     }
 
-    const before = new Map(
-        discoverPackages(root).map((pkg) => [pkg.name, pkg.version]),
-    );
     const generated =
         consoleNote === undefined
             ? undefined
@@ -135,76 +115,8 @@ export async function runVersion(
     }
     if (code !== 0) {
         console.log(`[version] ❌ changeset version 失败（退出码 ${code}）`);
-        return stop(code, false);
+        return code;
     }
-    console.log("[version] 🔒 bun install 刷新 bun.lock（workspace 版本已变）");
-    code = await run(process.execPath, ["install"], root);
-    if (code !== 0) {
-        console.log(`[version] ❌ bun install 失败（退出码 ${code}）`);
-        return stop(code, true);
-    }
-    const after = discoverPackages(root);
-    const bumpedDirs: string[] = [];
-    for (const pkg of after) {
-        if (before.get(pkg.name) !== pkg.version) {
-            bumpedDirs.push(relative(root, pkg.dir));
-        }
-    }
-    if (bumpedDirs.length === 0) {
-        console.log(
-            "[version] ⚠️ 条目已消费但无版本变化（可能全部命中 ignore）",
-        );
-        return stop(0, true);
-    }
-    const bumped = after
-        .filter((pkg) => before.get(pkg.name) !== pkg.version)
-        .map((pkg) => {
-            const old = before.get(pkg.name);
-            return `  ${pkg.name}: ${old} → ${pkg.version}`;
-        })
-        .join("\n");
-    console.log(`[version] ✅ ${bumpedDirs.length} 个包升版本：\n${bumped}`);
-    return { code: 0, consumed: true, bumpedDirs };
-}
-
-/** 把版本相关变化提交（只 add 版本相关路径，绝不 git add -A——防 --allow-dirty 卷入无关改动）。 */
-async function commitVersionBumps(
-    bumpedDirs: readonly string[],
-): Promise<number> {
-    const candidates = [".changeset", "bun.lock", "package.json"];
-    for (const dir of bumpedDirs) {
-        candidates.push(join(dir, "package.json"), join(dir, "CHANGELOG.md"));
-    }
-    const addPaths = candidates.filter((p) => existsSync(join(ROOT, p)));
-    await run("git", ["add", ...addPaths], ROOT);
-    const staged = (
-        capture("git", ["diff", "--cached", "--name-only"], ROOT) ?? ""
-    ).trim();
-    if (staged === "") {
-        console.log("[version] 版本相关文件无变化，跳过提交");
-        return 0;
-    }
-    const code = await run(
-        "git",
-        [
-            "commit",
-            "-m",
-            "chore(release): 消费 changeset，升版本并更新 CHANGELOG",
-        ],
-        ROOT,
-    );
-    if (code === 0) {
-        console.log("[version] ✅ 版本变化已提交");
-    }
-    return code;
-}
-
-/** version 子命令：消费 changeset，可选提交。 */
-export async function cmdVersion(options: Options): Promise<number> {
-    const version = await runVersion(options);
-    if (version.code !== 0) return version.code;
-    if (!options.dryRun && options.commit && version.consumed) {
-        return await commitVersionBumps(version.bumpedDirs);
-    }
-    return 0;
+    console.log("[version] 🔒 刷新 bun.lock");
+    return await run(process.execPath, ["install", "--lockfile-only"], root);
 }

@@ -104,16 +104,6 @@ function writeChangeset(root: string, ...packages: string[]): void {
     );
 }
 
-const options = {
-    commit: false,
-    push: false,
-    dryRun: false,
-    allowDirty: false,
-    skipBuild: false,
-    skipTest: false,
-    only: [],
-};
-
 const hostDir = join("packages", "plugin-console");
 const hostChangelog = join(hostDir, "CHANGELOG.md");
 const fixturePrefix = join(tmpdir(), "koishi-version-test-");
@@ -123,12 +113,7 @@ test.each(INPUTS)("仅 %s 升版时宿主联动升 patch", async (input) => {
     const root = fixture.path;
     await prepareWorkspace(root);
     writeChangeset(root, input);
-    const result = await runVersion(options, root);
-    expect(result).toMatchObject({
-        code: 0,
-        consumed: true,
-    });
-    expect(result.bumpedDirs).toContain(hostDir);
+    expect(await runVersion(false, root)).toBe(0);
     expect(
         discoverPackages(root).find(({ name }) => name === HOST)?.version,
     ).toBe("1.0.1");
@@ -154,10 +139,12 @@ test("总装输入包因内部依赖间接升版时宿主也联动", async () =>
     const root = fixture.path;
     await prepareWorkspace(root, true);
     writeChangeset(root, BACKEND);
-    const result = await runVersion(options, root);
-    expect(result.code).toBe(0);
-    expect(result.bumpedDirs).toContain(hostDir);
-    expect(result.bumpedDirs).toContain(join("packages", "console-builder"));
+    expect(await runVersion(false, root)).toBe(0);
+    const versions = new Map(
+        discoverPackages(root).map(({ name, version }) => [name, version]),
+    );
+    expect(versions.get(HOST)).toBe("1.0.1");
+    expect(versions.get("@koishi-ce/console-builder")).toBe("1.0.1");
     expect(readFileSync(join(root, hostChangelog), "utf8")).toContain(
         "`@koishi-ce/console-builder` 的更新",
     );
@@ -168,8 +155,7 @@ test("宿主已有 changeset 时只消费原有条目", async () => {
     const root = fixture.path;
     await prepareWorkspace(root);
     writeChangeset(root, HOST, "@koishi-ce/components");
-    const result = await runVersion(options, root);
-    expect(result.code).toBe(0);
+    expect(await runVersion(false, root)).toBe(0);
     expect(
         discoverPackages(root).find(({ name }) => name === HOST)?.version,
     ).toBe("1.0.1");
@@ -183,12 +169,12 @@ test("仅无关后端包升版时宿主不升版", async () => {
     const root = fixture.path;
     await prepareWorkspace(root);
     writeChangeset(root, BACKEND);
-    const result = await runVersion(options, root);
-    expect(result).toEqual({
-        code: 0,
-        consumed: true,
-        bumpedDirs: [join("packages", "core")],
-    });
+    expect(await runVersion(false, root)).toBe(0);
+    const versions = new Map(
+        discoverPackages(root).map(({ name, version }) => [name, version]),
+    );
+    expect(versions.get(HOST)).toBe("1.0.0");
+    expect(versions.get(BACKEND)).toBe("1.0.1");
     expect(existsSync(join(root, hostChangelog))).toBe(false);
 });
 
@@ -199,12 +185,7 @@ test("dry-run 保留 changeset、版本与 lockfile 状态", async () => {
     writeChangeset(root, "@koishi-ce/components");
     const before = discoverPackages(root);
     const lock = readFileSync(join(root, "bun.lock"), "utf8");
-    const result = await runVersion({ ...options, dryRun: true }, root);
-    expect(result).toEqual({
-        code: 0,
-        consumed: false,
-        bumpedDirs: [],
-    });
+    expect(await runVersion(true, root)).toBe(0);
     expect(discoverPackages(root)).toEqual(before);
     expect(countPendingChangesets(root).files).toEqual(["update.md"]);
     expect(existsSync(join(root, hostChangelog))).toBe(false);

@@ -12,7 +12,6 @@ export interface PkgInfo {
     name: string;
     version: string;
     dir: string;
-    manifestPath: string;
     dependencies: Record<string, string>;
     peerDependencies: Record<string, string>;
     optionalDependencies: Record<string, string>;
@@ -20,9 +19,9 @@ export interface PkgInfo {
 }
 
 /** 发布计划。 */
-export interface PublishPlan {
+interface PublishPlan {
     toPublish: PkgInfo[];
-    skipped: { pkg: PkgInfo; reason: string }[];
+    skipped: { pkg: PkgInfo; reason: "published" | "downgrade" | "excluded" }[];
 }
 
 /** 读取单个目录的 package.json；不可发布（无名/无版本/private）→ null。 */
@@ -50,7 +49,6 @@ function loadPkg(dir: string): PkgInfo | null {
         name,
         version,
         dir,
-        manifestPath: join(dir, "package.json"),
         dependencies: record("dependencies"),
         peerDependencies: record("peerDependencies"),
         optionalDependencies: record("optionalDependencies"),
@@ -113,24 +111,28 @@ export function topoSort(pkgs: readonly PkgInfo[]): PkgInfo[] {
     return ordered.map((name) => byName.get(name) as PkgInfo);
 }
 
-/** 计算发布计划：本地版本已在 registry → 跳过，否则待发布。 */
+/** 计算两种命令共用的待发列表和跳过原因。 */
 export function planPublish(
     pkgs: readonly PkgInfo[],
     published: ReadonlyMap<string, ReadonlySet<string>>,
+    only: readonly string[] = [],
 ): PublishPlan {
+    const selected = new Set(only);
     const toPublish: PkgInfo[] = [];
     const skipped: PublishPlan["skipped"] = [];
     for (const pkg of pkgs) {
-        if (published.get(pkg.name)?.has(pkg.version)) {
-            skipped.push({
-                pkg,
-                reason: `版本 ${pkg.version} 已在 registry`,
-            });
+        const versions = published.get(pkg.name);
+        if (versions?.has(pkg.version)) {
+            skipped.push({ pkg, reason: "published" });
+        } else if (versions && isDowngrade(pkg.version, versions)) {
+            skipped.push({ pkg, reason: "downgrade" });
+        } else if (selected.size > 0 && !selected.has(pkg.name)) {
+            skipped.push({ pkg, reason: "excluded" });
         } else {
             toPublish.push(pkg);
         }
     }
-    return { toPublish, skipped };
+    return { toPublish: topoSort(toPublish), skipped };
 }
 
 /** 本地版本是否低于 registry 已发布版本。 */
@@ -145,21 +147,6 @@ export function isDowngrade(
             return false;
         }
     });
-}
-
-/** 把降级包从发布计划剔除（由调用方记入 skipped）。 */
-export function filterDowngrades(
-    plan: PublishPlan,
-    published: ReadonlyMap<string, ReadonlySet<string>>,
-): { toPublish: PkgInfo[]; downgraded: PkgInfo[] } {
-    const downgraded = plan.toPublish.filter((pkg) =>
-        isDowngrade(pkg.version, published.get(pkg.name) ?? new Set<string>()),
-    );
-    const downgradedSet = new Set(downgraded);
-    return {
-        toPublish: plan.toPublish.filter((pkg) => !downgradedSet.has(pkg)),
-        downgraded,
-    };
 }
 
 /** .changeset/ 下待消费条目（*.md，README.md 除外）。 */

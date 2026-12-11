@@ -9,7 +9,7 @@ import { runBuildSteps, runTestStep } from "./steps/build.ts";
 import { cmdNotes } from "./steps/notes.ts";
 import { runPublishSteps } from "./steps/publish.ts";
 import { cmdStatus } from "./steps/status.ts";
-import { cmdVersion } from "./steps/version.ts";
+import { runVersion } from "./steps/version.ts";
 
 const HELP = `Koishi-CE 发布工具链（tooling/release）
 
@@ -26,7 +26,6 @@ const HELP = `Koishi-CE 发布工具链（tooling/release）
 旗标：
   --dry-run       只看计划，不做任何变更
   --only <名单>   publish 仅发布名单内的包（逗号分隔包名）
-  --commit        version 消费后提交版本变化
   -h, --help      显示本帮助
 
 环境变量：RELEASE_REGISTRY 可切换 registry 查询源（默认 registry.npmjs.org）。`;
@@ -40,14 +39,14 @@ async function main(): Promise<number> {
     const options = parseOptions(rest);
     if (options === null) {
         process.stderr.write(
-            "[release] ❌ 未知旗标（支持 --dry-run / --only <名单> / --commit）\n",
+            "[release] ❌ 未知旗标（支持 --dry-run / --only <名单>）\n",
         );
         console.log(HELP);
         return 1;
     }
     const handlers: Record<string, (options: Options) => Promise<number>> = {
         status: () => cmdStatus(),
-        version: cmdVersion,
+        version: ({ dryRun }) => runVersion(dryRun),
         build: runBuildSteps,
         test: () => runTestStep(),
         notes: () => cmdNotes(),

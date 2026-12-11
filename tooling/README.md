@@ -47,9 +47,9 @@ bun run release notes              # 生成里程碑 Release 正文骨架（写 
 bun run release publish            # registry 比对 → 拓扑序 bun pm pack + npm publish
 ```
 
-常用旗标：`--dry-run` 只打印计划；`--only <包名>` 补发漏发 / 重发坏版本；`--commit` 提交版本变更。任何一步失败立即中断并保留现场，重跑幂等。
+版本、构建、发布可用 `--dry-run` 预览。补发用 `publish --only <包名>`，多个包名以逗号分隔。
 
-铁律：**一切发布走本发布链，禁止手动 `npm publish`**（发布链在发包前把 `workspace:*` / `catalog:` 改写为真实版本并终局断言无残留，手动发布绕开这道防线会把本地协议带上 npm，下游 install 全炸）。流程与约定详见 [发布流程](../docs/process/release.md)；发布链的版本提交是全仓唯一允许直推 `main` 的路径（其余改动走 PR，见 [开发手册](../docs/guides/development.md) §2）。
+**一切发布走本发布链，禁止在工作区包目录手动 `npm publish`。** 发布链使用 `bun pm pack`，由 Bun 在 tarball 内解析 `workspace:` 与 `catalog:`。版本通过 **Version Packages** PR 合入。详见 [发布流程](../docs/process/release.md)。
 
 ## sandbox/ — 外部沙盒实例生成器
 
