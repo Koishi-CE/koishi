@@ -34,7 +34,7 @@ git switch main && git pull --ff-only    # 6. 合并后同步 main 并删除已�
 - **合并条件**：CI 三 job（`gate` / `client` / `fallow`）全绿 + 评审通过 + squash merge；有行为变化的包同步写 changeset（见 [../process/release.md](../process/release.md) 第 3 节）。
 - **评审路由（CODEOWNERS）**：[.github/CODEOWNERS](../../.github/CODEOWNERS) 按路径指派 code owner（`*` 兜底 + 发布链 / 根配置 / CI / 预编译产物等敏感路径）。2026-10-17 起 owner 收敛为单人 `@Oppenheymu`：仓库 ruleset「保护主分支」虽仍开着 "Require review from Code Owners"（2026-09-28 核对），但已无路径能强制第二人批准，实际门禁退化为「PR + 必需状态检查」；新增高风险路径时记得在该文件补规则。
 - **自动分诊**：[.github/workflows/triage.yml](../../.github/workflows/triage.yml) 在 issue 打开时指派 `@Oppenheymu` 并打「状态:待确认」；PR 打开时指派 owner `@Oppenheymu`（与单人 CODEOWNERS 同步）并按 [.github/labeler.yml](../../.github/labeler.yml) 的路径规则打「范围」/「文档」label。PR 指派挂在 `pull_request_target` 上——`pull_request` 事件下 fork PR 拿到的 `GITHUB_TOKEN` 只读，assign 必然 403；该 job 不 checkout PR 代码，故无 `pull_request_target` 的越权执行风险。Dependabot PR 两侧均跳过（见 §11 坑 2）。
-- **唯一例外**：`bun run release pipeline` 的版本提交（含 `bun.lock`）由发布链直接推送 `main`（见 [../process/release.md](../process/release.md) 第 2 节第 7 环）——这是发布链的既定设计，不构成直推 `main` 的许可。
+- **版本更新**：Changesets 创建 **Version Packages** PR，合入后由 Release workflow 构建和发布。详见 [发布流程](../process/release.md)。
 - **并行会话注意**：同一时刻 HEAD / `main` 可能被其它会话推进，动手前重核 `git status` 与 `git log --oneline -1`，PR 合并前先 rebase 最新 `main`。
 
 ## 3. 常用命令
@@ -71,7 +71,7 @@ bun packages/web/builder/src/bin.ts build plugins/webui/status [--quiet]  # 单�
 
 ```bash
 cd apps/koishi-create && bun run build   # create-koishi-ce 脚手架 CLI（包级 tsdown 配置补 bin 入口）
-bun run release status                   # 发布链概览（详见 ../process/release.md）
+bun run release publish --dry-run        # 预览待发包和发布顺序（详见 ../process/release.md）
 ```
 
 `apps/koishi-create` 与 `apps/koishi-scripts` 均在根 tsdown workspace 内：包级 `tsdown.config.ts` 只补 bin 入口等差异，平时随根 `bun run build` 一次产出，进目录单独 build 仅在调试该包时需要。
@@ -228,7 +228,7 @@ expect(app.database.getUser("mock", "A")).resolves.toHaveShape({
 
 ## 9. 版本与发布
 
-- 版本由 changesets 递进管理（1.0.0 起步基线、不镜像上游版本号，随发布自然漂移，当前版本以各包 package.json 与 `bun run release status` 为准），shim 四包例外（版本冻结跟随上游线，见 [../reference/architecture.md](../reference/architecture.md)）。
+- 版本由 changesets 递进管理，当前版本以各包 package.json 为准。shim 四包版本冻结在上游线。 [架构与包清单](../reference/architecture.md)
 - 版本与发布由 changesets + `bun run release` 发布链管理，禁止手动 `npm publish`——流程、命令与事故教训见 [../process/release.md](../process/release.md)。
 - 面向发布的包改动随提交写 `.changeset/` 条目（见 [../process/release.md](../process/release.md) 第 3 节）。
 

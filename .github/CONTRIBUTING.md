@@ -17,7 +17,7 @@ bun test         # 全量测试
 
 涉及构建改动时加跑 `bun run build`。
 
-以上检查由 CI 自动执行（[workflows/ci.yml](.github/workflows/ci.yml)）：PR 与 main push 触发三个并行 job——`gate`（build / check / test）、`client`（前端构建）、`fallow`（死代码与依赖审计，配置见根目录 `.fallowrc.jsonc`）；日常改动只在 PR 上跑（main push 触发的是发布链的版本提交）。本地全绿而 CI 红，优先排查顺序依赖（CI 里 build 前置于 check，因 web 侧类型检查读取 lib 产物）。
+以上检查由 CI 自动执行。PR、合并队列和 `main` 更新会触发 `gate`（build / check / test）、`client`（前端构建）、`fallow`（死代码与依赖审计）。本地全绿而 CI 红时，优先排查构建顺序，web 侧类型检查会读取 lib 产物。 [CI workflow](workflows/ci.yml)
 
 ## 提交约定（PR only）
 
@@ -28,9 +28,9 @@ bun test         # 全量测试
 3. 推送分支并开 PR（`git push -u origin <分支>` → `gh pr create`），正文按 `.github/PULL_REQUEST_TEMPLATE/` 下对应领域的模板填写（修复 / 特性 / 文档 / 依赖与上游 / 重构与性能 / 发布，兜底「通用」；CLI 传文件名，如 `gh pr create --template docs.md`）。**禁止 `git push origin main` 与对 `main` 的强推。**
 4. 等 CI 三个 job 全绿、评审通过后 squash merge；合并后同步 `main` 并删除改动分支。AI / agent 产出的 PR 由维护者合并，工具不自行合并。
 
-唯一的例外是发布链的版本提交：`bun run release pipeline` 会把版本提交（含 `bun.lock`）直接推送到 `main`（见 [docs/process/release.md](./docs/process/release.md)），该行为是发布链既定设计，不构成直推 `main` 的许可。
+版本提交（含 `bun.lock`）由 Changesets 生成 **Version Packages** PR，合入后触发构建和发布。 [发布流程](../docs/process/release.md)
 
-- 面向发布的包改动随提交写 changeset（`bun run changeset`），详见 [docs/process/release.md](./docs/process/release.md)。
+- 面向发布的包改动随提交写 changeset（`bun run changeset`）。 [发布流程](../docs/process/release.md)
 - 从上游 koishi / webui 移植改动按 [docs/process/upstream.md](./docs/process/upstream.md) 的映射表手动 diff 移植。
 
 ## 行为准则与安全

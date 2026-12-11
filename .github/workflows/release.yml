@@ -103,17 +103,6 @@ jobs:
               name: 发布前测试
               run: bun run release test
 
-            - if: steps.plan.outputs.should_publish == 'true' && steps.plan.outputs.milestone != ''
-              name: 生成里程碑正文骨架
-              run: bun run release notes > "$RUNNER_TEMP/release-notes.md"
-
-            - if: steps.plan.outputs.should_publish == 'true' && steps.plan.outputs.milestone != ''
-              uses: actions/upload-artifact@v7
-              with:
-                  name: release-notes
-                  path: ${{ runner.temp }}/release-notes.md
-                  retention-days: 30
-
             - if: steps.plan.outputs.should_publish == 'true'
               name: 打包工作区
               run: tar --exclude=./node_modules --exclude=./.git -czf "$RUNNER_TEMP/release-workspace.tgz" .
@@ -191,12 +180,6 @@ jobs:
                   echo "::notice::已创建批次 tag ${tag} → ${COMMIT}"
 
             - if: needs.prepare.outputs.milestone != ''
-              uses: actions/download-artifact@v8
-              with:
-                  name: release-notes
-                  path: ${{ runner.temp }}/release-notes
-
-            - if: needs.prepare.outputs.milestone != ''
               name: 打里程碑 tag
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -223,6 +206,7 @@ jobs:
               name: 建里程碑 draft Release
               env:
                   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GH_REPO: ${{ github.repository }}
                   MILESTONE: ${{ needs.prepare.outputs.milestone }}
               run: |
                   tag="milestone/${MILESTONE}"
@@ -234,5 +218,5 @@ jobs:
                     --verify-tag \
                     --draft \
                     --title "Koishi-CE ${MILESTONE} 线里程碑" \
-                    --notes-file "$RUNNER_TEMP/release-notes/release-notes.md"
+                    --generate-notes
                   echo "::notice::draft Release ${tag} 已创建：改写正文后发布即可"

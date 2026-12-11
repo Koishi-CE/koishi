@@ -17,7 +17,7 @@
 | ---------------------- | ------------------------------------------- | --------------------------------------------------------- |
 | [checks/](./checks/)   | `bun run check:*`（已并入 `bun run check`） | 门禁检查脚本：词典 / vue 类型基线 / 包纪律 / console 接线 |
 | [shared/](./shared/)   | 被其余子目录导入                            | 仓库根与包发现 / catalog 解析 / 进程执行公共底层          |
-| [release/](./release/) | `bun run release <命令>`                    | 发布链：status / version / build / test / notes / publish |
+| [release/](./release/) | `bun run release <命令>`                    | 发布链：version / build / test / publish                  |
 | [sandbox/](./sandbox/) | `bun run sandbox`                           | 在工作区之外生成真实可运行的 koishi-ce 沙盒实例           |
 
 ## checks/ — 门禁检查脚本
@@ -39,17 +39,16 @@
 版本由 changesets 管理，本工具编排发布链原子步骤：
 
 ```bash
-bun run release status             # 概览：pending changeset、本地版本 vs registry、发布序
 bun run release version            # 消费 .changeset/ 条目（含控制台联动升版 + 刷新 lockfile）
 bun run release build              # 根 tsdown + 宿主控制台总装 + 各 webui 插件前端 dist
 bun run release test               # 自有用例子集（bun test --isolate）
-bun run release notes              # 生成里程碑 Release 正文骨架（写 stdout，进度走 stderr）
 bun run release publish            # registry 比对 → 拓扑序 bun pm pack + npm publish
+bun run release publish --dry-run  # 查询 registry 并预览待发布包与跳过原因
 ```
 
-常用旗标：`--dry-run` 只打印计划；`--only <包名>` 补发漏发 / 重发坏版本；`--commit` 提交版本变更。任何一步失败立即中断并保留现场，重跑幂等。
+版本、构建、发布可用 `--dry-run` 预览。补发用 `publish --only <包名>`，多个包名以逗号分隔。
 
-铁律：**一切发布走本发布链，禁止手动 `npm publish`**（发布链在发包前把 `workspace:*` / `catalog:` 改写为真实版本并终局断言无残留，手动发布绕开这道防线会把本地协议带上 npm，下游 install 全炸）。流程与约定详见 [发布流程](../docs/process/release.md)；发布链的版本提交是全仓唯一允许直推 `main` 的路径（其余改动走 PR，见 [开发手册](../docs/guides/development.md) §2）。
+**一切发布走本发布链，禁止在工作区包目录手动 `npm publish`。** 发布链使用 `bun pm pack`，由 Bun 在 tarball 内解析 `workspace:` 与 `catalog:`。版本通过 **Version Packages** PR 合入。详见 [发布流程](../docs/process/release.md)。
 
 ## sandbox/ — 外部沙盒实例生成器
 
