@@ -9,14 +9,12 @@
 
 ## 2. 本地命令与补发
 
-| 命令                                | 用途                                              |
-| ----------------------------------- | ------------------------------------------------- |
-| `bun run release status`            | 查看待消费 changeset、已同步版本和待发顺序        |
-| `bun run release version --dry-run` | 预览 Changesets 版本计划和控制台联动              |
-| `bun run release build`             | 构建发布产物，使用 `--dry-run` 可预览前端构建目标 |
-| `bun run release test`              | 运行发布前的自有测试子集                          |
-| `bun run release publish --dry-run` | 预览发包名单和跳过原因                            |
-| `bun run release notes`             | 输出里程碑 Release 正文草稿                       |
+| 命令                                | 用途                                               |
+| ----------------------------------- | -------------------------------------------------- |
+| `bun run release version --dry-run` | 预览 Changesets 版本计划和控制台联动               |
+| `bun run release build`             | 由 Turbo 构建发布产物，使用 `--dry-run` 可预览任务 |
+| `bun run release test`              | 运行发布前的自有测试子集                           |
+| `bun run release publish --dry-run` | 预览发包名单和跳过原因                             |
 
 - CI 补发时，在 `main` 上手动运行 **Release**，勾选 `skip-version`。工作流会重新构建当前 `main`，发布审批照常进行。脚本会跳过 registry 已存在的版本和低于已发布版本的本地版本。
 - 本地定向补发用 `bun run release publish --only <包名>`，多包以逗号分隔。先确保 `bun run release build` 已生成所需产物。遇到已发出的坏包，走 changeset 升新版本修复。
@@ -30,7 +28,7 @@
 ## 4. 批次与里程碑标签
 
 - 每次发布成功后，`release/<YYYY.MM.DD>-<序号>` 记录构建所用的提交。日期按该提交的 committer 时间折算为上海时区。同一提交已有批次 tag 时会跳过。
-- core 的 major.minor 兼容线首次发布时，创建 `milestone/<major>.<minor>` 和 draft Release。如果已有同一兼容线的历史 `v<major>.<minor>.*` 标签，则沿用该记录。正文由 `release notes` 生成，维护者编辑后发布。
+- core 的 major.minor 兼容线首次发布时，创建 `milestone/<major>.<minor>` 和 draft Release。如果已有同一兼容线的历史 `v<major>.<minor>.*` 标签，则沿用该记录。正文由 GitHub 自动生成，维护者编辑后发布。
 
 ## 5. OIDC 配置和排查
 

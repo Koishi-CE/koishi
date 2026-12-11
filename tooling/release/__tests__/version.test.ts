@@ -11,13 +11,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execCapture, run } from "../../../shared/exec.ts";
-import { ROOT } from "../../core/options.ts";
-import {
-    countPendingChangesets,
-    discoverPackages,
-} from "../../core/workspace.ts";
-import { runVersion } from "../version.ts";
+import { execCapture, run } from "../../shared/exec.ts";
+import { ROOT } from "../../shared/workspace.ts";
+import { discoverPackages } from "../publish.ts";
+import { version as runVersion } from "../version.ts";
 
 const HOST = "@koishi-ce/plugin-console";
 const INPUTS = [
@@ -131,7 +128,7 @@ test.each(INPUTS)("仅 %s 升版时宿主联动升 patch", async (input) => {
             version: "1.0.1",
         }),
     );
-    expect(countPendingChangesets(root).files).toEqual([]);
+    expect(existsSync(join(root, ".changeset/update.md"))).toBe(false);
 });
 
 test("总装输入包因内部依赖间接升版时宿主也联动", async () => {
@@ -187,7 +184,7 @@ test("dry-run 保留 changeset、版本与 lockfile 状态", async () => {
     const lock = readFileSync(join(root, "bun.lock"), "utf8");
     expect(await runVersion(true, root)).toBe(0);
     expect(discoverPackages(root)).toEqual(before);
-    expect(countPendingChangesets(root).files).toEqual(["update.md"]);
+    expect(existsSync(join(root, ".changeset/update.md"))).toBe(true);
     expect(existsSync(join(root, hostChangelog))).toBe(false);
     expect(readFileSync(join(root, "bun.lock"), "utf8")).toBe(lock);
 });

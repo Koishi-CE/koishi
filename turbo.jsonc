@@ -22,7 +22,7 @@
     // globalPassThroughEnv 是「透传给任务、但不进哈希」的白名单：OIDC 的
     // ACTIONS_ID_TOKEN_REQUEST_URL / _REQUEST_TOKEN 每次运行都不同，一旦被算进哈希，
     // 缓存键将永不命中（实测 CI 日志里 turbo 会就此告警）；RELEASE_REGISTRY 是发布链的
-    // registry 切换旋钮（见 tooling/release/core/registry.ts），与构建产物无关。
+    // registry 切换旋钮（见 tooling/release/publish.ts），与构建产物无关。
     "globalPassThroughEnv": [
         "ACTIONS_ID_TOKEN_REQUEST_URL",
         "ACTIONS_ID_TOKEN_REQUEST_TOKEN",

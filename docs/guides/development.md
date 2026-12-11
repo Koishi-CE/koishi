@@ -71,7 +71,7 @@ bun packages/web/builder/src/bin.ts build plugins/webui/status [--quiet]  # 单�
 
 ```bash
 cd apps/koishi-create && bun run build   # create-koishi-ce 脚手架 CLI（包级 tsdown 配置补 bin 入口）
-bun run release status                   # 发布链概览（详见 ../process/release.md）
+bun run release publish --dry-run        # 预览待发包和发布顺序（详见 ../process/release.md）
 ```
 
 `apps/koishi-create` 与 `apps/koishi-scripts` 均在根 tsdown workspace 内：包级 `tsdown.config.ts` 只补 bin 入口等差异，平时随根 `bun run build` 一次产出，进目录单独 build 仅在调试该包时需要。
@@ -228,7 +228,7 @@ expect(app.database.getUser("mock", "A")).resolves.toHaveShape({
 
 ## 9. 版本与发布
 
-- 版本由 changesets 递进管理（1.0.0 起步基线、不镜像上游版本号，随发布自然漂移，当前版本以各包 package.json 与 `bun run release status` 为准），shim 四包例外（版本冻结跟随上游线，见 [../reference/architecture.md](../reference/architecture.md)）。
+- 版本由 changesets 递进管理，当前版本以各包 package.json 为准。shim 四包版本冻结在上游线。 [架构与包清单](../reference/architecture.md)
 - 版本与发布由 changesets + `bun run release` 发布链管理，禁止手动 `npm publish`——流程、命令与事故教训见 [../process/release.md](../process/release.md)。
 - 面向发布的包改动随提交写 `.changeset/` 条目（见 [../process/release.md](../process/release.md) 第 3 节）。
 

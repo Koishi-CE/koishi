@@ -66,6 +66,8 @@
         "test:ci": "bun test --isolate --dots --parallel=4 --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
         "changeset": "changeset",
         "release": "bun tooling/release/index.ts",
+        "release:build": "turbo run //#build //#build:console build:client --concurrency=4 --force",
+        "release:test": "bun test --isolate --dots packages plugins/common plugins/webui/admin plugins/webui/commands",
         "prepare": "bun tooling/hooks/install.ts"
     },
     "devDependencies": {

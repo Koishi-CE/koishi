@@ -25,7 +25,7 @@
 - [ ] `bun run check` 全绿
 - [ ] `bun run test` 全绿（发布链回归用例在 `tooling/release/` 各层的 `__tests__/`）
 - [ ] `bun run build` 通过
-- [ ] `bun run release status` 输出符合预期
+- [ ] `bun run release publish --dry-run` 的待发包和发布顺序符合预期
 - [ ] `bun run release build` 通过（前端产物发布前现构建）
 - [ ] 打包面预演：`bun pm pack` 或 `bun run sandbox --pack`（改动 files / exports / bin 时必做）
 - [ ] 发布链改动做过 `--dry-run`
