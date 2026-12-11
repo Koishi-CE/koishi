@@ -168,7 +168,7 @@ export async function runVersion(
 }
 
 /** 把版本相关变化提交（只 add 版本相关路径，绝不 git add -A——防 --allow-dirty 卷入无关改动）。 */
-export async function commitVersionBumps(
+async function commitVersionBumps(
     bumpedDirs: readonly string[],
 ): Promise<number> {
     const candidates = [".changeset", "bun.lock", "package.json"];

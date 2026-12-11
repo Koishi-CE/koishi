@@ -157,7 +157,9 @@ fallow 另外还带重复代码、复杂度健康度、边界违规与 PR 变更
 
 ### Biome
 
-- biome：recommended 基线 + organizeImports；`useNamingConvention`、`noFloatingPromises` 等规则为全局关闭（启用清单以 `biome.json` 为准）；tests / spec 文件关 `noTemplateCurlyInString` 与 `noNonNullAssertion`；脚手架模板目录（`apps/*/src/template/**`）与集中图标资产目录（`**/assets/icons/**`，纯 svg 数据供编译期消费，其 a11y 语义由使用方的 `<k-icon>` 上下文提供，`noSvgWithoutTitle` 不适用于资产本体）整体禁用格式与 lint，package.json 不做格式化。
+- Biome 使用 recommended 基线与 organizeImports，具体规则见根 `biome.jsonc`。测试文件关闭 `noTemplateCurlyInString` 和 `noNonNullAssertion`。
+- 集中图标资产 `packages/web/components/assets/icons/` 只关闭 `noSvgWithoutTitle`。这些 SVG 会编译为组件，无障碍语义由使用处提供。
+- Element Plus 覆盖、布局和市场依赖面板的三个 SCSS 文件关闭 `noDescendingSpecificity`，保留组件状态所需的选择器层叠。`element.scss` 额外关闭 `noImportantStyles`，允许覆盖组件库样式。
 
 ### 格式
 
@@ -252,6 +254,8 @@ bun run sandbox --start          # 生成完成后立即在本进程前台拉起
 依赖漂移由 `.github/dependabot.yml` 驱动，两条 update 条目：`bun`（根目录一条，沿根 `package.json` 的 `workspaces` 字段递归覆盖全部 workspace 包，并通过 `all-dependencies` 组将符合规则的版本更新汇总为一个 PR）与 `github-actions`。每周一 09:00（Asia/Shanghai）开 PR，上限 bun 侧 5 个 / Actions 侧 3 个。分组规则作用于后续版本更新，不会自动合并已打开的 PR。
 
 > **catalog 迁移后的注意点（2026-11）**：跨包共享的外部依赖已收敛到根 `workspaces.catalog` / `catalogs.*` 单点定义，成员以 `catalog:` 引用（见 [architecture.md](../reference/architecture.md) §3）——共享依赖的版本更新落点从成员 manifest 变为**根清单**。Dependabot 的 bun updater 对 Bun catalog 的支持尚未验证：若其 PR 出现漏改根定义或按字面处理 `catalog:` 的迹象，以人工在根清单升版为准（`bun update <包名>` 即根单行 diff），必要时关闭 bun 条目。日常新增依赖时注意：Bun 的 `bun add` 尚不支持自动写入 catalog（oven-sh/bun#24122）——某包新装了别的包已有的依赖时须手动挪入根 catalog，`check:packages` 的 catalog 纪律规则会拦住遗漏。
+
+Biome 固定精确版本，由维护者在根 `package.json` 和 `bun.lock` 中手动更新。每次升级都复核规则和格式差异，并运行 `bun run check`。
 
 **分工：Dependabot 只做非结构性升版**（minor / patch 与安全更新），major 一律人工评估——现势清单与判据见 [dependency-audit.md](../decisions/dependency-audit.md)，cordis 生态的跳代时机见 [upgrade-plan.md](../decisions/upgrade-plan.md) 的 Phase 5 节。`ignore` 清单就是第 5 节的依赖纪律在配置里的投影，改配置前先读：
 

@@ -183,19 +183,35 @@ test("koishi.yml 预写策略：sqlite 默认启用开箱数据库，非必需�
     );
 });
 
+function isYamlMapping(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 test("koishi.yml 预写条目与模板依赖对账：CE 插件必须在册，官方 adapter 只预写不预装", () => {
-    const yml = templateFiles["koishi.yml"] ?? "";
-    // 配置页导出形态：插件条目在分组内 4 空格缩进，键形如 name:uid:
-    const entries = [
-        ...yml.matchAll(/^[ ]{4}(~?)([a-z][a-z0-9-]*):[a-z0-9]{6}:/gm),
-    ].map((match) => ({ name: match[2]! }));
-    expect(entries.length).toBeGreaterThan(40);
+    const config: unknown = Bun.YAML.parse(templateFiles["koishi.yml"] ?? "");
+    if (!isYamlMapping(config) || !isYamlMapping(config["plugins"])) {
+        throw new Error("koishi.yml 缺少 plugins 映射");
+    }
+    const pluginKeys = Object.entries(config["plugins"]).flatMap(
+        ([key, value]) => {
+            if (!key.startsWith("group:")) return [key];
+            if (!isYamlMapping(value)) {
+                throw new Error(`koishi.yml 插件分组 ${key} 必须是映射`);
+            }
+            return Object.keys(value);
+        },
+    );
+    const names = pluginKeys.flatMap((key) => {
+        const name = /^~?([a-z][a-z0-9-]*):[a-z0-9]{6}$/.exec(key)?.[1];
+        return name ? [name] : [];
+    });
+    expect(names.length).toBeGreaterThan(40);
     const manifest = baseManifest();
     const installed = {
         ...manifest.dependencies,
         ...manifest.devDependencies,
     };
-    for (const { name } of entries) {
+    for (const name of names) {
         const pkg = `@koishi-ce/plugin-${name}`;
         if (name.startsWith("adapter-")) {
             // 未再分发的官方 adapter：占位条目而已，预装反成死依赖
@@ -210,7 +226,7 @@ test("koishi.yml 预写条目与模板依赖对账：CE 插件必须在册，官
     for (const key of Object.keys(manifest.dependencies ?? {})) {
         if (!key.startsWith("@koishi-ce/plugin-")) continue;
         const name = key.slice("@koishi-ce/plugin-".length);
-        expect(entries.some((entry) => entry.name === name)).toBe(true);
+        expect(names).toContain(name);
     }
 });
 

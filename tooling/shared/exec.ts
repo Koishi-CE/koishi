@@ -99,15 +99,6 @@ export function capture(
     return res.ok ? res.stdout.trim() : null;
 }
 
-/** 执行 npm 查询命令（win32 经 cmd.exe 包装）并捕获 stdout；失败 → null。 */
-export function captureNpm(
-    args: readonly string[],
-    cwd: string,
-): string | null {
-    const [cmd, wrapped] = wrapCmdShim("npm", args);
-    return capture(cmd, wrapped, cwd);
-}
-
 /** 有界并发池：失败即停止调度新任务，等在跑任务收尾后抛出首个错误。 */
 export async function runPool<T>(
     items: readonly T[],

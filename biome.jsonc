@@ -93,6 +93,40 @@
             }
         },
         {
+            "includes": ["packages/web/components/assets/icons/**/*.svg"],
+            "linter": {
+                "rules": {
+                    "a11y": {
+                        "noSvgWithoutTitle": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": [
+                "packages/web/app/src/styles/element.scss",
+                "packages/web/app/src/styles/layout.scss",
+                "plugins/webui/market/client/dependencies/dependencies.scss"
+            ],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noDescendingSpecificity": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["packages/web/app/src/styles/element.scss"],
+            "linter": {
+                "rules": {
+                    "complexity": {
+                        "noImportantStyles": "off"
+                    }
+                }
+            }
+        },
+        {
             "includes": ["packages/web/components/src/shims.d.ts"],
             "linter": {
                 "rules": {
