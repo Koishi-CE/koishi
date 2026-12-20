@@ -1,0 +1,13 @@
+diff --git a/lib/index.d.ts b/lib/index.d.ts
+index e4bcecb66faefc4c14b043ed95b182194d9cc65b..d522aa31b0c75cddfced263460518bf2878b4c0a 100644
+--- a/lib/index.d.ts
++++ b/lib/index.d.ts
+@@ -604,7 +604,7 @@ export class Database<S = {}, N = {}, C extends Context = Context> extends Servi
+     remove<K extends Keys<S>>(table: K, query: Query<S[K]>): Promise<Driver.WriteResult>;
+     create<K extends Keys<S>>(table: K, data: Create<S[K], S>): Promise<S[K]>;
+     upsert<K extends Keys<S>>(table: K, upsert: Row.Computed<S[K], Update<S[K]>[]>, keys?: MaybeArray<FlatKeys<S[K], Indexable>>): Promise<Driver.WriteResult>;
+-    makeProxy(marker: any, getDriver?: (driver: Driver<any, C>, database: this) => Driver<any, C>): this;
++    makeProxy(marker: any, getDriver?: (driver: Driver<any, C>, database: this) => Driver<any, Context>): this;
+     withTransaction(callback: (database: this) => Promise<void>): Promise<any>;
+     transact<T>(callback: (database: this) => Promise<T>): Promise<any>;
+     stopAll(): Promise<void>;

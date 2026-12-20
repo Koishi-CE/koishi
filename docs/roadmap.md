@@ -37,15 +37,13 @@
 
 ## 3. 计划与候选
 
-### 3.1 tsc6 legacy 类型检查通道退役评估
-
-- **目标**：评估根脚本 `typecheck:legacy`（tsc6 通道）是否仍有保留价值，可退役则删。
-- **状态**：候选（仅评估，不预设结论）。现行类型检查走 TS7（`bun run typecheck`）；ESLint 已从仓库移除，当前根 `typescript`（typescript6）仅用于 `typecheck:legacy`。
-- **依据**：根 package.json scripts；AGENTS.md「TS 双版本策略」；[guides/development.md](guides/development.md) §4。
+（当前无待评估候选，原 3.1 已于 2026-12-20 落地归档。）
 
 ## 4. 已落地归档
 
 原「计划与候选」中已完成的条目移此存档，细节以对应文档为准：
+
+- **单轨 TypeScript 7.1 迁移与 tsc6 退役**（2026-12-20 落地）：根 `devDependencies` 收口为单一 `typescript@^7.1.2`，移除 `@typescript/native` alias、`@typescript/typescript6`、`typecheck:legacy` 与 `ts7` 脚本，并清理 `.fallowrc.jsonc` / `.github/dependabot.yml` 特判及 `koishi-scripts` 模板。上游 3.x 冻结包 `minato@3.7.0` 与 `@satorijs/core@4.6.0` 的两处逆变 `.d.ts` 签名以 `patchedDependencies` 修补，保住 `strictFunctionTypes: true` 全套严格门禁。
 
 - **CI 门禁流水线**（2026-09-10 落地）：`.github/workflows/ci.yml` 三并行 job——`gate`（build → 宿主前端 → check → test + Codecov 覆盖率）、`client`（宿主 + 全部 webui 插件前端构建）、`fallow`（死代码与依赖审计，2026-09-11 由 knip 迁移至 fallow）；词典与文档链接检查同批并入 `bun run check`。详见 [guides/development.md](guides/development.md) §4。另有 triage.yml 自动分诊（issue 指派 / PR 路径打标）已另批落地。
 - **CI 门禁 turbo 化与 merge queue**（2026-09-28 ruleset 起用 merge queue；2026-10 门禁整体迁入 turbo 任务图）：三个必需状态检查 job 全部改为经 turbo 调度（构建 / check 四组 / test 的依赖与并行关系集中在根 `turbo.jsonc`），远程缓存凭据走 OIDC、跨 run 复用，覆盖率经 Codecov 上报。任务图、缓存口径与 merge queue 语义见 [guides/development.md](guides/development.md) §4。

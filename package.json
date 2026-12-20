@@ -55,8 +55,6 @@
         "fallow:full": "bunx fallow@3.25.0",
         "format": "biome format --write .",
         "typecheck": "bunx tsc -p tsconfig.json && bunx tsc -p tsconfig.web.json",
-        "typecheck:legacy": "tsc6 --noEmit -p tsconfig.json --tsBuildInfoFile ./node_modules/.cache/tsc/node-legacy.tsbuildinfo",
-        "ts7": "node node_modules/@typescript/native/bin/tsc",
         "build": "bun run --bun tsdown",
         "build:quiet": "bun run --bun tsdown --logLevel error",
         "build:console": "bun packages/web/builder/src/bin.ts build",
@@ -75,8 +73,7 @@
         "@changesets/cli": "^3.1.0",
         "tsdown": "^0.23.10",
         "@biomejs/biome": "2.6.10",
-        "typescript": "npm:@typescript/typescript6@6.0.2",
-        "@typescript/native": "npm:typescript@7.0.2",
+        "typescript": "^7.1.2",
         "@types/bun": "^1.4.5",
         "@types/node": "^26.6.12"
     },
@@ -84,5 +81,9 @@
         "@koishi-ce/plugin-http": "workspace:*",
         "@koishi-ce/plugin-proxy-agent": "workspace:*",
         "@koishi-ce/plugin-server": "workspace:*"
+    },
+    "patchedDependencies": {
+        "minato@3.7.0": "patches/minato@3.7.0.patch",
+        "@satorijs/core@4.6.0": "patches/@satorijs%2Fcore@4.6.0.patch"
     }
 }

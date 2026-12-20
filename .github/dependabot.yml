@@ -16,8 +16,6 @@
 #   - @koishijs/*：上游生态，随上游同步而非 npm 版本漂移
 #   - @koishi-ce/*：本仓自发布的包，peer ^1.0.0 / dependency workspace:*
 #     是防 Bun 自动装官方包的解析面（AGENTS.md 硬性约束 1-2），非升级对象
-#   - typescript / @typescript/native：npm: alias 形态的 TS 双版本载体，
-#     alias 左侧才是真包名，Dependabot 的 alias 重写会拆掉整条类型检查链
 #
 # Bun 侧只配根目录一条：Dependabot 会沿根 package.json 的 workspaces
 # 字段递归发现全部 workspace 包，同一依赖只开一个 PR。若实际只扫到根
@@ -65,12 +63,9 @@ updates:
           - dependency-name: "@koishijs/*"
           # ③ CE 自发布包的内部互引（peer 与 workspace:* 声明面）
           - dependency-name: "@koishi-ce/*"
-          # ④ npm: alias 形态的依赖（TS 双版本策略载体）
-          - dependency-name: "typescript"
-          - dependency-name: "@typescript/native"
-          # ⑤ Biome 由维护者手动升版，升版时复核新增规则和格式化差异。
+          # ④ Biome 由维护者手动升版，升版时复核新增规则和格式化差异。
           - dependency-name: "@biomejs/biome"
-          # ⑥ 全局：major 升版一律人工评估
+          # ⑤ 全局：major 升版一律人工评估
           #    （ignore 不作用于 security updates，安全更新仍会照常提出）
           - dependency-name: "*"
             update-types: ["version-update:semver-major"]

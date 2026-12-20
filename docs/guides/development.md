@@ -9,10 +9,10 @@
 | 工具                  | 版本                                     | 用途                                                                                             |
 | --------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | [Bun](https://bun.sh) | ≥ 1.4（`packageManager` 钉 `bun@1.4.2`） | 唯一包管理器（workspaces + `bun.lock`）、测试运行器、主要运行时（`require(esm)`、原生 yml 导入） |
-| Node                  | ≥ 22.12（不作兼容目标）                  | 辅助场景；类型检查走 `bunx tsc`（`@typescript/native` 的 node 启动器）                           |
+| Node                  | ≥ 22.12（不作兼容目标）                  | 辅助场景；类型检查走 `bunx tsc`（`typescript@7` 原生编译器启动器）                               |
 
 - 不要引入 pnpm / yarn / npm 的锁文件；无全局安装要求，所有工具都在 workspace devDependencies。
-- TypeScript 双版本：根 `devDependencies.typescript` 实为 `npm:@typescript/typescript6`（供 `typecheck:legacy` 调试通道使用）；真正的类型检查用 `@typescript/native`（TS7 原生编译器，`bun run ts7` 可直接调用）。
+- 单轨 TypeScript 7.1+：根 `devDependencies.typescript` 直接使用原生 TS7 编译器（原 TS6 + `@typescript/native` 双版本 alias 及 `typecheck:legacy` / `ts7` 通道已于 2026-12-20 退役）；冻结在 3.x 线的 `minato@3.7.0` 与 `@satorijs/core@4.6.0` 两处违背 TS 7.1 严格逆变检查的 `.d.ts` 签名由根 `patches/`（`patchedDependencies`）修补。
 
 ## 2. PR 工作流（禁止直推 main）
 
@@ -93,7 +93,7 @@ bunx turbo run //#build --force                                # 忽略缓存强
 `bun run check` 由五段组成，按执行层归为三组（`check:lint` = lint、`check:types` = typecheck、`check:tooling` = 三段 tooling 检查）——CI 经 turbo 并行跑这三组，该命令本身仍是三组串行、五段一段不少：
 
 1. **lint（biome）**：全仓格式 + lint（`biome check .`）。biome 尊重 `.gitignore`（`vcs.useIgnoreFile`），跳过 lib/dist 等。格式以 biome 为唯一权威——`.editorconfig` 已与之一致（代码 tab；文档 `.md`/`.yml`、`.vue` 与脚手架模板 2 空格），手写文件仍统一跑 `bun run format` 收尾。**双重断言闸门随行**：`tooling/checks/no-double-cast.grit` 经根 biome.json 的 `plugins` 加载，AST 级全量硬拦 `as unknown as` / `as any as`（测试文件、vendor 与 vendored 包由插件级 `includes` 负向 glob 豁免；2026-11 前是「基线 JSON 只拦新增」的独立脚本段，已废）。确属务实妥协的，用行内 `// biome-ignore lint/plugin/no-double-cast: <一行理由>` 豁免——原基线台账的理由已逐条结转到对应代码行。
-2. **typecheck**：两条纯 `bunx tsc` 串行——node 侧大一统 `tsconfig.json`（include 为全部 node 工程 src 的并集）+ client 侧大一统 `tsconfig.web.json`（include 为全部 client 工程并集）。**不要恢复逐 tsconfig 并行 spawn**（旧方案 50 进程并发在 win32 下有 Bun.spawn 竞态且无必要）。两条链已开 `incremental`，buildinfo 分文件存 `node_modules/.cache/tsc/`（node / web 各一份，入口文件集合不同不能共用；删掉即全量重建）。另有调试用的 legacy 通道 `bun run typecheck:legacy`（tsc6，写 `node-legacy.tsbuildinfo`）。新增 client 工程时须同步 `tsconfig.web.json` 的 include/paths。
+2. **typecheck**：两条纯 `bunx tsc` 串行——node 侧大一统 `tsconfig.json`（include 为全部 node 工程 src 的并集）+ client 侧大一统 `tsconfig.web.json`（include 为全部 client 工程并集）。**不要恢复逐 tsconfig 并行 spawn**（旧方案 50 进程并发在 win32 下有 Bun.spawn 竞态且无必要）。两条链已开 `incremental`，buildinfo 分文件存 `node_modules/.cache/tsc/`（node / web 各一份，入口文件集合不同不能共用；删掉即全量重建）。新增 client 工程时须同步 `tsconfig.web.json` 的 include/paths。
 3. **check:locales**：`tooling/checks/locales.ts`（零依赖，bun 直跑）——词典键对齐 / 语种齐全 / 假翻译三查，发现问题 exit 1；覆盖范围与豁免名单见脚本头部注释。
 4. **check:packages**：`tooling/checks/packages.ts`（零依赖）——把 AGENTS.md 硬性约束与 architecture.md §3 依赖纪律中靠人工遵守的部分固化为自动检查：包名纪律（依赖声明与源码导入不得写回上游名 `koishi` / `@koishijs/*`，无豁免——console 的类型引用已改用其转发源 `@cordisjs/plugin-server-proxy`）、顶层类型字段统一 `types`（不混用旧别名 `typings`）、ESM-only 形态（`type: module`、exports 无 `require` 条件、main 非 CJS 产物）、依赖方向负面规则（packages/web、packages/node、plugins/common、plugins 四个 scope，console 宿主的防御性 peer 在豁免表内附理由）、catalog 纪律（共享外部依赖强制 `catalog:` 引用 + 悬空引用 / 孤儿条目双向对账，另含包发现护栏——收集到 0 个包直接判死，防根清单形态变更后的静默假绿）。问题 exit 1；各豁免的理由见脚本头部与内联注释。
 5. **check:console-wiring**：`tooling/checks/console-wiring.ts`（零依赖）——console 类型源头共享的接线对账：node 侧声明 console 增强的插件包集合与接线文件 `packages/web/client/console-services.d.ts` 的导入包集合双向一致（漏接线则该插件的 store 键 / 事件类型在浏览器端静默缺失），基座 tsconfig.client.json 的 paths 键集必须被 tsconfig.web.json 完整重写（extends 整体替换语义，漏写即全程序断链）。问题 exit 1。
@@ -264,7 +264,7 @@ Biome 固定精确版本，由维护者在根 `package.json` 和 `bun.lock` 中�
 | `cordis` / `minato` / `@minatojs/*` / `@cordisjs/*` / `@satorijs/*` / `cosmokit` / `@cordiverse/*` | 3.x 内洽冻结线：跳线会引入双 DI 容器（Phase 5 已实证被 @satorijs/core 阻塞）                          |
 | `@koishijs/*`                                                                                      | 上游生态，随上游同步而非按 npm 版本漂移                                                               |
 | `@koishi-ce/*`                                                                                     | 本仓自发布包，peer `^1.0.0` 与 `workspace:*` 是刻意设计的解析面（AGENTS.md 硬性约束 1-2），非升级对象 |
-| `typescript` / `@typescript/native`                                                                | `npm:` alias 形态的 TS 双版本载体，alias 左侧才是真包名，重写会拆掉类型检查链                         |
+| `@biomejs/biome`                                                                                   | 由维护者手动升版，升版时复核新增规则和格式化差异                                                      |
 | `*` + `version-update:semver-major`                                                                | 全局：major 走人工审计（`ignore` 不作用于 security updates，安全更新照常提出）                        |
 
 **两个必须知道的坑**：

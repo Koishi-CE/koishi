@@ -52,7 +52,6 @@
         "@vitejs/plugin-vue": "^6.1.1",
         "@vueuse/core": "catalog:web",
         "sass-embedded": "^1.109.0",
-        "typescript": "^5.0.0",
         "unocss": "^66.14.0",
         "unplugin-icons": "^24.0.0",
         "vite": "catalog:build",
