@@ -87,6 +87,7 @@ const queryLimit = computed(() => {
             if (Number.isFinite(size) && size > 0) return size;
         }
     }
+    return undefined;
 });
 
 const grid = useTemplateRef<HTMLDivElement>("grid");

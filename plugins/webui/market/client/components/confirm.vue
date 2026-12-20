@@ -31,7 +31,7 @@
     </table>
     <template #footer>
       <div class="left">
-        <el-checkbox :disabled="!hasRemove" v-model="removeConfig">
+        <el-checkbox :disabled="!hasRemove" :model-value="removeConfig" @update:model-value="removeConfig = Boolean($event)">
           为新卸载的依赖删除配置
         </el-checkbox>
       </div>

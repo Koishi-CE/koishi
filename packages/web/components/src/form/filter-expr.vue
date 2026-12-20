@@ -29,7 +29,7 @@
       </template>
     </el-select>
     <template v-if="entity === 'isDirect'">
-      <el-switch v-model="boolean"></el-switch>
+      <el-switch :model-value="boolean" @update:model-value="boolean = Boolean($event)"></el-switch>
     </template>
     <template v-else-if="entity">
       <el-select

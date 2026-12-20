@@ -10,7 +10,7 @@
     append-to-body
     @update:model-value="$emit('close')"
   >
-    <el-radio-group v-model="preset" class="dep-ignore-options">
+    <el-radio-group :model-value="preset" @update:model-value="setPreset" class="dep-ignore-options">
       <el-radio value="version" :disabled="!latest">
         {{ t("dependencies.ignore.version", { version: latest ?? "—" }) }}
       </el-radio>
@@ -49,6 +49,19 @@ const config = useConfig();
 const latest = computed(() => store.dependencies?.[props.name]?.latest);
 
 const preset = ref<IgnorePreset>("version");
+
+const IGNORE_PRESETS = new Set<string>([
+    "version",
+    "days7",
+    "days30",
+    "forever",
+]);
+
+function setPreset(value: string | number | boolean | undefined) {
+    if (typeof value === "string" && IGNORE_PRESETS.has(value)) {
+        preset.value = value as IgnorePreset;
+    }
+}
 
 function confirm() {
     const rules = (config.value.market.ignoreUpdates ??= {});
