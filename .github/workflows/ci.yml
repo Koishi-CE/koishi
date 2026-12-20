@@ -29,8 +29,10 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: actions/checkout@v7
-            - uses: oven-sh/setup-bun@v2
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
             # 锁文件格式守门（仅 Dependabot PR）：其 updater 镜像内的 Bun 版本
             # 不跟随仓库 packageManager，会把 lockfileVersion 2 的 bun.lock 静默
             # 降级重写（dependabot-core#15848 / #15897），使 PR diff 被整份锁文件
@@ -59,7 +61,7 @@ jobs:
             # 语义与未接远程缓存完全一致，只是不快。
             - name: 换取 Turborepo 远程缓存凭据（OIDC）
               id: turbo-cache-token
-              uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+              uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
               continue-on-error: true
               with:
                   team: ${{ vars.TURBO_TEAM }}
@@ -80,7 +82,7 @@ jobs:
               env:
                   TURBO_TELEMETRY_DISABLED: "1"
             - name: 上传覆盖率到 Codecov
-              uses: codecov/codecov-action@v7
+              uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
               with:
                   files: coverage/lcov.info
                   token: ${{ secrets.CODECOV_TOKEN }}
@@ -93,12 +95,14 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: actions/checkout@v7
-            - uses: oven-sh/setup-bun@v2
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
             - run: bun install
             - name: 换取 Turborepo 远程缓存凭据（OIDC）
               id: turbo-cache-token
-              uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+              uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
               continue-on-error: true
               with:
                   team: ${{ vars.TURBO_TEAM }}
@@ -131,12 +135,14 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: actions/checkout@v7
-            - uses: oven-sh/setup-bun@v2
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
             - run: bun install
             - name: 换取 Turborepo 远程缓存凭据（OIDC）
               id: turbo-cache-token
-              uses: vercel/setup-turborepo-remote-cache-action@v1.1.0
+              uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
               continue-on-error: true
               with:
                   team: ${{ vars.TURBO_TEAM }}
