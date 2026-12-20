@@ -33,7 +33,7 @@
     },
     "apps/koishi-scripts": {
       "name": "@koishi-ce/scripts",
-      "version": "1.2.3",
+      "version": "1.2.4",
       "bin": {
         "koishi-scripts": "lib/bin.mjs",
       },
@@ -118,7 +118,7 @@
     },
     "packages/node/registry": {
       "name": "@koishi-ce/registry",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "dependencies": {
         "cosmokit": "catalog:",
         "semver": "catalog:",
@@ -181,7 +181,7 @@
     },
     "packages/web/builder": {
       "name": "@koishi-ce/console-builder",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "bin": {
         "koishi-console": "lib/bin.mjs",
       },
@@ -545,7 +545,7 @@
     },
     "plugins/webui/config": {
       "name": "@koishi-ce/plugin-config",
-      "version": "1.1.13",
+      "version": "1.1.14",
       "dependencies": {
         "@koishi-ce/console": "workspace:*",
         "@koishi-ce/loader": "workspace:*",
@@ -566,7 +566,7 @@
     },
     "plugins/webui/console": {
       "name": "@koishi-ce/plugin-console",
-      "version": "1.4.10",
+      "version": "1.4.11",
       "dependencies": {
         "@koishi-ce/console": "workspace:*",
         "open": "^11.0.1",
@@ -713,7 +713,7 @@
     },
     "plugins/webui/market": {
       "name": "@koishi-ce/plugin-market",
-      "version": "1.4.11",
+      "version": "1.4.12",
       "dependencies": {
         "@koishi-ce/console": "workspace:*",
         "@koishi-ce/registry": "workspace:*",

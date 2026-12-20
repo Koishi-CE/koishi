@@ -1,5 +1,14 @@
 # @koishi-ce/plugin-market
 
+## 1.4.12
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [0563252]
+    - @koishi-ce/plugin-console@1.4.11
+    - @koishi-ce/registry@1.0.8
+
 ## 1.4.11
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @koishi-ce/plugin-console
 
+## 1.4.11
+
+### Patch Changes
+
+- 重新总装控制台前端，包含 `@koishi-ce/console-builder` 的更新。
+- Updated dependencies [0563252]
+    - @koishi-ce/console-builder@1.0.10
+    - @koishi-ce/client@1.4.6
+
 ## 1.4.10
 
 ### Patch Changes
