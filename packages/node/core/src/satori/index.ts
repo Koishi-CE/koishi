@@ -211,7 +211,7 @@ export class Satori<C extends Context = Context> extends Service<unknown, C> {
     static [Service.provide] = "satori";
     static [Service.immediate] = true;
 
-    public uid = Math.random().toString(36).slice(2);
+    public uid = crypto.randomUUID();
     public proxyUrls: DisposableSet<string> = new DisposableSet(this.ctx);
 
     public _internalRouter: InternalRouter<C>;

@@ -316,7 +316,7 @@ export abstract class Bot<C extends Context = Context, T = unknown> {
     async createUpload(...uploads: Upload[]): Promise<string[]> {
         const ids: string[] = [];
         for (const upload of uploads) {
-            const id = Math.random().toString(36).slice(2);
+            const id = crypto.randomUUID();
             const headers = new Headers();
             headers.set("content-type", upload.type);
             if (upload.filename) {

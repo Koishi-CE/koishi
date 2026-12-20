@@ -88,7 +88,7 @@ export abstract class MessageEncoder<
             .select(this.session.elements, "button")
             .filter((v) => v.attrs["type"] !== "link" && !v.attrs["id"]);
         for (const btn of btns) {
-            const id = Math.random().toString(36).slice(2);
+            const id = crypto.randomUUID();
             btn.attrs["id"] ||= id;
             const resolvedId = String(btn.attrs["id"]);
             const action = btn.attrs["action"];
