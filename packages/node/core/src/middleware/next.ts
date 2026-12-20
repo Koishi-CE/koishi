@@ -2,6 +2,7 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import { type Awaitable, type Dict, makeArray } from "cosmokit";
 /**
  * Next 调度工具与中间件类型定义。
  *
@@ -10,8 +11,7 @@
  * `Next.Callback` 允许 next() 携带参数：传函数相当于动态追加中间件，
  * 传字符串则直接作为该中间件的返回值（见 index.ts 的 next 实现）。
  */
-import type { Fragment } from "@satorijs/core";
-import { type Awaitable, type Dict, makeArray } from "cosmokit";
+import type { Fragment } from "../satori/index.ts";
 import type { Session } from "../session/index.ts";
 
 /**

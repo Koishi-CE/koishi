@@ -11,7 +11,7 @@
  * 两个行为开关。插件可通过 ctx.$commander.domain() 覆盖或扩展。
  */
 
-import { h, Schema, Time } from "@satorijs/core";
+import { h, Schema, Time } from "../satori/index.ts";
 import type { Commander } from "./index.ts";
 import type { Argv } from "./parser/index.ts";
 

@@ -2,6 +2,13 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+// 值侧（current 静态符）走 cordis 原始类，切断对 context/index.ts 的值依赖（成环）
+import { Context as CordisContext } from "cordis";
+import { type Awaitable, defineProperty, remove } from "cosmokit";
+import type { Context } from "./context/index.ts";
+import { sessionShadow } from "./context/symbols.ts";
+import type { Channel, User } from "./database/index.ts";
+import { createMatch, type MatchResult } from "./i18n/index.ts";
 /**
  * 权限系统（ctx.permissions / ctx.perms）。
  *
@@ -17,14 +24,7 @@
  * 框架内置了 `authority:(value)` 用户等级权限，以及两条兜底的 `(name)`
  * 判定（分别委托给适配器的 checkPermission 与本地会话/用户/频道授权列表）。
  */
-import { Logger } from "@satorijs/core";
-// 值侧（current 静态符）走 cordis 原始类，切断对 context/index.ts 的值依赖（成环）
-import { Context as CordisContext } from "cordis";
-import { type Awaitable, defineProperty, remove } from "cosmokit";
-import type { Context } from "./context/index.ts";
-import { sessionShadow } from "./context/symbols.ts";
-import type { Channel, User } from "./database/index.ts";
-import { createMatch, type MatchResult } from "./i18n/index.ts";
+import { Logger } from "./satori/index.ts";
 import type { Session } from "./session/index.ts";
 
 const logger = new Logger("app");

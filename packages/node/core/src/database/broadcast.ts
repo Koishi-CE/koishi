@@ -2,6 +2,7 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import type { Dict } from "cosmokit";
 /**
  * 数据库驱动的全服广播实现。
  *
@@ -9,8 +10,7 @@
  * platform -> assignee 分组，为每个 bot 构造合成的发送会话后
  * 委托 bot.broadcast 批量发送（见 bot.ts）。
  */
-import type { Fragment, Universal } from "@satorijs/core";
-import type { Dict } from "cosmokit";
+import type { Fragment, Universal } from "../satori/index.ts";
 import type KoishiDatabase from "./index.ts";
 import { Channel } from "./tables.ts";
 

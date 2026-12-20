@@ -80,13 +80,16 @@
       "name": "@koishi-ce/core",
       "version": "1.1.9",
       "dependencies": {
+        "@cordisjs/plugin-http": "catalog:",
         "@koishi-ce/i18n-utils": "workspace:*",
         "@koishi-ce/utils": "workspace:*",
-        "@satorijs/core": "^4.6.0",
+        "@satorijs/element": "catalog:",
+        "@satorijs/protocol": "catalog:",
         "cordis": "catalog:",
         "cosmokit": "catalog:",
         "fastest-levenshtein": "^1.0.16",
         "minato": "catalog:",
+        "path-to-regexp": "^8.2.0",
       },
       "devDependencies": {
         "@koishi-ce/koishi": "workspace:*",
@@ -202,7 +205,7 @@
       "version": "1.4.6",
       "dependencies": {
         "@koishi-ce/components": "workspace:*",
-        "@satorijs/protocol": "^1.7.0",
+        "@satorijs/protocol": "catalog:",
         "@vueuse/core": "catalog:web",
         "cordis": "catalog:",
         "cosmokit": "catalog:",
@@ -361,7 +364,7 @@
       "name": "@koishi-ce/plugin-http",
       "version": "1.0.2",
       "dependencies": {
-        "@cordisjs/plugin-http": "^0.6.3",
+        "@cordisjs/plugin-http": "catalog:",
       },
       "devDependencies": {
         "@koishi-ce/koishi": "workspace:*",
@@ -827,10 +830,11 @@
   },
   "patchedDependencies": {
     "minato@3.7.0": "patches/minato@3.7.0.patch",
-    "@satorijs/core@4.6.0": "patches/@satorijs%2Fcore@4.6.0.patch",
   },
   "catalog": {
+    "@cordisjs/plugin-http": "^0.6.3",
     "@satorijs/element": "^3.2.0",
+    "@satorijs/protocol": "^1.7.0",
     "cordis": "^3.18.1",
     "cosmokit": "^1.8.1",
     "file-type": "^22.3.0",
@@ -1290,8 +1294,6 @@
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.2", "", {}, "sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA=="],
 
     "@satorijs/components-vue": ["@satorijs/components-vue@0.7.8", "", { "dependencies": { "@satorijs/element": "^3.1.7" }, "peerDependencies": { "@vueuse/core": "*", "vue": "*" } }, "sha512-+cmO0xf3lKv3j3ZKh0/nQlitmw6oyxH0TR6S5+b6FE1sX+egFWYU/kQZekadB0IBkeFf5Hw7IkXvZd/AaQhDSQ=="],
-
-    "@satorijs/core": ["@satorijs/core@4.6.0", "", { "dependencies": { "@cordisjs/plugin-http": "^0.6.3", "@satorijs/element": "^3.2.0", "@satorijs/protocol": "^1.7.0", "cordis": "^3.18.1", "cosmokit": "^1.8.1", "path-to-regexp": "^8.2.0" } }, "sha512-qckF668QfV3ifGLlyvmfyrghD7kTotgEbo3BBQsaOa4QTccBbvUhIayy2GgBQh1/scEkRuhTFlOgIdmCX8i2DQ=="],
 
     "@satorijs/element": ["@satorijs/element@3.2.0", "", { "dependencies": { "cosmokit": "^1.8.1" } }, "sha512-33qcYGDmNNjG2zIDpOfMgUsxPK1EqAkiyz4O78X4G96P8RixBH14KeCyxl8ufEqDUQahGz1BIO3jk+TKpfw8jA=="],
 

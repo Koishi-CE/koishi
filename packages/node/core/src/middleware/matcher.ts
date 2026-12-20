@@ -2,6 +2,8 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import type { Awaitable } from "cosmokit";
+import type { Context } from "../context/index.ts";
 /**
  * 快捷对话（ctx.match）的匹配执行逻辑。
  *
@@ -9,9 +11,7 @@
  * 在 attach 阶段（before-attach 事件）对每条消息尝试全部已注册匹配器，
  * 命中则把回复挂到 session.response 上，短路后续中间件。
  */
-import { type Fragment, h } from "@satorijs/core";
-import type { Awaitable } from "cosmokit";
-import type { Context } from "../context/index.ts";
+import { type Fragment, h } from "../satori/index.ts";
 import type { Session } from "../session/index.ts";
 
 /** 一条快捷对话：模式 + 回复 + 选项 + 所属上下文。 */

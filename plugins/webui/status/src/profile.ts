@@ -26,9 +26,9 @@ import {
 import zhCN from "../locales/zh-CN.yml";
 
 declare module "@koishi-ce/koishi" {
-    interface Bot {
-        _messageSent: TickCounter;
-        _messageReceived: TickCounter;
+    interface Bot<C, T> {
+        _messageSent?: TickCounter;
+        _messageReceived?: TickCounter;
     }
 }
 
@@ -182,8 +182,8 @@ class ProfileProvider extends DataService<ProfileProvider.Payload> {
         });
 
         ctx.on("login-removed", ({ bot }) => {
-            bot._messageSent.stop();
-            bot._messageReceived.stop();
+            bot._messageSent?.stop();
+            bot._messageReceived?.stop();
             update();
         });
 
@@ -218,9 +218,11 @@ class ProfileProvider extends DataService<ProfileProvider.Payload> {
             const paths = this.ctx.get("loader")?.paths(bot.ctx.scope);
             bots[bot.sid] = {
                 ...bot.toJSON(),
-                error: bot.error?.message,
-                messageSent: bot._messageSent.get(),
-                messageReceived: bot._messageReceived.get(),
+                ...(bot.error?.message !== undefined
+                    ? { error: bot.error.message }
+                    : {}),
+                messageSent: bot._messageSent?.get() ?? 0,
+                messageReceived: bot._messageReceived?.get() ?? 0,
                 // exactOptionalPropertyTypes：paths 可选属性不在 undefined 时展开
                 ...(paths ? { paths } : {}),
             };

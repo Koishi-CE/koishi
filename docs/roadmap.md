@@ -12,7 +12,8 @@
 - **状态**：阻塞。2026-08-27 实证：`@satorijs/core@4.6.0` 内部携带 cordis ^3（无 cordis 4 线），同进程双 DI 容器并存、服务注入互相不可见，14/20 测试文件失败，已整体回退至 3.x 内洽线。
 - **补记（2026-09-10 首次上游巡检复核）**：重启条件仍未满足——`@satorijs/core@4.6.0`（npm latest）依赖 cordis ^3.18.1；cordis npm latest 为 `4.0.0-rc.10`（RC 未 stable）；上游 koishi master 无 cordis 4 迁移迹象（基线 4.18.11 后仅 1 个测试提交）。minato 线（仓库已改名 cordiverse/database）3 线止步于 driver-memory 3.7.0 / driver-sqlite 4.7.0，master 全量 4 线。详见 [process/upstream.md](process/upstream.md) 巡检日志。
 - **补记（2026-10-30 复核）**：重启条件仍未满足——cordis npm latest 已至 `4.0.0-rc.12`（仍 RC 未 stable，较上轮 +2 个 rc）；`@satorijs/core` npm latest 仍依赖 `cordis ^3.18.1`；本轮仅核对 npm dist-tags 与依赖声明，未做全量巡检。
-- **重启条件（满足其一）**：`@satorijs/core` 发布依赖 cordis 4 的版本（哪怕 next / beta tag）；或上游 koishi 官方启动 cordis 4 迁移；或本仓决定自建 `@satorijs/core` fork（工作量大，需单独立项）。
+- **补记（2026-12-20，Stage 1 落地与 4.x 复核）**：`@satorijs/core` 已按方案 A 在 cordis 3.18.1 内洽线上完整内化至 `packages/node/core/src/satori/`（同步移除 `@satorijs/core` 外部依赖与 `patches/@satorijs%2Fcore@4.6.0.patch`，并内收 `#1525` 的 `Bot.dispose` 防护），原 `@satorijs/core` 导致的双 DI 容器技术阻塞已消除。同期对 `cordis@4.0.0-rc.15` / `minato@4.0.1` / `@cordisjs/plugin-http@1.5.2` / `@cordisjs/plugin-server@1.7.0` 的复核表明：`cordis` 4 仍为 RC 未 stable，且对现有 Koishi 4.18 插件市场兼容性冲击过大，故 Phase 5 升 4.x 暂缓，待时机成熟再作为 2.0 线推进。
+- **重启条件（满足其一）**：cordis 4 发布 stable 且 2.0 线兼容性方案确定；或上游 koishi 官方启动 cordis 4 迁移（本仓已完成 `@satorijs/core` 内化，届时可直接基于内化层推进）。
 - **依据**：[decisions/upgrade-plan.md](decisions/upgrade-plan.md) Phase 5 节；AGENTS.md 硬性约束 3。
 
 ### 1.2 `@koishijs/*` 上游冻结包跟随

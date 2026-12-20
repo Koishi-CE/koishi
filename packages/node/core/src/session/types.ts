@@ -2,16 +2,6 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
-/**
- * 会话模块的公共类型定义。
- *
- * 包含 Session 接口（对 satori Session 的扩展，是全部能力层的
- * 类型契约）、消息预处理结果（Stripped）、一次性提问与纠错建议的
- * 选项，以及"字段收集器"机制（FieldCollector / collectFields），
- * 后者让指令声明所需数据表字段、框架在执行前一次性批量预取。
- */
-import type * as satori from "@satorijs/core";
-import type { Fragment, h, Universal } from "@satorijs/core";
 import type { Awaitable } from "cosmokit";
 import type { Eval } from "minato";
 import type { Argv } from "../command/index.ts";
@@ -20,6 +10,16 @@ import { sessionShadow } from "../context/symbols.ts";
 import type { Channel, Tables, User } from "../database/index.ts";
 import type { CompareOptions } from "../i18n/index.ts";
 import type { Middleware, Next } from "../middleware/index.ts";
+/**
+ * 会话模块的公共类型定义。
+ *
+ * 包含 Session 接口（对 satori Session 的扩展，是全部能力层的
+ * 类型契约）、消息预处理结果（Stripped）、一次性提问与纠错建议的
+ * 选项，以及"字段收集器"机制（FieldCollector / collectFields），
+ * 后者让指令声明所需数据表字段、框架在执行前一次性批量预取。
+ */
+import type * as satori from "../satori/index.ts";
+import type { Fragment, h, Universal } from "../satori/index.ts";
 
 /** 一次性提问（session.prompt）的选项。 */
 export interface PromptOptions {

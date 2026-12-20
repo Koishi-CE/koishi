@@ -51,6 +51,6 @@
         "@koishi-ce/koishi": "workspace:*"
     },
     "dependencies": {
-        "@cordisjs/plugin-http": "^0.6.3"
+        "@cordisjs/plugin-http": "catalog:"
     }
 }

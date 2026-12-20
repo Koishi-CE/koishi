@@ -151,6 +151,11 @@
 - 或上游 koishi 官方启动 cordis 4 迁移(fork 随上游同步);
 - 或 fork 决定自建 @satorijs/core fork(工作量大,需单独立项)。
 
+### 阶段演进补记（2026-12-20）：`@satorijs/core` 内化落地，Phase 5 升 4.x 暂缓至 2.0 线
+
+1. **Stage 1 已落地（方案 A 内化）**：在 cordis 3.18.1 内洽线上将 `@satorijs/core` 完整内化收入 `packages/node/core/src/satori/`，移除了外部依赖 `@satorijs/core` 及根 `patches/@satorijs%2Fcore@4.6.0.patch`，并把 `context/index.ts` 中针对 `koishijs/koishi#1525` 的 `Bot.prototype.dispose` 猴补丁直接内收至 `satori/bot.ts`。原先被 `@satorijs/core` 锁定在 cordis 3 的技术阻塞已从代码层解除。
+2. **本轮 4.x 生态复核实证结论**：复核 `cordis@4.0.0-rc.15` / `minato@4.0.1` / `@cordisjs/plugin-http@1.5.2` / `@cordisjs/plugin-server@1.7.0` 后确认：`cordis` 4 仍处于 RC 阶段尚未 stable，且直接切入 cordis 4 会对现有 Koishi 4.18 插件市场生态（广泛依赖 cordis 3 运行时契约）造成过大兼容性冲击。因此 **Phase 5 升 4.x 决定暂缓**，1.x 线继续保持在 cordis 3.18.1 内洽线上运行，待 cordis 4 稳定及生态时机成熟后再作为 2.0 线推进。
+
 重跑方式:按本节首表恢复版本号 → `bun install` → `bun run test` 观察 `ctx.model` 注入是否恢复 → 处理 vendored server 重建。
 
 ---

@@ -14,11 +14,11 @@
  * - 机器人上线时同步斜线指令；注册内置 domain。
  */
 
-import type { Universal } from "@satorijs/core";
 // 值侧（current 静态符）走 cordis 原始类，切断对 context/index.ts 的值依赖（成环）
 import { Context as CordisContext } from "cordis";
 import { defineProperty } from "cosmokit";
 import type { Context } from "../../context/index.ts";
+import type { Universal } from "../../satori/index.ts";
 import { Command } from "../command/command.ts";
 import { commandOptionSchema, registerBuiltinDomains } from "../domains.ts";
 import { Argv } from "../parser/index.ts";

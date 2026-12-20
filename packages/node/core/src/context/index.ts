@@ -2,6 +2,15 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import type * as cordis from "cordis";
+import type { GetEvents, Parameters, ReturnType, ThisType } from "cordis";
+import type { Promisify } from "cosmokit";
+import * as minato from "minato";
+import { Commander } from "../command/index.ts";
+import { type Computed, FilterService } from "../filter.ts";
+import { I18n } from "../i18n/index.ts";
+import { Processor } from "../middleware/index.ts";
+import { Permissions } from "../permission.ts";
 /**
  * Context（上下文）模块入口——Koishi 框架的组装中枢。
  *
@@ -16,17 +25,8 @@
  * 同目录其它文件：config.ts（配置 Schema 定义）、legacy.ts（waterfall/chain
  * 兼容事件实现）、runtime.ts（应用级 runtime 插件）。
  */
-import * as satori from "@satorijs/core";
-import { type HTTP, Schema } from "@satorijs/core";
-import type * as cordis from "cordis";
-import type { GetEvents, Parameters, ReturnType, ThisType } from "cordis";
-import type { Promisify } from "cosmokit";
-import * as minato from "minato";
-import { Commander } from "../command/index.ts";
-import { type Computed, FilterService } from "../filter.ts";
-import { I18n } from "../i18n/index.ts";
-import { Processor } from "../middleware/index.ts";
-import { Permissions } from "../permission.ts";
+import * as satori from "../satori/index.ts";
+import { type HTTP, Schema } from "../satori/index.ts";
 import { SchemaService } from "../schema.ts";
 import type { Session } from "../session/index.ts";
 import { defineContextConfig } from "./config.ts";
@@ -43,31 +43,37 @@ export type ForkScope = cordis.ForkScope<Context>;
 export type MainScope = cordis.MainScope<Context>;
 
 export type {
-    Component,
-    Fragment,
-    Render,
-} from "@satorijs/core";
-export {
-    Adapter,
-    Bot,
-    Element,
-    HTTP,
-    h,
-    Logger,
-    MessageEncoder,
-    Messenger,
-    Quester,
-    Schema,
-    segment,
-    Universal,
-    z,
-} from "@satorijs/core";
-export type {
     Disposable,
     Plugin,
     ScopeStatus,
 } from "cordis";
-export { resolveConfig } from "cordis";
+export { Logger, resolveConfig, Schema, z } from "cordis";
+export { Bot } from "../satori/bot.ts";
+export type {
+    Component,
+    ExtractParams,
+    Fragment,
+    GetSession,
+    InternalRequest,
+    InternalRoute,
+    Render,
+} from "../satori/index.ts";
+export {
+    Adapter,
+    defineAccessor,
+    Element,
+    HTTP,
+    h,
+    InternalRouter,
+    JsonForm,
+    MessageEncoder,
+    Messenger,
+    Modulator,
+    Quester,
+    Satori,
+    segment,
+    Universal,
+} from "../satori/index.ts";
 
 /**
  * 从服务实例反查其所属上下文（服务归属的唯一正确读法）。
@@ -315,19 +321,6 @@ Object.assign(satori.Session.prototype, {
         return ctx.filter(this);
     },
 });
-
-// bot 销毁防护：cordis 卸载 fiber 按注册顺序进行，satori 服务在 Context 构造时
-// 最早注册、也最先卸载，其后业务插件（如 adapter / mock）的 bot dispose 回调
-// 再读 this.ctx.bots 已是 undefined，而 satori 4.6.0 的 Bot.dispose 未像 status
-// setter 那样做可选链防护，导致 app.stop() 时抛 TypeError（已实证）。
-// 上游缺陷报告：https://github.com/koishijs/koishi/issues/1525
-// 包一层防护：bots 服务仍在位时走原逻辑，否则跳过列表摘除直接停机。
-// 若后续升级 @satorijs/core 修复了该缺陷，可移除本补丁。
-const botDispose = satori.Bot.prototype.dispose;
-satori.Bot.prototype.dispose = function (this: satori.Bot) {
-    if (!this.ctx.bots) return this.stop();
-    return botDispose.call(this);
-};
 
 // 向后兼容：历史上应用类名为 App
 export { Context as App };
