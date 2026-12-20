@@ -38,16 +38,18 @@ jobs:
             commit: ${{ steps.plan.outputs.commit }}
             milestone: ${{ steps.plan.outputs.milestone }}
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 0
-            - uses: oven-sh/setup-bun@v2
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
             - run: bun install
 
             - id: mode
               name: 判定运行模式
+              env:
+                  SKIP_VERSION: ${{ inputs.skip-version }}
               run: |
-                  if [ "${{ inputs.skip-version }}" = "true" ]; then
+                  if [ "$SKIP_VERSION" = "true" ]; then
                     echo "action=publish" >> "$GITHUB_OUTPUT"
                     echo "::notice::skip-version：跳过版本判定，直接构建并发布当前提交"
                     exit 0
@@ -67,7 +69,7 @@ jobs:
 
             - if: steps.mode.outputs.action == 'version-pr'
               name: 创建或更新 Version Packages PR
-              uses: changesets/action@v1
+              uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1
               with:
                   version: bun run release version
                   commit: "chore(release): 消费 changeset，升版本并更新 CHANGELOG"
@@ -77,8 +79,10 @@ jobs:
 
             - id: plan
               name: 生成发布元数据
+              env:
+                  MODE_ACTION: ${{ steps.mode.outputs.action }}
               run: |
-                  if [ "${{ steps.mode.outputs.action }}" != "publish" ]; then
+                  if [ "$MODE_ACTION" != "publish" ]; then
                     echo "should_publish=false" >> "$GITHUB_OUTPUT"
                     exit 0
                   fi
@@ -108,7 +112,7 @@ jobs:
               run: tar --exclude=./node_modules --exclude=./.git -czf "$RUNNER_TEMP/release-workspace.tgz" .
 
             - if: steps.plan.outputs.should_publish == 'true'
-              uses: actions/upload-artifact@v7
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               with:
                   name: release-workspace
                   path: ${{ runner.temp }}/release-workspace.tgz
@@ -126,7 +130,7 @@ jobs:
             contents: read
             id-token: write
         steps:
-            - uses: oven-sh/setup-bun@v2
+            - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
             # OIDC 发布需 npm >= 11.5.1；安装至用户目录避免 /usr/local EACCES
             - name: 升级 npm（OIDC 支持）
               run: |
@@ -134,7 +138,7 @@ jobs:
                   echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
             - name: 确认 npm 版本
               run: npm --version
-            - uses: actions/download-artifact@v8
+            - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
               with:
                   name: release-workspace
                   path: ${{ runner.temp }}
