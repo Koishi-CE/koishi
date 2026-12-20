@@ -1,5 +1,14 @@
 # @koishi-ce/plugin-config
 
+## 1.1.14
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies [0563252]
+    - @koishi-ce/plugin-console@1.4.11
+    - @koishi-ce/registry@1.0.8
+
 ## 1.1.13
 
 ### Patch Changes
