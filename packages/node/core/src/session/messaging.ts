@@ -2,14 +2,14 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import { isNullable } from "cosmokit";
 /**
  * 会话消息发送层：直接发送与排队发送。
  *
  * send 直接调用 bot 发出；sendQueued 进入限速队列按 delay 依次发送，
  * 用于拟人化输出节奏、规避平台风控。cancelQueued 可清空队列并延迟恢复。
  */
-import { type Fragment, h, Logger, type Universal } from "@satorijs/core";
-import { isNullable } from "cosmokit";
+import { type Fragment, h, Logger, type Universal } from "../satori/index.ts";
 import { SessionCore } from "./core.ts";
 
 const logger = new Logger("session");

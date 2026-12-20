@@ -43,7 +43,7 @@
     ],
     "dependencies": {
         "@koishi-ce/components": "workspace:*",
-        "@satorijs/protocol": "^1.7.0",
+        "@satorijs/protocol": "catalog:",
         "@vueuse/core": "catalog:web",
         "cordis": "catalog:",
         "cosmokit": "catalog:",

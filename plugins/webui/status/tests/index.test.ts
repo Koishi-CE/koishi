@@ -107,12 +107,12 @@ describe("status 插件", () => {
     it("消息收发计入滑动窗口计数器", async () => {
         const bot = [...app.bots][0];
         expect(bot).toBeDefined();
-        const before = bot?._messageSent.get() ?? 0;
-        const receivedBefore = bot?._messageReceived.get() ?? 0;
+        const before = bot?._messageSent?.get() ?? 0;
+        const receivedBefore = bot?._messageReceived?.get() ?? 0;
         // 收到一条用户消息（触发 message 事件），机器人无回复
         await client.receive("ping-should-not-reply");
-        expect(bot?._messageReceived.get()).toBe(receivedBefore + 1);
-        expect(bot?._messageSent.get()).toBe(before);
+        expect(bot?._messageReceived?.get()).toBe(receivedBefore + 1);
+        expect(bot?._messageSent?.get()).toBe(before);
 
         const data = await profile().get(true);
         const entry = data.bots[bot?.sid ?? ""];
@@ -122,12 +122,12 @@ describe("status 插件", () => {
     it("滑动窗口计数器经秒级 tick 后继续累加", async () => {
         const bot = [...app.bots][0];
         expect(bot).toBeDefined();
-        bot?._messageSent.add(1);
-        expect(bot?._messageSent.get()).toBe(1);
+        bot?._messageSent?.add(1);
+        expect(bot?._messageSent?.get()).toBe(1);
         // 等待一次以上的窗口滑动（计数移入历史槽位），新计数继续记入队头
         await new Promise((resolve) => setTimeout(resolve, 1100));
-        bot?._messageSent.add(2);
-        expect(bot?._messageSent.get()).toBe(3);
+        bot?._messageSent?.add(2);
+        expect(bot?._messageSent?.get()).toBe(3);
     });
 
     it("login-added / login-removed / login-updated 事件驱动刷新", async () => {

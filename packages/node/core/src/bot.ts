@@ -5,7 +5,7 @@
 /**
  * Koishi 对 satori 协议层 `Bot` 的扩展实现。
  *
- * satori 的 `@satorijs/core` 提供了与平台无关的 `Bot` / `Adapter` 抽象；
+ * 内化的 `satori` 模块提供了与平台无关的 `Bot` / `Adapter` 抽象；
  * 本文件在其上定义 `KoishiBot`，注入 Koishi 特有的两个能力：
  * - `getGuildMemberMap`：把群成员迭代器拍平成 userId -> 昵称 的映射表；
  * - `broadcast`：按频道列表批量发送消息，支持限速与失败容忍。
@@ -14,13 +14,14 @@
  * 使所有适配器产出的 bot 实例都能调用它们。
  */
 import { sleep } from "@koishi-ce/utils";
-import { Adapter, Bot, type Fragment } from "@satorijs/core";
+import type { Context as CordisContext } from "cordis";
 import { type Dict, defineProperty } from "cosmokit";
 import type { Context } from "./context/index.ts";
+import { Adapter, Bot, type Fragment } from "./satori/index.ts";
 import type { Session } from "./session/index.ts";
 
-declare module "@satorijs/core" {
-    interface Bot {
+declare module "./satori/bot.ts" {
+    interface Bot<C extends CordisContext = CordisContext, T = unknown> {
         /** @deprecated 已废弃：请改用 {@link Bot.getGuildMemberIter} 迭代器逐个获取成员。 */
         getGuildMemberMap(guildId: string): Promise<Dict<string>>;
         /**

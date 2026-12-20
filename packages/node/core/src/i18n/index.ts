@@ -16,10 +16,10 @@
  * 权限系统的 `authority:(value)` 模板即复用 match.ts 的匹配机制。
  */
 import { fallback, LocaleTree } from "@koishi-ce/i18n-utils";
-import { h, Logger, Schema } from "@satorijs/core";
 import { type Dict, isNullable } from "cosmokit";
 import { distance } from "fastest-levenshtein";
 import type { Context } from "../context/index.ts";
+import { h, Logger, Schema } from "../satori/index.ts";
 import { defineBuiltInLocales } from "./locales.ts";
 import { type CompareOptions, findMatches, type MatchResult } from "./match.ts";
 

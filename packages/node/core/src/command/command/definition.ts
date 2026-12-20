@@ -13,9 +13,9 @@
  * 最终的 Command 在此之上补齐执行引擎（execute）与序列化（toJSON）。
  */
 
-import type { Fragment } from "@satorijs/core";
 import { type Awaitable, camelize, remove } from "cosmokit";
 import type { Channel, User } from "../../database/index.ts";
+import type { Fragment } from "../../satori/index.ts";
 import type { FieldCollector, Session } from "../../session/index.ts";
 import type { Argv } from "../parser/index.ts";
 import type { Command, Extend } from "./command.ts";

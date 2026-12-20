@@ -8,8 +8,8 @@
  * `ctx.command()` / `ctx.$commander` 服务与命令相关事件声明。
  */
 
-import type { Awaitable, Fragment } from "@satorijs/core";
 import type { Channel, User } from "../database/index.ts";
+import type { Awaitable, Fragment } from "../satori/index.ts";
 import type { Session } from "../session/index.ts";
 import type { Command } from "./command/command.ts";
 import type { Commander } from "./commander/commander.ts";

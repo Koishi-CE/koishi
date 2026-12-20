@@ -2,6 +2,9 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import * as cordis from "cordis";
+import BotMixin from "../bot.ts";
+import DatabaseMixin from "../database/index.ts";
 /**
  * 应用级 runtime 插件（服务名 koishi）。
  *
@@ -10,10 +13,7 @@
  * 即框架在 satori 之上扩展出的三类能力的运行时载体。
  * 同时导出 Koishi 生态自己的 Service 基类与 defineConfig 工具。
  */
-import * as satori from "@satorijs/core";
-import * as cordis from "cordis";
-import BotMixin from "../bot.ts";
-import DatabaseMixin from "../database/index.ts";
+import * as satori from "../satori/index.ts";
 import SessionMixin from "../session/index.ts";
 import { contextFactory } from "./factory.ts";
 import type { Context } from "./index.ts";

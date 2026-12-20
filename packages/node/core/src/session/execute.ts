@@ -2,6 +2,10 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import { Argv } from "../command/index.ts";
+import type { Context } from "../context/index.ts";
+import type { Tables } from "../database/index.ts";
+import type { Next } from "../middleware/index.ts";
 /**
  * 会话命令执行层：数据字段收集与指令执行装配。
  *
@@ -10,11 +14,7 @@
  * execute 是完整执行入口：插值展开 -> 指令定位 -> 过滤器准入 ->
  * 数据预取 -> 进入指令 i18n 作用域执行 -> 发送结果。
  */
-import { h, Logger } from "@satorijs/core";
-import { Argv } from "../command/index.ts";
-import type { Context } from "../context/index.ts";
-import type { Tables } from "../database/index.ts";
-import type { Next } from "../middleware/index.ts";
+import { h, Logger } from "../satori/index.ts";
 import { SessionLocalized } from "./locale.ts";
 import type { FieldCollector } from "./types.ts";
 import { collectFields } from "./types.ts";

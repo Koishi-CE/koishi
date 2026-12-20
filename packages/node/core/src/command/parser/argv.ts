@@ -13,11 +13,11 @@
  *   （parse / stringify / revert 等静态方法，内部委托给 Tokenizer）。
  */
 
-import type { h } from "@satorijs/core";
 import type { Dict } from "cosmokit";
 import type { Channel, User } from "../../database/index.ts";
 import type { Next } from "../../middleware/index.ts";
 import type { Permissions } from "../../permission.ts";
+import type { h } from "../../satori/index.ts";
 import type { Session } from "../../session/index.ts";
 import type { Command } from "../command/command.ts";
 import { interpolate, revert, Tokenizer, whitespace } from "./tokenizer.ts";

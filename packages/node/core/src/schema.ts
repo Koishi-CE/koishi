@@ -2,6 +2,11 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+// 值侧（current 静态符）走 cordis 原始类，切断对 context/index.ts 的值依赖（成环）
+import { Context as CordisContext } from "cordis";
+import { type Dict, defineProperty, remove } from "cosmokit";
+import type { Context } from "./context/index.ts";
+import type { Computed } from "./filter.ts";
 /**
  * Schema 扩展与 Schema 服务（ctx.schema）。
  *
@@ -16,12 +21,7 @@
  * 2. 定义 SchemaService：一个按名字聚合并集（intersect）Schema 的注册表，
  *    供多个插件向同一份配置（如 intercept.http 网络拦截配置）追加字段。
  */
-import { Schema } from "@satorijs/core";
-// 值侧（current 静态符）走 cordis 原始类，切断对 context/index.ts 的值依赖（成环）
-import { Context as CordisContext } from "cordis";
-import { type Dict, defineProperty, remove } from "cosmokit";
-import type { Context } from "./context/index.ts";
-import type { Computed } from "./filter.ts";
+import { Schema } from "./satori/index.ts";
 
 declare global {
     interface Schemastery<S, T> {
@@ -114,7 +114,7 @@ const kSchemaOrder = Symbol("schema-order");
 
 type SchemaWithOrder = Schema & { [kSchemaOrder]?: number };
 
-declare module "@satorijs/core" {
+declare module "@koishi-ce/core" {
     interface Context {
         /** Schema 注册表服务 */
         schema: SchemaService;

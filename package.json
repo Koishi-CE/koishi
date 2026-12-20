@@ -17,7 +17,9 @@
         "catalog": {
             "cordis": "^3.18.1",
             "minato": "^3.7.0",
+            "@cordisjs/plugin-http": "^0.6.3",
             "@satorijs/element": "^3.2.0",
+            "@satorijs/protocol": "^1.7.0",
             "cosmokit": "^1.8.1",
             "picocolors": "^1.1.1",
             "semver": "^7.8.6",
@@ -83,7 +85,6 @@
         "@koishi-ce/plugin-server": "workspace:*"
     },
     "patchedDependencies": {
-        "minato@3.7.0": "patches/minato@3.7.0.patch",
-        "@satorijs/core@4.6.0": "patches/@satorijs%2Fcore@4.6.0.patch"
+        "minato@3.7.0": "patches/minato@3.7.0.patch"
     }
 }

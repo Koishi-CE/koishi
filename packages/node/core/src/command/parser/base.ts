@@ -14,10 +14,10 @@
  * - `stringify` 把 args / options 还原为命令行文本（日志用）。
  */
 
-import { h } from "@satorijs/core";
 import type { Disposable } from "cordis";
 import { paramCase } from "cosmokit";
 import type { Context } from "../../context/index.ts";
+import { h } from "../../satori/index.ts";
 import type { Argv } from "./argv.ts";
 import { parseCommand } from "./parse.ts";
 

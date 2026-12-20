@@ -2,6 +2,13 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+// Database 符号本体由 minato 定义并增强在 cordis 的 Context namespace 上，
+// 经原始类取值以避免值依赖 context/index.ts（成环）
+import { Context as CordisContext } from "cordis";
+import type { Dict, MaybeArray } from "cosmokit";
+import type { Driver, FlatKeys, FlatPick, Update } from "minato";
+import * as minato from "minato";
+import type { Context } from "../context/index.ts";
 /**
  * 数据库模块——在 minato ORM 之上提供 Koishi 的数据访问层。
  *
@@ -14,14 +21,7 @@
  * 频道相关方法直接以 (platform, id) 定位。此外还提供
  * 全服广播入口 broadcast（委托 broadcast.ts）与数据模型注册（models.ts）。
  */
-import type { Fragment } from "@satorijs/core";
-// Database 符号本体由 minato 定义并增强在 cordis 的 Context namespace 上，
-// 经原始类取值以避免值依赖 context/index.ts（成环）
-import { Context as CordisContext } from "cordis";
-import type { Dict, MaybeArray } from "cosmokit";
-import type { Driver, FlatKeys, FlatPick, Update } from "minato";
-import * as minato from "minato";
-import type { Context } from "../context/index.ts";
+import type { Fragment } from "../satori/index.ts";
 import { broadcastDatabase } from "./broadcast.ts";
 import { registerModels } from "./models.ts";
 import type { Channel, Tables, Types, User } from "./tables.ts";

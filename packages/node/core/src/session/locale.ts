@@ -2,6 +2,8 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import { type Awaitable, makeArray } from "cosmokit";
+import type { Channel, User } from "../database/index.ts";
 /**
  * 会话本地化层：i18n 作用域管理与文案渲染。
  *
@@ -9,9 +11,7 @@
  * i18n / text 按"频道 -> 群 -> 用户"的优先级合并语言偏好后
  * 委托 app.i18n 渲染。
  */
-import { h } from "@satorijs/core";
-import { type Awaitable, makeArray } from "cosmokit";
-import type { Channel, User } from "../database/index.ts";
+import { h } from "../satori/index.ts";
 import { SessionObservable } from "./observe.ts";
 
 /** 会话本地化层：作用域管理与 i18n 渲染 */

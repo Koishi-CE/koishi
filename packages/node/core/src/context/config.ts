@@ -2,6 +2,8 @@
 // Copyright (c) 2019-present Shigma and Koishijs contributors.
 // Copyright (c) 2026-present Koishi-CE contributors.
 
+import { defineProperty, Time } from "cosmokit";
+import { I18n } from "../i18n/index.ts";
 /**
  * 应用根配置（Context.Config）各分块 Schema 的定义。
  *
@@ -9,9 +11,7 @@
  * 便于控制台分组渲染。本文件只负责把这些 Schema 挂到 Config 静态对象上
  * （实际挂载动作由 context/index.ts 调用 defineContextConfig 完成）。
  */
-import { HTTP, Schema } from "@satorijs/core";
-import { defineProperty, Time } from "cosmokit";
-import { I18n } from "../i18n/index.ts";
+import { HTTP, Schema } from "../satori/index.ts";
 import type { Context } from "./index.ts";
 
 declare module "cordis" {

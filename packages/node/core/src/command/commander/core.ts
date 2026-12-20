@@ -11,9 +11,9 @@
  * 继承链：CommanderCore → CommanderResolve → CommanderRegister → Commander。
  */
 
-import { type Bot, h } from "@satorijs/core";
 import type { Context } from "../../context/index.ts";
 import type { Computed } from "../../filter.ts";
+import { type Bot, h } from "../../satori/index.ts";
 import type { Session } from "../../session/index.ts";
 import type { Command } from "../command/command.ts";
 import { parseDecl, parseValue, resolveDomain } from "../declaration.ts";
