@@ -1,6 +1,6 @@
 # 项目常驻指令
 
-> 本文件是本仓库（@@PKG_NAME@@，@@DESC@@，monorepo 插件集合）的常驻开发约定。技术栈：TypeScript 7（@typescript/native）+ tsdown + biome + Changesets，开发环境为宿主工作区（external/ 下，依赖由工作区根提升提供，项目内无需 install，包管理器一律 Bun）。
+> 本文件是本仓库（@@PKG_NAME@@，@@DESC@@，monorepo 插件集合）的常驻开发约定。技术栈：TypeScript 7 + tsdown + biome + Changesets，开发环境为宿主工作区（external/ 下，依赖由工作区根提升提供，项目内无需 install，包管理器一律 Bun）。
 
 ## 基本约束
 

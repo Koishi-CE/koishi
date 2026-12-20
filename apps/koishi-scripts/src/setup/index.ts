@@ -5,7 +5,7 @@
  * `koishi-scripts setup` 子命令：按统一范式初始化插件项目脚手架，产物落在
  * 宿主项目的 external/ 目录下（取代上游 yakumo 老模板——那套模板零 scripts、
  * 寄生宿主工具链，每生成一个项目都要手工改造）。生成的项目自带完整工具链：
- * TS7（@typescript/native）+ tsdown（CJS 产物，Node 宿主 loader require 与
+ * TS7（typescript@7）+ tsdown（CJS 产物，Node 宿主 loader require 与
  * Bun 宿主 require(esm) 两通用）+ biome + Changesets + AGENTS.md。
  *
  * 支持三种形态：

@@ -20,7 +20,7 @@ const DEV_DEPENDENCIES = {
     "@biomejs/biome": "^2.5.10",
     "@changesets/cli": "^2.31.1",
     "@types/node": "^26.4.0",
-    "@typescript/native": "npm:typescript@7.0.2",
+    typescript: "^7.1.2",
     tsdown: "^0.22.14",
 } as const;
 

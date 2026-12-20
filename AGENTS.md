@@ -59,7 +59,7 @@ bun packages/web/builder/src/bin.ts build <插件目录> [--quiet]  # 单个 web
 
 - 缩进 tab、双引号、行尾分号——**biome 是格式的唯一权威**（`.editorconfig` 已与之对齐：代码 tab，文档 `.md`/`.yml`、`.vue` 与脚手架模板 2 空格；改完仍以 `bun run format` 为准）；`.vue` 文件 2 空格缩进。
 - TS 严格全家桶（`tsconfig.base.json`）：`strict` + `noUncheckedIndexedAccess` + `noPropertyAccessFromIndexSignature` + `exactOptionalPropertyTypes` + `noUnusedLocals/Parameters` + `verbatimModuleSyntax` + `isolatedModules` + `erasableSyntaxOnly`；类型导入一律 `import type`；模块解析 nodenext（相对导入一律带 `.ts` 扩展名）。
-- TS 双版本策略：根 `typescript` 实为 typescript6（供 `typecheck:legacy` 使用），类型检查走 `@typescript/native`（TS7 原生编译器）。
+- 单轨 TypeScript 7.1+：根 `typescript` 即 TS7 原生编译器（原 TS6 + `@typescript/native` 双版本 alias 已于 2026-12-20 退役）；3.x 冻结上游包 `minato@3.7.0` 与 `@satorijs/core@4.6.0` 的两处逆变 `.d.ts` 签名经根 `patches/`（`patchedDependencies`）修补，保住 `strictFunctionTypes: true`。
 - 显式 `any` 全仓为 0，保持住：动态边界用 `unknown` + 收窄。
 
 ## 已知坑（一行一条，细节与机理见 docs/guides/development.md §8）

@@ -174,9 +174,9 @@ export async function mapLimit<T, R>(
     items: readonly T[],
     concurrency: number,
     mapper: (item: T, index: number) => Awaitable<R>,
-): Promise<R[]> {
+): Promise<Awaited<R>[]> {
     if (!items.length) return [];
-    const results = new Array<R>(items.length);
+    const results = new Array<Awaited<R>>(items.length);
     // 首个失败记录于此：failed 与 error 分离，while 条件只看 failed，
     // 已派发的 worker 也会因 failed 置位停止派发新任务
     let failed = false;
@@ -187,8 +187,11 @@ export async function mapLimit<T, R>(
             const index = next++;
             try {
                 // Awaitable<R> 对未约束泛型 R 在 await 展开后仍保留条件类型，
-                // 无法直接化简为 R，此处断言一次
-                results[index] = (await mapper(items[index] as T, index)) as R;
+                // 无法直接化简为 Awaited<R>，此处断言一次
+                results[index] = (await mapper(
+                    items[index] as T,
+                    index,
+                )) as Awaited<R>;
             } catch (reason) {
                 if (!failed) {
                     failed = true;

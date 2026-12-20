@@ -90,8 +90,6 @@
         "vue-router",
         // 构建期由 client 构建脚本按路径加载（sass 预处理器），非 import 语句
         "sass-embedded",
-        // 类型检查器：经 node_modules/@typescript/native/bin/tsc 以路径方式调用
-        "@typescript/native",
         // 上游遗留的豁免（沿自 knip.json）
         "@satorijs/element",
         "pg-like",

@@ -2,7 +2,6 @@
 // （本文件 + tsconfig.web.json），不再逐 tsconfig 并行 spawn 50 个进程。
 // include 为原各工程（extends tsconfig.base 的 node 侧 tsconfig.json）的
 // include 并集，检查范围与旧方案逐工程检查完全一致。
-// 保留供 typecheck:legacy 与 koishi-scripts 生成的 monorepo 使用。
 {
     "$schema": "https://json.schemastore.org/tsconfig",
     "extends": "./tsconfig.base",
