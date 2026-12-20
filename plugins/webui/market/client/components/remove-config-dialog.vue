@@ -16,7 +16,7 @@
     </ul>
     <template #footer>
       <div class="remove-config-remember">
-        <el-checkbox v-model="remember">
+        <el-checkbox :model-value="remember" @update:model-value="remember = Boolean($event)">
           {{ t("dependencies.removeConfig.remember") }}
           <k-hint>
             {{ t("dependencies.removeConfig.rememberHint") }}

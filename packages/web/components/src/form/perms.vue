@@ -18,7 +18,8 @@
     <template #control>
       <el-cascader
         collapse-tags
-        v-model="config"
+        :model-value="config"
+        @update:model-value="config = Array.isArray($event) ? $event.map(String) : []"
         :options="options"
         :props="{ multiple: true, checkStrictly: true, emitPath: false }"
         :disabled="disabled">

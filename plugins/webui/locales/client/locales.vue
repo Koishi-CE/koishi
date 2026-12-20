@@ -14,7 +14,7 @@
           <k-icon class="menu-icon" name="globe"></k-icon>
         </span>
         <template #dropdown>
-          <el-checkbox-group v-model="displayLocales">
+          <el-checkbox-group :model-value="displayLocales" @update:model-value="displayLocales = $event.map(String)">
             <template v-for="(_, locale) in store.locales" :key="locale">
               <el-checkbox v-if="locale && !locale.startsWith('$')" :label="locale">
                 {{ locale }}
@@ -58,8 +58,8 @@
               <el-input
                 autosize
                 type="textarea"
-                :modelValue="store.locales?.['$' + locale]?.[`${active}.${path}`]"
-                :placeholder="(store.locales?.[locale]?.[`${active}.${path}`] || store.locales?.['']?.[`${active}.${path}`]) ?? ''"
+                :modelValue="getLocaleText('$' + locale, `${active}.${path}`)"
+                :placeholder="getLocaleText(locale, `${active}.${path}`) || getLocaleText('', `${active}.${path}`)"
                 @update:modelValue="handleUpdate(locale, path, $event)"
               ></el-input>
             </div>
@@ -201,6 +201,12 @@ const data = computed(() => {
     return { data, map };
 });
 
+/** 读取扁平命名空间下的字符串翻译值（排除嵌套对象与 null 删除标记）。 */
+function getLocaleText(namespace: string, key: string): string {
+    const raw = store.locales?.[namespace]?.[key];
+    return typeof raw === "string" ? raw : "";
+}
+
 /** 防抖提交：把 `$` 前缀的用户自定义翻译整体打包成 l10n 事件发给 node 侧。 */
 const update = useDebounceFn(() => {
     // TODO: 服务数据未就绪时保守跳过提交（能进入编辑流程通常意味着数据已就绪）
@@ -211,9 +217,11 @@ const update = useDebounceFn(() => {
         if (!locale.startsWith("$")) continue;
         const dict = locales[locale];
         if (!dict) continue;
-        result[locale.slice(1)] = dict;
+        // 运行时 ctx.i18n._data 为扁平 Dict<string | null>（null 表示删除键）
+        result[locale.slice(1)] = dict as EditableStore;
     }
-    void send("l10n", result);
+    // biome-ignore lint/plugin/no-double-cast: 契约侧 l10n 事件声明沿用 I18n.Store，此处允许 null 作为删除标记透传
+    void send("l10n", result as unknown as Parameters<typeof send<"l10n">>[1]);
 }, 1000);
 
 /** 编辑某个键的某语言翻译：写入 `$<locale>` 命名空间（空值置 null 以删除），并触发防抖提交。 */
@@ -221,7 +229,7 @@ function handleUpdate(locale: string, path: string, value: string) {
     // TODO: 服务数据未就绪时保守丢弃编辑（页面能进入编辑通常意味着数据已就绪）
     const locales = store.locales;
     if (!locales) return;
-    const root = (locales[`$${locale}`] ??= {});
+    const root = (locales[`$${locale}`] ??= {}) as EditableStore;
     if (value) {
         root[`${active.value}.${path}`] = value;
     } else {
